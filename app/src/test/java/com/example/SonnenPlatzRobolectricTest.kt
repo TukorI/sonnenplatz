@@ -103,15 +103,21 @@ class SonnenPlatzRobolectricTest {
     fun preferencesRepositoryClampsOutOfRangeValues() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val repo = PreferencesRepository(context)
-        repo.saveWindowGeometry(azimuthDeg = 725.0, horizonDeg = 99.0)
+        repo.saveWindowGeometry(azimuthDeg = 725.0, horizonDeg = 99.0, overhangDeg = 15.0)
         val prefs = repo.preferences.first()
         assertEquals(5.0, prefs.windowAzimuthDeg, 0.01)
         assertEquals(65.0, prefs.horizonObstructionDeg, 0.01)
+        assertEquals(40.0, prefs.overhangElevationDeg, 0.01)
 
-        repo.saveWindowGeometry(azimuthDeg = Double.NaN, horizonDeg = Double.POSITIVE_INFINITY)
+        repo.saveWindowGeometry(
+            azimuthDeg = Double.NaN,
+            horizonDeg = Double.POSITIVE_INFINITY,
+            overhangDeg = 120.0
+        )
         val sanitized = repo.preferences.first()
         assertEquals(180.0, sanitized.windowAzimuthDeg, 0.01)
         assertEquals(14.0, sanitized.horizonObstructionDeg, 0.01)
+        assertEquals(90.0, sanitized.overhangElevationDeg, 0.01)
     }
 
     @Test
@@ -129,9 +135,11 @@ class SonnenPlatzRobolectricTest {
                 SavedSpotRecord(
                     id = "s1",
                     label = "Wohnzimmer 3. OG",
+                    apartmentGroup = "Hauptstraße 14",
                     note = "Südbalkon",
                     azimuthDeg = 185.0,
                     horizonDeg = 12.0,
+                    overhangDeg = 64.0,
                     measuredLux = 4200f,
                     checkDryAndMoldFree = true,
                     checkPowerSocket = true
@@ -141,6 +149,8 @@ class SonnenPlatzRobolectricTest {
         val spots = PreferencesRepository.decodeSavedSpots(spotsJson)
         assertEquals(1, spots.size)
         assertEquals("Wohnzimmer 3. OG", spots.first().label)
+        assertEquals("Hauptstraße 14", spots.first().apartmentGroup)
+        assertEquals(64.0, spots.first().overhangDeg, 0.01)
         assertTrue(spots.first().checkDryAndMoldFree && spots.first().checkPowerSocket)
 
         val plantsJson = PreferencesRepository.encodeCustomPlants(
@@ -174,6 +184,7 @@ class SonnenPlatzRobolectricTest {
             label = "Spot A",
             azimuthDeg = 180.0,
             horizonDeg = 10.0,
+            overhangDeg = 65.0,
             measuredLux = 4500f,
             todaySunHours = 6.5f,
             winterSunHours = 2.8f,
@@ -195,17 +206,28 @@ class SonnenPlatzRobolectricTest {
             glareHoursToday = 0.0f,
             verdictTitle = "Innenhof- / Schattenlage"
         )
-        val saved = SavedSpotRecord(
-            id = "s1",
-            label = "Wohnzimmer",
-            azimuthDeg = 180.0,
-            horizonDeg = 10.0,
-            checkDryAndMoldFree = true
+        val saved = listOf(
+            SavedSpotRecord(
+                id = "s1",
+                label = "Wohnzimmer",
+                apartmentGroup = "Musterstraße 12",
+                azimuthDeg = 180.0,
+                horizonDeg = 10.0,
+                overhangDeg = 65.0,
+                checkDryAndMoldFree = true
+            ),
+            SavedSpotRecord(
+                id = "s2",
+                label = "Arbeitszimmer",
+                apartmentGroup = "Musterstraße 12",
+                azimuthDeg = 270.0,
+                horizonDeg = 35.0
+            )
         )
         val state = SonnenPlatzUiState(
             spotA = spotA,
             spotB = spotB,
-            savedSpots = listOf(saved),
+            savedSpots = saved,
             proFeatures = ProFeatures.AllEnabled,
             reportCustomization = ReportCustomization(
                 title = "Musterstraße 12 · Besichtigung",
@@ -217,6 +239,42 @@ class SonnenPlatzRobolectricTest {
         val pngFile = File(exportDir, "test_ab_report.png")
         InspectionExporter.renderPngReport(context, pngFile, state)
         assertTrue("A/B PNG should exist and be non-empty", pngFile.exists() && pngFile.length() > 1000)
+
+        // Build a 20-spot multi-apartment vault to verify multi-page pagination and zero orphan group headers
+        val manySpots = (1..20).map { idx ->
+            SavedSpotRecord(
+                id = "s$idx",
+                label = "Zimmer $idx",
+                apartmentGroup = when {
+                    idx <= 7 -> "Musterstraße 12"
+                    idx <= 14 -> "Lindenallee 5"
+                    else -> ""
+                },
+                note = if (idx % 2 == 0) "Ruhiger Blick ins Grüne" else "",
+                azimuthDeg = (150 + idx * 5).toDouble(),
+                horizonDeg = 12.0,
+                overhangDeg = if (idx == 1) 65.0 else 90.0,
+                checkDryAndMoldFree = idx % 2 == 0
+            )
+        }
+        val groupedState = state.copy(savedSpots = manySpots)
+        val pages = InspectionExporter.buildSavedRoomsPages(context, 842f, groupedState)
+        assertTrue("20 spots should paginate into >= 2 summary pages", pages.size >= 2)
+        pages.forEach { pageRows ->
+            assertTrue(
+                "No page may end with an orphan group header",
+                pageRows.last() !is InspectionExporter.SavedRoomRow.GroupHeader
+            )
+        }
+        val renderedEntries = pages.flatten().count { it is InspectionExporter.SavedRoomRow.SpotEntry }
+        assertEquals("All 20 saved spots must be included without truncation", 20, renderedEntries)
+
+        val roomsPngFile = File(exportDir, "test_rooms_page2.png")
+        val totalRoomPages = InspectionExporter.renderRoomsSummaryPagePng(context, roomsPngFile, groupedState, roomsPageIndex = 0)
+        assertEquals(pages.size, totalRoomPages)
+        assertTrue("Rooms summary PNG should exist and be non-empty", roomsPngFile.exists() && roomsPngFile.length() > 1000)
+        val pngMagic = roomsPngFile.inputStream().use { it.readNBytes(4) }
+        assertArrayEquals(byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47), pngMagic)
     }
 
     @Test

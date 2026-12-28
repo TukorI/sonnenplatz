@@ -9,52 +9,53 @@ data class CityPreset(
     val longitude: Double,
     val baseUtcOffset: Double,
     val countryCode: String = "DE",
-    val observesDst: Boolean = true
+    val observesDst: Boolean = true,
+    val zoneId: String = "Europe/Berlin"
 )
 
 val DefaultCities = listOf(
     // DACH
-    CityPreset("berlin", "Berlin", 52.52, 13.40, 1.0, "DE"),
-    CityPreset("muenchen", "München", 48.14, 11.58, 1.0, "DE"),
-    CityPreset("hamburg", "Hamburg", 53.55, 9.99, 1.0, "DE"),
-    CityPreset("koeln", "Köln", 50.94, 6.96, 1.0, "DE"),
-    CityPreset("frankfurt", "Frankfurt", 50.11, 8.68, 1.0, "DE"),
-    CityPreset("stuttgart", "Stuttgart", 48.78, 9.18, 1.0, "DE"),
-    CityPreset("leipzig", "Leipzig", 51.34, 12.37, 1.0, "DE"),
-    CityPreset("freiburg", "Freiburg", 47.99, 7.84, 1.0, "DE"),
-    CityPreset("wien", "Wien", 48.21, 16.37, 1.0, "AT"),
-    CityPreset("zurich", "Zürich", 47.37, 8.54, 1.0, "CH"),
-    CityPreset("graz", "Graz", 47.07, 15.44, 1.0, "AT"),
-    CityPreset("innsbruck", "Innsbruck", 47.27, 11.40, 1.0, "AT"),
-    CityPreset("basel", "Basel", 47.56, 7.59, 1.0, "CH"),
-    CityPreset("genf", "Genf", 46.20, 6.14, 1.0, "CH"),
+    CityPreset("berlin", "Berlin", 52.52, 13.40, 1.0, "DE", zoneId = "Europe/Berlin"),
+    CityPreset("muenchen", "München", 48.14, 11.58, 1.0, "DE", zoneId = "Europe/Berlin"),
+    CityPreset("hamburg", "Hamburg", 53.55, 9.99, 1.0, "DE", zoneId = "Europe/Berlin"),
+    CityPreset("koeln", "Köln", 50.94, 6.96, 1.0, "DE", zoneId = "Europe/Berlin"),
+    CityPreset("frankfurt", "Frankfurt", 50.11, 8.68, 1.0, "DE", zoneId = "Europe/Berlin"),
+    CityPreset("stuttgart", "Stuttgart", 48.78, 9.18, 1.0, "DE", zoneId = "Europe/Berlin"),
+    CityPreset("leipzig", "Leipzig", 51.34, 12.37, 1.0, "DE", zoneId = "Europe/Berlin"),
+    CityPreset("freiburg", "Freiburg", 47.99, 7.84, 1.0, "DE", zoneId = "Europe/Berlin"),
+    CityPreset("wien", "Wien", 48.21, 16.37, 1.0, "AT", zoneId = "Europe/Vienna"),
+    CityPreset("zurich", "Zürich", 47.37, 8.54, 1.0, "CH", zoneId = "Europe/Zurich"),
+    CityPreset("graz", "Graz", 47.07, 15.44, 1.0, "AT", zoneId = "Europe/Vienna"),
+    CityPreset("innsbruck", "Innsbruck", 47.27, 11.40, 1.0, "AT", zoneId = "Europe/Vienna"),
+    CityPreset("basel", "Basel", 47.56, 7.59, 1.0, "CH", zoneId = "Europe/Zurich"),
+    CityPreset("genf", "Genf", 46.20, 6.14, 1.0, "CH", zoneId = "Europe/Zurich"),
     // Europe
-    CityPreset("amsterdam", "Amsterdam", 52.37, 4.90, 1.0, "NL"),
-    CityPreset("bruessel", "Brüssel", 50.85, 4.35, 1.0, "BE"),
-    CityPreset("paris", "Paris", 48.86, 2.35, 1.0, "FR"),
-    CityPreset("london", "London", 51.51, -0.13, 0.0, "GB"),
-    CityPreset("dublin", "Dublin", 53.35, -6.26, 0.0, "IE"),
-    CityPreset("madrid", "Madrid", 40.42, -3.70, 1.0, "ES"),
-    CityPreset("barcelona", "Barcelona", 41.39, 2.17, 1.0, "ES"),
-    CityPreset("lissabon", "Lissabon", 38.72, -9.14, 0.0, "PT"),
-    CityPreset("rom", "Rom", 41.90, 12.50, 1.0, "IT"),
-    CityPreset("mailand", "Mailand", 45.46, 9.19, 1.0, "IT"),
-    CityPreset("prag", "Prag", 50.08, 14.44, 1.0, "CZ"),
-    CityPreset("warschau", "Warschau", 52.23, 21.01, 1.0, "PL"),
-    CityPreset("kopenhagen", "Kopenhagen", 55.68, 12.57, 1.0, "DK"),
-    CityPreset("stockholm", "Stockholm", 59.33, 18.07, 1.0, "SE"),
-    CityPreset("oslo", "Oslo", 59.91, 10.75, 1.0, "NO"),
-    CityPreset("helsinki", "Helsinki", 60.17, 24.94, 2.0, "FI"),
-    CityPreset("athen", "Athen", 37.98, 23.73, 2.0, "GR"),
+    CityPreset("amsterdam", "Amsterdam", 52.37, 4.90, 1.0, "NL", zoneId = "Europe/Amsterdam"),
+    CityPreset("bruessel", "Brüssel", 50.85, 4.35, 1.0, "BE", zoneId = "Europe/Brussels"),
+    CityPreset("paris", "Paris", 48.86, 2.35, 1.0, "FR", zoneId = "Europe/Paris"),
+    CityPreset("london", "London", 51.51, -0.13, 0.0, "GB", zoneId = "Europe/London"),
+    CityPreset("dublin", "Dublin", 53.35, -6.26, 0.0, "IE", zoneId = "Europe/Dublin"),
+    CityPreset("madrid", "Madrid", 40.42, -3.70, 1.0, "ES", zoneId = "Europe/Madrid"),
+    CityPreset("barcelona", "Barcelona", 41.39, 2.17, 1.0, "ES", zoneId = "Europe/Madrid"),
+    CityPreset("lissabon", "Lissabon", 38.72, -9.14, 0.0, "PT", zoneId = "Europe/Lisbon"),
+    CityPreset("rom", "Rom", 41.90, 12.50, 1.0, "IT", zoneId = "Europe/Rome"),
+    CityPreset("mailand", "Mailand", 45.46, 9.19, 1.0, "IT", zoneId = "Europe/Rome"),
+    CityPreset("prag", "Prag", 50.08, 14.44, 1.0, "CZ", zoneId = "Europe/Prague"),
+    CityPreset("warschau", "Warschau", 52.23, 21.01, 1.0, "PL", zoneId = "Europe/Warsaw"),
+    CityPreset("kopenhagen", "Kopenhagen", 55.68, 12.57, 1.0, "DK", zoneId = "Europe/Copenhagen"),
+    CityPreset("stockholm", "Stockholm", 59.33, 18.07, 1.0, "SE", zoneId = "Europe/Stockholm"),
+    CityPreset("oslo", "Oslo", 59.91, 10.75, 1.0, "NO", zoneId = "Europe/Oslo"),
+    CityPreset("helsinki", "Helsinki", 60.17, 24.94, 2.0, "FI", zoneId = "Europe/Helsinki"),
+    CityPreset("athen", "Athen", 37.98, 23.73, 2.0, "GR", zoneId = "Europe/Athens"),
     // Worldwide
-    CityPreset("new_york", "New York", 40.71, -74.01, -5.0, "US"),
-    CityPreset("san_francisco", "San Francisco", 37.77, -122.42, -8.0, "US"),
-    CityPreset("toronto", "Toronto", 43.65, -79.38, -5.0, "CA"),
-    CityPreset("tokyo", "Tokyo", 35.68, 139.65, 9.0, "JP", observesDst = false),
-    CityPreset("seoul", "Seoul", 37.57, 126.98, 9.0, "KR", observesDst = false),
-    CityPreset("singapore", "Singapore", 1.35, 103.82, 8.0, "SG", observesDst = false),
-    CityPreset("sydney", "Sydney", -33.87, 151.21, 10.0, "AU"),
-    CityPreset("cape_town", "Cape Town", -33.92, 18.42, 2.0, "ZA", observesDst = false)
+    CityPreset("new_york", "New York", 40.71, -74.01, -5.0, "US", zoneId = "America/New_York"),
+    CityPreset("san_francisco", "San Francisco", 37.77, -122.42, -8.0, "US", zoneId = "America/Los_Angeles"),
+    CityPreset("toronto", "Toronto", 43.65, -79.38, -5.0, "CA", zoneId = "America/Toronto"),
+    CityPreset("tokyo", "Tokyo", 35.68, 139.65, 9.0, "JP", observesDst = false, zoneId = "Asia/Tokyo"),
+    CityPreset("seoul", "Seoul", 37.57, 126.98, 9.0, "KR", observesDst = false, zoneId = "Asia/Seoul"),
+    CityPreset("singapore", "Singapore", 1.35, 103.82, 8.0, "SG", observesDst = false, zoneId = "Asia/Singapore"),
+    CityPreset("sydney", "Sydney", -33.87, 151.21, 10.0, "AU", zoneId = "Australia/Sydney"),
+    CityPreset("cape_town", "Cape Town", -33.92, 18.42, 2.0, "ZA", observesDst = false, zoneId = "Africa/Johannesburg")
 )
 
 enum class PraxisMode(val title: String, val shortTitle: String, val subtitle: String) {
@@ -293,15 +294,18 @@ data class SpotSnapshot(
     val summerSunHours: Float,
     val annualDirectHours: Int,
     val glareHoursToday: Float,
-    val verdictTitle: String
+    val verdictTitle: String,
+    val overhangDeg: Double = 90.0
 )
 
 data class SavedSpotRecord(
     val id: String,
     val label: String,
     val note: String = "",
+    val apartmentGroup: String = "",
     val azimuthDeg: Double,
     val horizonDeg: Double,
+    val overhangDeg: Double = 90.0,
     val measuredLux: Float? = null,
     val todaySunHours: Float = 0f,
     val winterSunHours: Float = 0f,
@@ -324,7 +328,8 @@ data class SavedSpotRecord(
         summerSunHours = summerSunHours,
         annualDirectHours = annualDirectHours,
         glareHoursToday = glareHoursToday,
-        verdictTitle = verdictTitle
+        verdictTitle = verdictTitle,
+        overhangDeg = overhangDeg
     )
 }
 

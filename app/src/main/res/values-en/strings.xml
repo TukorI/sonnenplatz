@@ -488,4 +488,30 @@
     <string name="widget_direction_format">%1$d° %2$s · Horizon %3$d°</string>
     <string name="widget_sun_today">Today: %1$s sun</string>
     <string name="widget_glare_today">Glare: %1$s</string>
+
+    <!-- v1.1 Balcony Overhang, Skyline Editor, Camera FOV & Apartment Grouping -->
+    <string name="dome_legend_overhang">Overhang ≤ %1$d°</string>
+    <string name="scanner_overhang_label">Balcony overhang / loggia (top)</string>
+    <string name="scanner_overhang_open">Open sky (90°)</string>
+    <string name="scanner_overhang_value">Blocked above %1$d°</string>
+    <string name="scanner_overhang_hint">90° = open sky · 60° = loggia/roof overhang blocks high midday sun</string>
+    <string name="camera_fov_badge">FOV %1$d°×%2$d°</string>
+    <string name="camera_overhang_label">Overhang limit %1$d°</string>
+    <string name="scanner_skyline_empty_hint">Custom horizon profile per direction (0 points)</string>
+    <string name="scanner_skyline_edit">Points (%1$d)</string>
+    <string name="skyline_dialog_title">Manage horizon points</string>
+    <string name="skyline_dialog_empty">No horizon points yet. Add the current direction below or use the camera overlay.</string>
+    <string name="skyline_dialog_add_current">Add current aim (%1$d° · %2$d°)</string>
+    <string name="skyline_dialog_point_label">%1$d° (%2$s) · Obstruction %3$d°</string>
+    <string name="cd_skyline_delete_point">Delete point at %1$d°</string>
+    <string name="common_close">Close</string>
+    <string name="vault_dialog_apartment">Apartment / project (optional, e.g. Oak St 12)</string>
+    <string name="vault_group_all">All</string>
+    <string name="vault_group_unassigned">Unassigned</string>
+    <string name="export_spot_horizon_overhang">Horizon: %1$d° · Overhang ≤ %2$d°</string>
+    <string name="export_rooms_page_title">SonnenPlatz · Apartment &amp; Room Summary</string>
+    <string name="export_rooms_page_subtitle">%1$d saved rooms / windows grouped by apartment</string>
+    <string name="export_rooms_row_metrics">Annual sun: %1$d h · Winter avg: %2$s · Summer avg: %3$s · Checklist: %4$d/3</string>
+    <string name="export_rooms_page_footer">Page %1$d / %2$d</string>
+    <string name="compare_spot_subtitle_overhang">%1$s · Horizon %2$d° · Overhang ≤ %3$d°</string>
 </resources>

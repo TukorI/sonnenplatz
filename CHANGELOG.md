@@ -12,6 +12,10 @@ Alle nennenswerten Änderungen an **SonnenPlatz** werden in dieser Datei dokumen
 - **Nahtlose Fortsetzung & Daten-Erhalt:** Auslösende Pro-Aktionen (z. B. Export oder 3. Ort speichern) laufen nach erfolgreichem Kauf direkt weiter; bei Abo-Ablauf bleiben lokal gespeicherte Orte und Pflanzen zum Ansehen und Löschen erhalten.
 - **Lokaler Test-Modus & Debug-Fallback:** Ohne hinterlegten `REVENUECAT_ANDROID_API_KEY` lassen sich Paywall, Kauf und Wiederherstellung im Debug-Build direkt testen (inkl. Pro-Status-Karte und Switch in den Einstellungen).
 - **F-Droid-kompatible Einmal-Freischaltung (`-PfossBuild=true`):** Separates `src/foss`-Modul ganz ohne Google Play Billing, ohne RevenueCat und ohne `INTERNET`-Berechtigung — Pro lässt sich dort dauerhaft kostenlos offline freischalten (inkl. angepasster `FDROID_RELEASE.md`).
+- **Balkonüberdachung / Loggia-Beschattung (`40°–90°`):** Optionaler Regler für oben liegende Überstände (blockiert steile Sommer-Mittagssonne, sichtbar in Himmelskuppel und Kamera-AR-Overlay).
+- **Dynamisches Kamera-FOV & Horizont-Editor außerhalb der Kamera:** Liest Sensorgröße und Brennweite direkt aus Camera2-Characteristics aus und ergänzt im Scanner einen Dialog zum Bearbeiten/Löschen einzelner Horizontpunkte ohne offene Kamera.
+- **Wohnungs-Gruppierung & mehrseitiger PDF-Bericht:** Gespeicherte Räume lassen sich Wohnungen zuordnen, filtern und automatisch als gruppierte Seite 2 im PDF-Besichtigungsbericht exportieren.
+- **Exakte IANA-Zeitzonen & Release-Optimierung:** Exakte Sommer-/Winterzeitumstellung via `java.time.ZoneId` (Core Library Desugaring), R8 Code-/Resource-Shrinking für Release-Builds sowie `versionCode 2` / `versionName 1.1`.
 - **Nutzungsbedingungen (`TERMS.md`):** Zweisprachige Nutzungsbedingungen (DE/EN) ergänzt und `PRIVACY.md` für Play- vs. F-Droid-Variante präzisiert.
 
 ## [1.0.0] - Erste Veröffentlichung

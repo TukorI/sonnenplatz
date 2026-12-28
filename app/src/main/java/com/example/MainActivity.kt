@@ -14,14 +14,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.CompareArrows
+import androidx.compose.material.icons.automirrored.rounded.CompareArrows
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.CompareArrows
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CameraAlt
-import androidx.compose.material.icons.rounded.CompareArrows
 import androidx.compose.material.icons.rounded.Explore
-import androidx.compose.material.icons.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -45,7 +45,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -100,24 +99,26 @@ fun SonnenPlatzApp(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
-    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
 
-    LaunchedEffect(state.purchaseFeedback) {
+    val feedbackMessage = when (val feedback = state.purchaseFeedback) {
+        PurchaseFeedback.PurchaseSuccess -> stringResource(R.string.pro_feedback_unlocked)
+        PurchaseFeedback.RestoreSuccess -> stringResource(R.string.pro_feedback_restored)
+        PurchaseFeedback.RestoreNothingFound -> stringResource(R.string.pro_feedback_no_purchase)
+        PurchaseFeedback.PaymentPending -> stringResource(R.string.pro_feedback_pending)
+        is PurchaseFeedback.Error -> feedback.detail?.takeIf { it.isNotBlank() }
+            ?: stringResource(R.string.pro_feedback_error)
+        null -> null
+    }
+
+    LaunchedEffect(state.purchaseFeedback, state.showPaywallSheet, feedbackMessage) {
         val feedback = state.purchaseFeedback ?: return@LaunchedEffect
-        // Show Snackbar when Paywall is closed, or always for success/pending
+        val msg = feedbackMessage ?: return@LaunchedEffect
+        // Show Snackbar when Paywall is closed, or always for success/restore
         val shouldShowSnackbar = !state.showPaywallSheet ||
             feedback == PurchaseFeedback.PurchaseSuccess ||
             feedback == PurchaseFeedback.RestoreSuccess
         if (shouldShowSnackbar) {
-            val msg = when (feedback) {
-                PurchaseFeedback.PurchaseSuccess -> context.getString(R.string.pro_feedback_unlocked)
-                PurchaseFeedback.RestoreSuccess -> context.getString(R.string.pro_feedback_restored)
-                PurchaseFeedback.RestoreNothingFound -> context.getString(R.string.pro_feedback_no_purchase)
-                PurchaseFeedback.PaymentPending -> context.getString(R.string.pro_feedback_pending)
-                is PurchaseFeedback.Error -> feedback.detail?.takeIf { it.isNotBlank() }
-                    ?: context.getString(R.string.pro_feedback_error)
-            }
             snackbarHostState.showSnackbar(msg)
             viewModel.consumePurchaseFeedback()
         }
@@ -146,7 +147,7 @@ fun SonnenPlatzApp(
     val navItems = listOf(
         Triple(AppTab.SCANNER, stringResource(R.string.tab_scanner), Pair(Icons.Rounded.Explore, Icons.Outlined.Explore)),
         Triple(AppTab.PRAXIS, stringResource(R.string.tab_praxis), Pair(Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome)),
-        Triple(AppTab.COMPARE, stringResource(R.string.tab_compare), Pair(Icons.Rounded.CompareArrows, Icons.Outlined.CompareArrows))
+        Triple(AppTab.COMPARE, stringResource(R.string.tab_compare), Pair(Icons.AutoMirrored.Rounded.CompareArrows, Icons.AutoMirrored.Outlined.CompareArrows))
     )
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -222,7 +223,7 @@ fun SonnenPlatzApp(
                                 modifier = Modifier.testTag("guide_button")
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.HelpOutline,
+                                    imageVector = Icons.AutoMirrored.Rounded.HelpOutline,
                                     contentDescription = stringResource(R.string.cd_guide_sheet)
                                 )
                             }
@@ -272,10 +273,14 @@ fun SonnenPlatzApp(
                         onLockLiveReading = viewModel::lockLiveReadingNow,
                         onAzimuthChange = viewModel::setManualAzimuth,
                         onHorizonChange = viewModel::setManualHorizon,
+                        onOverhangChange = viewModel::setManualOverhang,
                         onSelectSeason = viewModel::selectSeason,
                         onScrubMinute = viewModel::setScrubbedMinute,
                         onCaptureSpot = { isA -> viewModel.captureSpot(isA) },
                         onOpenCameraAr = { viewModel.setShowCameraOverlay(true) },
+                        onAddSkylinePoint = viewModel::addSkylinePoint,
+                        onUpdateSkylinePoint = viewModel::updateSkylinePointElevation,
+                        onRemoveSkylinePoint = viewModel::removeSkylinePoint,
                         onClearSkyline = viewModel::clearSkylineProfile,
                         onDismissIntro = viewModel::dismissIntroBanner,
                         modifier = Modifier.padding(innerPadding)

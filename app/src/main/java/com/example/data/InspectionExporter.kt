@@ -101,6 +101,28 @@ object InspectionExporter {
             val page = document.startPage(pageInfo)
             drawReportOnCanvas(context, page.canvas, 595f, 842f, state)
             document.finishPage(page)
+
+            if (state.savedSpots.isNotEmpty()) {
+                val roomPages = buildSavedRoomsPages(context, 842f, state)
+                val totalPdfPages = 1 + roomPages.size
+                roomPages.forEachIndexed { idx, items ->
+                    val pageNumber = idx + 2
+                    val roomPageInfo = PdfDocument.PageInfo.Builder(595, 842, pageNumber).create()
+                    val roomPage = document.startPage(roomPageInfo)
+                    drawSavedRoomsPageCanvas(
+                        context = context,
+                        canvas = roomPage.canvas,
+                        pageW = 595f,
+                        pageH = 842f,
+                        totalSpots = state.savedSpots.size,
+                        pageNumber = pageNumber,
+                        totalPages = totalPdfPages,
+                        rows = items
+                    )
+                    document.finishPage(roomPage)
+                }
+            }
+
             FileOutputStream(targetFile).use { out ->
                 document.writeTo(out)
             }
@@ -126,6 +148,43 @@ object InspectionExporter {
         } finally {
             bitmap.recycle()
         }
+    }
+
+    internal fun renderRoomsSummaryPagePng(
+        context: Context,
+        targetFile: File,
+        state: SonnenPlatzUiState,
+        roomsPageIndex: Int = 0
+    ): Int {
+        val roomPages = buildSavedRoomsPages(context, 842f, state)
+        if (roomPages.isEmpty()) return 0
+        val clampedIdx = roomsPageIndex.coerceIn(0, roomPages.lastIndex)
+        val width = 1080
+        val height = 1528
+        val bitmap = createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        try {
+            val canvas = Canvas(bitmap)
+            canvas.withSave {
+                val scale = width / 595f
+                scale(scale, scale)
+                drawSavedRoomsPageCanvas(
+                    context = context,
+                    canvas = this,
+                    pageW = 595f,
+                    pageH = 842f,
+                    totalSpots = state.savedSpots.size,
+                    pageNumber = clampedIdx + 2,
+                    totalPages = 1 + roomPages.size,
+                    rows = roomPages[clampedIdx]
+                )
+            }
+            FileOutputStream(targetFile).use { out ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 95, out)
+            }
+        } finally {
+            bitmap.recycle()
+        }
+        return roomPages.size
     }
 
     private fun drawReportOnCanvas(
@@ -196,8 +255,9 @@ object InspectionExporter {
             lonDir,
             dateStr
         )
-        val metaLine = if (!custom?.address.isNullOrBlank()) {
-            "${custom!!.address} · $metaBase"
+        val customAddress = custom?.address?.takeIf { it.isNotBlank() }
+        val metaLine = if (customAddress != null) {
+            "$customAddress · $metaBase"
         } else {
             metaBase
         }
@@ -208,8 +268,9 @@ object InspectionExporter {
             strokeWidth = 1.5f
         }
         var headerBottom = 80f
-        if (!custom?.notes.isNullOrBlank()) {
-            drawTextFitted(canvas, custom!!.notes, margin, 83f, bodyPaint, contentW)
+        val customNotes = custom?.notes?.takeIf { it.isNotBlank() }
+        if (customNotes != null) {
+            drawTextFitted(canvas, customNotes, margin, 83f, bodyPaint, contentW)
             headerBottom = 94f
         }
         canvas.drawLine(margin, headerBottom, pageW - margin, headerBottom, dividerPaint)
@@ -230,7 +291,8 @@ object InspectionExporter {
             summerSunHours = state.annualSummary.summerAvgHoursPerDay,
             annualDirectHours = state.annualSummary.totalAnnualDirectHours,
             glareHoursToday = state.dayAnalysis.glareHours,
-            verdictTitle = state.apartmentVerdict.title
+            verdictTitle = state.apartmentVerdict.title,
+            overhangDeg = state.overhangDeg
         )
         val spotB = state.spotB
 
@@ -301,7 +363,9 @@ object InspectionExporter {
             horizonObstructionDeg = spotA.horizonDeg,
             baseUtcOffsetHours = state.selectedCity.baseUtcOffset,
             horizonProfile = if (state.spotA == null) state.skylineProfile else emptyList(),
-            observesDst = state.selectedCity.observesDst
+            observesDst = state.selectedCity.observesDst,
+            overhangElevationDeg = spotA.overhangDeg,
+            zoneId = state.selectedCity.zoneId
         ).months
 
         val spotBMonths: List<MonthlySunProfile>? = spotB?.let {
@@ -311,7 +375,9 @@ object InspectionExporter {
                 windowAzimuthDeg = it.azimuthDeg,
                 horizonObstructionDeg = it.horizonDeg,
                 baseUtcOffsetHours = state.selectedCity.baseUtcOffset,
-                observesDst = state.selectedCity.observesDst
+                observesDst = state.selectedCity.observesDst,
+                overhangElevationDeg = it.overhangDeg,
+                zoneId = state.selectedCity.zoneId
             ).months
         }
 
@@ -397,7 +463,16 @@ object InspectionExporter {
             body,
             maxTextW
         )
-        drawTextFitted(canvas, context.getString(R.string.export_spot_horizon, spot.horizonDeg.roundToInt()), x + pad, y + 84f, body, maxTextW)
+        val horOverhangText = if (spot.overhangDeg < 89.5) {
+            context.getString(
+                R.string.export_spot_horizon_overhang,
+                spot.horizonDeg.roundToInt(),
+                spot.overhangDeg.roundToInt()
+            )
+        } else {
+            context.getString(R.string.export_spot_horizon, spot.horizonDeg.roundToInt())
+        }
+        drawTextFitted(canvas, horOverhangText, x + pad, y + 84f, body, maxTextW)
         drawTextFitted(canvas, context.getString(R.string.export_spot_annual, spot.annualDirectHours), x + pad, y + 104f, body, maxTextW)
         drawTextFitted(
             canvas,
@@ -415,6 +490,181 @@ object InspectionExporter {
         spot.measuredLux?.let {
             drawTextFitted(canvas, context.getString(R.string.export_spot_lux, it.roundToInt()), x + pad, y + 158f, body, maxTextW)
         }
+    }
+
+    internal sealed interface SavedRoomRow {
+        data class GroupHeader(val title: String) : SavedRoomRow
+        data class SpotEntry(val spot: SpotSnapshot, val note: String, val doneCount: Int) : SavedRoomRow
+    }
+
+    internal fun buildSavedRoomsPages(
+        context: Context,
+        pageH: Float,
+        state: SonnenPlatzUiState
+    ): List<List<SavedRoomRow>> {
+        if (state.savedSpots.isEmpty()) return emptyList()
+        val startY = 88f
+        val maxBottomY = pageH - 56f
+        val headerH = 22f
+        val groupGap = 8f
+        val pages = mutableListOf<List<SavedRoomRow>>()
+        var currentRows = mutableListOf<SavedRoomRow>()
+        var y = startY
+
+        val grouped = state.savedSpots.groupBy {
+            it.apartmentGroup.trim().ifBlank { context.getString(R.string.vault_group_unassigned) }
+        }
+
+        grouped.forEach { (groupName, spots) ->
+            if (spots.isEmpty()) return@forEach
+            val firstBoxH = if (spots.first().note.isNotBlank()) 56f else 42f
+            if (currentRows.isNotEmpty() && y + headerH + firstBoxH > maxBottomY) {
+                pages += currentRows
+                currentRows = mutableListOf()
+                y = startY
+            }
+            currentRows += SavedRoomRow.GroupHeader(groupName)
+            y += headerH
+
+            spots.forEach { spot ->
+                val hasNote = spot.note.isNotBlank()
+                val boxH = if (hasNote) 56f else 42f
+                if (y + boxH > maxBottomY) {
+                    pages += currentRows
+                    currentRows = mutableListOf()
+                    y = startY
+                    currentRows += SavedRoomRow.GroupHeader(groupName)
+                    y += headerH
+                }
+                val doneCount = listOf(spot.checkDryAndMoldFree, spot.checkPowerSocket, spot.checkQuietSurroundings).count { it }
+                currentRows += SavedRoomRow.SpotEntry(
+                    spot = spot.toSnapshot("S"),
+                    note = spot.note,
+                    doneCount = doneCount
+                )
+                y += boxH + 8f
+            }
+            y += groupGap
+        }
+        if (currentRows.isNotEmpty()) {
+            pages += currentRows
+        }
+        return pages
+    }
+
+    private fun drawSavedRoomsPageCanvas(
+        context: Context,
+        canvas: Canvas,
+        pageW: Float,
+        pageH: Float,
+        totalSpots: Int,
+        pageNumber: Int,
+        totalPages: Int,
+        rows: List<SavedRoomRow>
+    ) {
+        val bgPaint = Paint().apply { color = "#FAF7F0".toColorInt() }
+        canvas.drawRect(0f, 0f, pageW, pageH, bgPaint)
+
+        val margin = 32f
+        val contentW = pageW - margin * 2
+        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = "#181C22".toColorInt()
+            textSize = 20f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+        val groupPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = "#C85A00".toColorInt()
+            textSize = 13f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+        val rowTitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = "#181C22".toColorInt()
+            textSize = 11.5f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+        val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = "#2A3038".toColorInt()
+            textSize = 10f
+        }
+        val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = "#545B66".toColorInt()
+            textSize = 10f
+        }
+        val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = "#F0EBE0".toColorInt() }
+        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = "#D4CEC0".toColorInt()
+            style = Paint.Style.STROKE
+            strokeWidth = 1f
+        }
+
+        drawTextFitted(
+            canvas,
+            context.getString(R.string.export_rooms_page_title),
+            margin,
+            48f,
+            titlePaint,
+            contentW
+        )
+        drawTextFitted(
+            canvas,
+            context.getString(R.string.export_rooms_page_subtitle, totalSpots),
+            margin,
+            66f,
+            subPaint,
+            contentW
+        )
+
+        var y = 88f
+        rows.forEachIndexed { idx, row ->
+            when (row) {
+                is SavedRoomRow.GroupHeader -> {
+                    if (idx > 0) y += 8f
+                    drawTextFitted(canvas, row.title, margin, y + 14f, groupPaint, contentW)
+                    y += 22f
+                }
+                is SavedRoomRow.SpotEntry -> {
+                    val spot = row.spot
+                    val hasNote = row.note.isNotBlank()
+                    val boxH = if (hasNote) 56f else 42f
+                    val rect = RectF(margin, y, pageW - margin, y + boxH)
+                    canvas.drawRoundRect(rect, 10f, 10f, cardPaint)
+                    canvas.drawRoundRect(rect, 10f, 10f, borderPaint)
+
+                    val dirShort = context.localizedCardinalShort(spot.azimuthDeg)
+                    val overhangSuffix = if (spot.overhangDeg < 89.5) " · ≤ ${spot.overhangDeg.roundToInt()}°" else ""
+                    drawTextFitted(
+                        canvas,
+                        "${spot.label}  ($dirShort ${spot.azimuthDeg.roundToInt()}° · ${spot.horizonDeg.roundToInt()}°$overhangSuffix)",
+                        margin + 12f,
+                        y + 16f,
+                        rowTitlePaint,
+                        contentW - 24f
+                    )
+                    drawTextFitted(
+                        canvas,
+                        context.getString(
+                            R.string.export_rooms_row_metrics,
+                            spot.annualDirectHours,
+                            SolarEngine.formatHours(spot.winterSunHours),
+                            SolarEngine.formatHours(spot.summerSunHours),
+                            row.doneCount
+                        ),
+                        margin + 12f,
+                        y + 32f,
+                        bodyPaint,
+                        contentW - 24f
+                    )
+                    if (hasNote) {
+                        drawTextFitted(canvas, row.note, margin + 12f, y + 47f, subPaint, contentW - 24f)
+                    }
+                    y += boxH + 8f
+                }
+            }
+        }
+
+        val footerBrand = context.getString(R.string.export_footer_brand)
+        val pageFooter = context.getString(R.string.export_rooms_page_footer, pageNumber, totalPages)
+        drawTextFitted(canvas, "$footerBrand · $pageFooter", margin, pageH - 28f, subPaint, contentW)
     }
 
     private fun drawTextFitted(

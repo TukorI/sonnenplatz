@@ -12,10 +12,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.DeleteForever
-import androidx.compose.material.icons.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Policy
 import androidx.compose.material.icons.rounded.Science
@@ -326,7 +326,7 @@ fun SettingsSheet(
                             .padding(horizontal = 6.dp)
                             .testTag("settings_reopen_onboarding")
                     ) {
-                        Icon(imageVector = Icons.Rounded.HelpOutline, contentDescription = null)
+                        Icon(imageVector = Icons.AutoMirrored.Rounded.HelpOutline, contentDescription = null)
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = stringResource(R.string.settings_show_onboarding),

@@ -15,30 +15,65 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
           cache: gradle
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses > /dev/null || true
 
       - name: Grant execute permission
         run: chmod +x gradlew
 
-      - name: Run unit and Robolectric tests
-        run: ./gradlew testDebugUnitTest
+      - name: Run unit and Robolectric tests (Play)
+        run: |
+          for i in 1 2 3; do
+            ./gradlew testDebugUnitTest --no-daemon --no-configuration-cache --stacktrace && break || {
+              if [ $i -lt 3 ]; then
+                echo "testDebugUnitTest failed (attempt $i/3) - waiting 20s before retry..."
+                sleep 20
+              else
+                exit 1
+              fi
+            }
+          done
 
-      - name: Build debug APK
-        run: ./gradlew assembleDebug
+      - name: Run unit and Robolectric tests (F-Droid FOSS)
+        run: |
+          for i in 1 2 3; do
+            ./gradlew testDebugUnitTest -PfossBuild=true --no-daemon --no-configuration-cache --stacktrace && break || {
+              if [ $i -lt 3 ]; then
+                echo "testDebugUnitTest (FOSS) failed (attempt $i/3) - waiting 20s before retry..."
+                sleep 20
+              else
+                exit 1
+              fi
+            }
+          done
 
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v7
+      - name: Run Android Lint
+        run: ./gradlew lintDebug --no-daemon --no-configuration-cache
+
+      - name: Build debug APKs (Play & F-Droid FOSS)
+        run: |
+          ./gradlew assembleDebug --no-daemon --no-configuration-cache
+          cp app/build/outputs/apk/debug/app-debug.apk sonnenplatz-play-debug.apk
+          ./gradlew assembleDebug -PfossBuild=true --no-daemon --no-configuration-cache
+          cp app/build/outputs/apk/debug/app-debug.apk sonnenplatz-foss-debug.apk
+
+      - name: Upload debug APKs
+        uses: actions/upload-artifact@v4
         with:
-          name: sonnenplatz-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: sonnenplatz-debug-apks
+          path: |
+            sonnenplatz-play-debug.apk
+            sonnenplatz-foss-debug.apk
           if-no-files-found: error

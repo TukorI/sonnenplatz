@@ -360,7 +360,11 @@ fun ProPaywallSheet(
                         MaterialTheme.colorScheme.errorContainer,
                         MaterialTheme.colorScheme.onErrorContainer
                     )
-                    else -> Triple("", MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface)
+                    PurchaseFeedback.PurchaseSuccess, PurchaseFeedback.RestoreSuccess -> Triple(
+                        "",
+                        MaterialTheme.colorScheme.surfaceContainer,
+                        MaterialTheme.colorScheme.onSurface
+                    )
                 }
                 if (msgText.isNotEmpty()) {
                     Surface(

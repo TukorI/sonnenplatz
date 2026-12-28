@@ -242,4 +242,73 @@ class SolarEngineTest {
         assertEquals(11.0, SolarEngine.utcOffsetForDay(10.0, true, -33.87, 355), 0.01) // Sydney Dec (AEDT)
         assertEquals(9.0, SolarEngine.utcOffsetForDay(9.0, false, 35.68, 172), 0.01) // Tokyo Jun (no DST)
     }
+
+    @Test
+    fun exactZoneIdHandlesDstTransitionsAndTimezones() {
+        // Europe/Berlin: winter (Jan 15 -> +1), DST summer (Jul 1 -> +2)
+        assertEquals(1.0, SolarEngine.utcOffsetForDay(1.0, true, 52.52, 15, "Europe/Berlin"), 0.01)
+        assertEquals(2.0, SolarEngine.utcOffsetForDay(1.0, true, 52.52, 182, "Europe/Berlin"), 0.01)
+        // America/New_York: EST (-5) vs EDT (-4)
+        assertEquals(-5.0, SolarEngine.utcOffsetForDay(-5.0, true, 40.71, 15, "America/New_York"), 0.01)
+        assertEquals(-4.0, SolarEngine.utcOffsetForDay(-5.0, true, 40.71, 182, "America/New_York"), 0.01)
+        // Australia/Sydney: AEST (+10 in Jun) vs AEDT (+11 in Dec)
+        assertEquals(10.0, SolarEngine.utcOffsetForDay(10.0, true, -33.87, 172, "Australia/Sydney"), 0.01)
+        assertEquals(11.0, SolarEngine.utcOffsetForDay(10.0, true, -33.87, 355, "Australia/Sydney"), 0.01)
+        // Asia/Tokyo: constant +9 year-round
+        assertEquals(9.0, SolarEngine.utcOffsetForDay(9.0, false, 35.68, 182, "Asia/Tokyo"), 0.01)
+    }
+
+    @Test
+    fun balconyOverhangBlocksSteepSummerMiddaySunWhileKeepingWinterSun() {
+        val openSummer = SolarEngine.analyzeWindowDay(
+            latitudeDeg = 52.52,
+            longitudeDeg = 13.40,
+            dayOfYear = 172, // June 21 (~60.9° peak in Berlin)
+            utcOffsetHours = 2.0,
+            windowAzimuthDeg = 180.0,
+            horizonObstructionDeg = 10.0,
+            overhangElevationDeg = 90.0
+        )
+        val coveredSummer = SolarEngine.analyzeWindowDay(
+            latitudeDeg = 52.52,
+            longitudeDeg = 13.40,
+            dayOfYear = 172,
+            utcOffsetHours = 2.0,
+            windowAzimuthDeg = 180.0,
+            horizonObstructionDeg = 10.0,
+            overhangElevationDeg = 50.0
+        )
+        assertTrue(
+            "Overhang at 50° should reduce June direct sun (${coveredSummer.directSunMinutes} < ${openSummer.directSunMinutes})",
+            coveredSummer.directSunMinutes < openSummer.directSunMinutes
+        )
+        assertTrue(
+            "Overhang at 50° should still allow lower morning/afternoon June sun",
+            coveredSummer.directSunMinutes > 0
+        )
+
+        val openWinter = SolarEngine.analyzeWindowDay(
+            latitudeDeg = 52.52,
+            longitudeDeg = 13.40,
+            dayOfYear = 355, // Dec 21 (~14° peak in Berlin)
+            utcOffsetHours = 1.0,
+            windowAzimuthDeg = 180.0,
+            horizonObstructionDeg = 5.0,
+            overhangElevationDeg = 90.0
+        )
+        val coveredWinter = SolarEngine.analyzeWindowDay(
+            latitudeDeg = 52.52,
+            longitudeDeg = 13.40,
+            dayOfYear = 355,
+            utcOffsetHours = 1.0,
+            windowAzimuthDeg = 180.0,
+            horizonObstructionDeg = 5.0,
+            overhangElevationDeg = 50.0
+        )
+        assertEquals(
+            "Overhang at 50° should not block low ~14° Dec sun",
+            openWinter.directSunMinutes,
+            coveredWinter.directSunMinutes
+        )
+    }
 }

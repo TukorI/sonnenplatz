@@ -488,4 +488,30 @@
     <string name="widget_direction_format">%1$d° %2$s · Horizont %3$d°</string>
     <string name="widget_sun_today">Heute: %1$s Sonne</string>
     <string name="widget_glare_today">Blendung: %1$s</string>
+
+    <!-- v1.1 Balcony Overhang, Skyline Editor, Camera FOV & Apartment Grouping -->
+    <string name="dome_legend_overhang">Überhang ≤ %1$d°</string>
+    <string name="scanner_overhang_label">Balkon-Überhang / Loggia (oben)</string>
+    <string name="scanner_overhang_open">Freier Himmel (90°)</string>
+    <string name="scanner_overhang_value">Ab %1$d° verdeckt</string>
+    <string name="scanner_overhang_hint">90° = offener Balkon · 60° = Loggia/Vordach schirmt hohe Mittagssonne ab</string>
+    <string name="camera_fov_badge">FOV %1$d°×%2$d°</string>
+    <string name="camera_overhang_label">Überhang-Grenze %1$d°</string>
+    <string name="scanner_skyline_empty_hint">Eigenes Horizontprofil pro Richtung (0 Punkte)</string>
+    <string name="scanner_skyline_edit">Punkte (%1$d)</string>
+    <string name="skyline_dialog_title">Horizontpunkte verwalten</string>
+    <string name="skyline_dialog_empty">Noch keine Horizontpunkte gesetzt. Füge unten die aktuelle Peilung hinzu oder nutze das Kamera-Overlay.</string>
+    <string name="skyline_dialog_add_current">Aktuelle Peilung hinzufügen (%1$d° · %2$d°)</string>
+    <string name="skyline_dialog_point_label">%1$d° (%2$s) · Verdeckung %3$d°</string>
+    <string name="cd_skyline_delete_point">Punkt bei %1$d° löschen</string>
+    <string name="common_close">Schließen</string>
+    <string name="vault_dialog_apartment">Wohnung / Projekt (optional, z. B. Musterstr. 12)</string>
+    <string name="vault_group_all">Alle</string>
+    <string name="vault_group_unassigned">Ohne Wohnung</string>
+    <string name="export_spot_horizon_overhang">Horizont: %1$d° · Überhang ≤ %2$d°</string>
+    <string name="export_rooms_page_title">SonnenPlatz · Wohnungs- &amp; Raumübersicht</string>
+    <string name="export_rooms_page_subtitle">%1$d gespeicherte Räume / Fenster gruppiert nach Wohnung</string>
+    <string name="export_rooms_row_metrics">Jahressonne: %1$d h · Winter-Ø: %2$s · Sommer-Ø: %3$s · Checkliste: %4$d/3</string>
+    <string name="export_rooms_page_footer">Seite %1$d / %2$d</string>
+    <string name="compare_spot_subtitle_overhang">%1$s · Horizont %2$d° · Überhang ≤ %3$d°</string>
 </resources>

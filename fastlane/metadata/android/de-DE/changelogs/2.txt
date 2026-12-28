@@ -1,0 +1,6 @@
+Version 1.1 – Präzision, Loggia & Multi-Raum:
+• Balkon-Überhang / Loggia: Oberen Verschattungswinkel (40°–90°) einstellen
+• Kamera-AR: Dynamisches Sichtfeld (FOV) direkt aus den Kamera-Linsendaten
+• Horizontprofil: Punkte jetzt auch außerhalb der Kamera bearbeiten & löschen
+• Wohnungs-Gruppierung: Gespeicherte Orte nach Wohnung ordnen & im PDF/PNG bündeln
+• Exakte IANA-Zeitzonen (inkl. Sommerzeit), R8-Optimierung & Feinschliff

@@ -1,5 +1,8 @@
 package com.example.domain
 
+import java.time.LocalDate
+import java.time.Year
+import java.time.ZoneId
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
@@ -37,6 +40,7 @@ data class DaySunAnalysis(
     val dayOfYear: Int,
     val windowAzimuthDeg: Double,
     val horizonObstructionDeg: Double,
+    val overhangElevationDeg: Double = 90.0,
     val directSunMinutes: Int,
     val glareMinutes: Int,
     val sunriseMinute: Int?,
@@ -103,16 +107,26 @@ object SolarEngine {
     }
 
     /**
-     * Computes the local UTC offset (including approximate DST) for the given city/latitude and day of year,
-     * so selecting a city in another timezone (e.g. Tokyo, New York, Sydney) produces accurate local clock times
-     * rather than shifting solar noon by the device's timezone.
+     * Computes the local UTC offset (including exact IANA ZoneId DST when available, or hemisphere fallback)
+     * for the given city/latitude and day of year, so international cities produce accurate local clock times.
      */
     fun utcOffsetForDay(
         baseUtcOffsetHours: Double,
         observesDst: Boolean,
         latitudeDeg: Double,
-        dayOfYear: Int
+        dayOfYear: Int,
+        zoneId: String? = null
     ): Double {
+        if (!zoneId.isNullOrBlank()) {
+            runCatching {
+                val zone = ZoneId.of(zoneId)
+                val refYear = LocalDate.now(zone).year
+                val maxDays = if (Year.isLeap(refYear.toLong())) 366 else 365
+                val safeDoy = dayOfYear.coerceIn(1, maxDays)
+                val zdt = LocalDate.ofYearDay(refYear, safeDoy).atTime(12, 0).atZone(zone)
+                return zdt.offset.totalSeconds / 3600.0
+            }
+        }
         if (!observesDst || abs(latitudeDeg) < 20.0) return baseUtcOffsetHours
         val doy = dayOfYear.coerceIn(1, 366)
         val isDst = if (latitudeDeg < 0.0) {
@@ -182,8 +196,10 @@ object SolarEngine {
         windowAzimuthDeg: Double,
         horizonObstructionDeg: Double,
         stepMinutes: Int = 15,
-        horizonProfile: List<SkylinePoint> = emptyList()
+        horizonProfile: List<SkylinePoint> = emptyList(),
+        overhangElevationDeg: Double = 90.0
     ): DaySunAnalysis {
+        val safeOverhang = overhangElevationDeg.coerceIn(40.0, 90.0)
         val slots = mutableListOf<SolarSlot>()
         var directMinutes = 0
         var glareMinutes = 0
@@ -211,7 +227,8 @@ object SolarEngine {
             val azDiff = abs(angleDifferenceDeg(pos.azimuthDeg, windowAzimuthDeg))
             val localHorizon = effectiveHorizonAt(pos.azimuthDeg, horizonObstructionDeg, horizonProfile)
             val clearsHorizon = pos.elevationDeg > max(0.5, localHorizon)
-            val hitsWindow = clearsHorizon && azDiff <= WINDOW_HALF_ACCEPTANCE_DEG
+            val clearsOverhang = safeOverhang >= 89.5 || pos.elevationDeg <= safeOverhang
+            val hitsWindow = clearsHorizon && clearsOverhang && azDiff <= WINDOW_HALF_ACCEPTANCE_DEG
             val causesGlare = hitsWindow &&
                 pos.elevationDeg <= GLARE_MAX_ELEVATION_DEG &&
                 azDiff <= GLARE_HALF_CONE_DEG
@@ -240,6 +257,7 @@ object SolarEngine {
             dayOfYear = dayOfYear,
             windowAzimuthDeg = windowAzimuthDeg,
             horizonObstructionDeg = horizonObstructionDeg,
+            overhangElevationDeg = safeOverhang,
             directSunMinutes = directMinutes,
             glareMinutes = glareMinutes,
             sunriseMinute = sunriseMin,
@@ -258,7 +276,9 @@ object SolarEngine {
         horizonObstructionDeg: Double,
         baseUtcOffsetHours: Double = 1.0,
         horizonProfile: List<SkylinePoint> = emptyList(),
-        observesDst: Boolean = true
+        observesDst: Boolean = true,
+        overhangElevationDeg: Double = 90.0,
+        zoneId: String? = null
     ): AnnualSunSummary {
         val months = mutableListOf<MonthlySunProfile>()
         var totalAnnualHours = 0.0
@@ -269,7 +289,8 @@ object SolarEngine {
             baseUtcOffsetHours = baseUtcOffsetHours,
             observesDst = observesDst,
             latitudeDeg = latitudeDeg,
-            dayOfYear = monthRepresentativeDays[monthIndex]
+            dayOfYear = monthRepresentativeDays[monthIndex],
+            zoneId = zoneId
         )
 
         for (i in 0 until 12) {
@@ -282,7 +303,8 @@ object SolarEngine {
                 windowAzimuthDeg = windowAzimuthDeg,
                 horizonObstructionDeg = horizonObstructionDeg,
                 stepMinutes = 15,
-                horizonProfile = horizonProfile
+                horizonProfile = horizonProfile,
+                overhangElevationDeg = overhangElevationDeg
             )
             val sunText = if (day.firstWindowSunMinute != null && day.lastWindowSunMinute != null) {
                 "${formatMinute(day.firstWindowSunMinute)}–${formatMinute(day.lastWindowSunMinute)}"

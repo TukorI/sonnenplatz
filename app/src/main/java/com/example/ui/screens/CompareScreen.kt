@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -16,28 +15,23 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.automirrored.rounded.CompareArrows
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.BookmarkAdd
-import androidx.compose.material.icons.rounded.CompareArrows
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.EditNote
-import androidx.compose.material.icons.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PictureAsPdf
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,7 +55,6 @@ import com.example.R
 import com.example.data.ExportFormat
 import com.example.data.InspectionExporter
 import com.example.domain.PendingProAction
-import com.example.domain.ProFeatures
 import com.example.domain.ReportCustomization
 import com.example.domain.SavedSpotRecord
 import com.example.domain.SolarEngine
@@ -80,7 +73,7 @@ fun CompareScreen(
     onCaptureSpot: (Boolean) -> Unit,
     onClearSpot: (Boolean) -> Unit,
     onRequestSaveSpotToVault: () -> Unit,
-    onSaveSpotToVault: (label: String, note: String, dry: Boolean, power: Boolean, quiet: Boolean) -> Unit,
+    onSaveSpotToVault: (label: String, note: String, apartmentGroup: String, dry: Boolean, power: Boolean, quiet: Boolean) -> Unit,
     onDeleteSavedSpot: (String) -> Unit,
     onLoadSavedSpot: (SavedSpotRecord, Boolean) -> Unit,
     onRequestExportReport: (Boolean) -> Unit,
@@ -154,7 +147,7 @@ fun CompareScreen(
                             onClick = onOpenGuide,
                             modifier = Modifier.testTag("open_guide_from_compare_button")
                         ) {
-                            Icon(imageVector = Icons.Rounded.HelpOutline, contentDescription = null)
+                            Icon(imageVector = Icons.AutoMirrored.Rounded.HelpOutline, contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(stringResource(R.string.compare_guide_button))
                         }
@@ -262,7 +255,7 @@ private fun SpotSlotCard(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.CompareArrows,
+                    imageVector = Icons.AutoMirrored.Rounded.CompareArrows,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary
                 )
@@ -307,7 +300,20 @@ private fun SpotSlotCard(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = stringResource(R.string.compare_spot_subtitle, localizedVerdict, spot.horizonDeg.roundToInt()),
+                            text = if (spot.overhangDeg < 89.5) {
+                                stringResource(
+                                    R.string.compare_spot_subtitle_overhang,
+                                    localizedVerdict,
+                                    spot.horizonDeg.roundToInt(),
+                                    spot.overhangDeg.roundToInt()
+                                )
+                            } else {
+                                stringResource(
+                                    R.string.compare_spot_subtitle,
+                                    localizedVerdict,
+                                    spot.horizonDeg.roundToInt()
+                                )
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -605,300 +611,3 @@ private fun ExportReportCard(
         )
     }
 }
-
-@Composable
-private fun SavedSpotsVaultCard(
-    spots: List<SavedSpotRecord>,
-    isUnlimitedPro: Boolean,
-    readyProAction: PendingProAction?,
-    onRequestSaveSpot: () -> Unit,
-    onSaveCurrent: (label: String, note: String, dry: Boolean, power: Boolean, quiet: Boolean) -> Unit,
-    onDelete: (String) -> Unit,
-    onLoad: (SavedSpotRecord, Boolean) -> Unit,
-    onOpenSpotLimitPaywall: () -> Unit,
-    onConsumeReadyProAction: () -> Unit
-) {
-    var showAddDialog by remember { mutableStateOf(false) }
-    val freeLimitReached = !isUnlimitedPro && spots.size >= ProFeatures.FREE_SAVED_SPOTS_LIMIT
-
-    LaunchedEffect(readyProAction) {
-        if (readyProAction == PendingProAction.OpenSaveSpotDialog) {
-            showAddDialog = true
-            onConsumeReadyProAction()
-        }
-    }
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 1.dp
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.vault_title),
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Text(
-                        text = if (isUnlimitedPro) {
-                            stringResource(R.string.vault_subtitle, spots.size)
-                        } else {
-                            stringResource(
-                                R.string.vault_subtitle_free,
-                                spots.size,
-                                ProFeatures.FREE_SAVED_SPOTS_LIMIT
-                            )
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                FilledTonalButton(
-                    onClick = onRequestSaveSpot,
-                    modifier = Modifier.testTag("vault_add_spot_button")
-                ) {
-                    Icon(
-                        imageVector = if (freeLimitReached) Icons.Rounded.Lock else Icons.Rounded.Add,
-                        contentDescription = null
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(stringResource(R.string.vault_add_button))
-                }
-            }
-
-            if (freeLimitReached) {
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(MaterialTheme.shapes.medium)
-                        .clickable(onClick = onOpenSpotLimitPaywall)
-                        .testTag("vault_limit_banner")
-                ) {
-                    Text(
-                        text = stringResource(R.string.vault_limit_banner, ProFeatures.FREE_SAVED_SPOTS_LIMIT),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
-                    )
-                }
-            }
-
-            if (spots.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.vault_empty),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            spots.forEach { spot ->
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceContainer
-                ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(spot.label, style = MaterialTheme.typography.titleSmall)
-                                Text(
-                                    text = "${spot.azimuthDeg.roundToInt()}° · ${spot.annualDirectHours} h/a",
-                                    style = MonoMetricSmall,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                            IconButton(
-                                onClick = { onDelete(spot.id) },
-                                modifier = Modifier.testTag("vault_delete_${spot.id}")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.DeleteOutline,
-                                    contentDescription = stringResource(R.string.cd_clear_spot, spot.label)
-                                )
-                            }
-                        }
-                        if (spot.note.isNotBlank()) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = spot.note,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        val checks = listOfNotNull(
-                            if (spot.checkDryAndMoldFree) stringResource(R.string.vault_check_dry) else null,
-                            if (spot.checkPowerSocket) stringResource(R.string.vault_check_power) else null,
-                            if (spot.checkQuietSurroundings) stringResource(R.string.vault_check_quiet) else null
-                        )
-                        if (checks.isNotEmpty()) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = checks.joinToString(" · "),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.secondary
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = { onLoad(spot, true) }) {
-                                Text(stringResource(R.string.vault_load_a))
-                            }
-                            OutlinedButton(onClick = { onLoad(spot, false) }) {
-                                Text(stringResource(R.string.vault_load_b))
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    if (showAddDialog) {
-        var label by remember { mutableStateOf("") }
-        var note by remember { mutableStateOf("") }
-        var checkDry by remember { mutableStateOf(false) }
-        var checkPower by remember { mutableStateOf(false) }
-        var checkQuiet by remember { mutableStateOf(false) }
-
-        AlertDialog(
-            onDismissRequest = { showAddDialog = false },
-            title = { Text(stringResource(R.string.vault_dialog_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = label,
-                        onValueChange = { label = it.take(80) },
-                        label = { Text(stringResource(R.string.vault_dialog_name)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth().testTag("vault_name_input")
-                    )
-                    OutlinedTextField(
-                        value = note,
-                        onValueChange = { note = it.take(240) },
-                        label = { Text(stringResource(R.string.vault_dialog_note)) },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Text(
-                        text = stringResource(R.string.vault_checklist_title),
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = checkDry, onCheckedChange = { checkDry = it })
-                        Text(stringResource(R.string.vault_check_dry))
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = checkPower, onCheckedChange = { checkPower = it })
-                        Text(stringResource(R.string.vault_check_power))
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = checkQuiet, onCheckedChange = { checkQuiet = it })
-                        Text(stringResource(R.string.vault_check_quiet))
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onSaveCurrent(label, note, checkDry, checkPower, checkQuiet)
-                        showAddDialog = false
-                    },
-                    modifier = Modifier.testTag("vault_save_button")
-                ) {
-                    Text(stringResource(R.string.common_save))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showAddDialog = false }) {
-                    Text(stringResource(R.string.camera_perm_cancel))
-                }
-            }
-        )
-    }
-}
-
-@Composable
-private fun ReportCustomizationDialog(
-    current: ReportCustomization,
-    onSave: (ReportCustomization) -> Unit,
-    onDismiss: () -> Unit
-) {
-    var title by remember { mutableStateOf(current.title) }
-    var address by remember { mutableStateOf(current.address) }
-    var notes by remember { mutableStateOf(current.notes) }
-    var includeChecklist by remember { mutableStateOf(current.includeChecklist) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.export_customize_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it.take(80) },
-                    label = { Text(stringResource(R.string.export_custom_title_hint)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().testTag("report_title_input")
-                )
-                OutlinedTextField(
-                    value = address,
-                    onValueChange = { address = it.take(120) },
-                    label = { Text(stringResource(R.string.export_custom_address_hint)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = notes,
-                    onValueChange = { notes = it.take(300) },
-                    label = { Text(stringResource(R.string.export_custom_notes_hint)) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(
-                        checked = includeChecklist,
-                        onCheckedChange = { includeChecklist = it }
-                    )
-                    Text(stringResource(R.string.export_custom_include_checklist))
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    onSave(
-                        ReportCustomization(
-                            title = title,
-                            address = address,
-                            notes = notes,
-                            includeChecklist = includeChecklist
-                        )
-                    )
-                },
-                modifier = Modifier.testTag("report_customize_save_button")
-            ) {
-                Text(stringResource(R.string.common_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.camera_perm_cancel))
-            }
-        }
-    )
-}
-
-

@@ -1,0 +1,6 @@
+Version 1.1 – Precision, Overhangs & Multi-Room:
+• Balcony overhang / loggia shading angle (40°–90°) blocks high summer midday sun
+• Camera AR: Dynamic field of view (FOV) read directly from camera lens characteristics
+• Horizon profile: Edit, add, or delete individual horizon points outside camera view
+• Apartment grouping: Group saved rooms by apartment & include summary in PDF/PNG reports
+• Exact IANA timezones (DST), R8 shrinking & code polish

@@ -55,6 +55,7 @@ class SonnenPlatzWidgetProvider : AppWidgetProvider() {
             val lon = prefs?.customLongitude ?: city.longitude
             val az = prefs?.windowAzimuthDeg ?: 180.0
             val hor = prefs?.horizonObstructionDeg ?: 14.0
+            val overhang = prefs?.overhangElevationDeg ?: 90.0
             val skyline = prefs?.skylineProfile.orEmpty()
 
             val todayDoy = SolarEngine.currentDayOfYear()
@@ -66,11 +67,13 @@ class SonnenPlatzWidgetProvider : AppWidgetProvider() {
                     baseUtcOffsetHours = city.baseUtcOffset,
                     observesDst = city.observesDst,
                     latitudeDeg = lat,
-                    dayOfYear = todayDoy
+                    dayOfYear = todayDoy,
+                    zoneId = city.zoneId
                 ),
                 windowAzimuthDeg = az,
                 horizonObstructionDeg = hor,
-                horizonProfile = skyline
+                horizonProfile = skyline,
+                overhangElevationDeg = overhang
             )
 
             val glareMinutes = day.slots.filter { it.causesGlare }.map { it.minuteOfDay }

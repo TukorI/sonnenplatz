@@ -42,6 +42,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -442,17 +443,18 @@ private fun PlantsSection(
             }
 
             evaluations.forEach { item ->
-                val badgeColor = when (item.fit) {
-                    PlantFitLevel.IDEAL -> BotanicalIdeal
-                    PlantFitLevel.GOOD -> MaterialTheme.colorScheme.secondary
-                    PlantFitLevel.MARGINAL -> BotanicalWarn
-                    PlantFitLevel.UNSUITABLE -> SolarGlareAlert
-                }
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceContainer
-                ) {
+                key(item.plant.id) {
+                    val badgeColor = when (item.fit) {
+                        PlantFitLevel.IDEAL -> BotanicalIdeal
+                        PlantFitLevel.GOOD -> MaterialTheme.colorScheme.secondary
+                        PlantFitLevel.MARGINAL -> BotanicalWarn
+                        PlantFitLevel.UNSUITABLE -> SolarGlareAlert
+                    }
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceContainer
+                    ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -534,6 +536,7 @@ private fun PlantsSection(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                }
                 }
             }
         }

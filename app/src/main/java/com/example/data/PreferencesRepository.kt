@@ -27,6 +27,7 @@ data class UserPreferences(
     val customLongitude: Double = DefaultCities.first().longitude,
     val windowAzimuthDeg: Double = 180.0,
     val horizonObstructionDeg: Double = 14.0,
+    val overhangElevationDeg: Double = 90.0,
     val praxisMode: PraxisMode = PraxisMode.DESK_GLARE,
     val hideIntroBanner: Boolean = false,
     val hasCompletedOnboarding: Boolean = false,
@@ -49,6 +50,7 @@ class PreferencesRepository(private val context: Context) {
         val CUSTOM_LON = doublePreferencesKey("custom_lon")
         val WINDOW_AZIMUTH = doublePreferencesKey("window_azimuth")
         val HORIZON_DEG = doublePreferencesKey("horizon_deg")
+        val OVERHANG_DEG = doublePreferencesKey("overhang_deg")
         val PRAXIS_MODE = stringPreferencesKey("praxis_mode")
         val HIDE_INTRO = booleanPreferencesKey("hide_intro_banner")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
@@ -75,6 +77,7 @@ class PreferencesRepository(private val context: Context) {
         val rawLon = prefs[Keys.CUSTOM_LON] ?: DefaultCities.first().longitude
         val rawAz = prefs[Keys.WINDOW_AZIMUTH] ?: 180.0
         val rawHor = prefs[Keys.HORIZON_DEG] ?: 14.0
+        val rawOverhang = prefs[Keys.OVERHANG_DEG] ?: 90.0
         val rawLang = prefs[Keys.APP_LANGUAGE] ?: "system"
         val safeLang = if (rawLang in setOf("system", "de", "en")) rawLang else "system"
 
@@ -82,6 +85,7 @@ class PreferencesRepository(private val context: Context) {
         val safeLon = if (rawLon.isFinite()) rawLon.coerceIn(-180.0, 180.0) else DefaultCities.first().longitude
         val safeAz = if (rawAz.isFinite()) ((rawAz % 360.0) + 360.0) % 360.0 else 180.0
         val safeHor = if (rawHor.isFinite()) rawHor.coerceIn(0.0, 65.0) else 14.0
+        val safeOverhang = if (rawOverhang.isFinite()) rawOverhang.coerceIn(40.0, 90.0) else 90.0
 
         val rawPrice = prefs[Keys.SOLAR_PRICE] ?: 0.35
         val safePrice = if (rawPrice.isFinite()) rawPrice.coerceIn(0.05, 1.5) else 0.35
@@ -94,6 +98,7 @@ class PreferencesRepository(private val context: Context) {
             customLongitude = safeLon,
             windowAzimuthDeg = safeAz,
             horizonObstructionDeg = safeHor,
+            overhangElevationDeg = safeOverhang,
             praxisMode = mode,
             hideIntroBanner = prefs[Keys.HIDE_INTRO] ?: false,
             hasCompletedOnboarding = prefs[Keys.ONBOARDING_DONE] ?: false,
@@ -129,12 +134,18 @@ class PreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun saveWindowGeometry(azimuthDeg: Double, horizonDeg: Double) {
+    suspend fun saveWindowGeometry(
+        azimuthDeg: Double,
+        horizonDeg: Double,
+        overhangDeg: Double = 90.0
+    ) {
         val safeAz = if (azimuthDeg.isFinite()) ((azimuthDeg % 360.0) + 360.0) % 360.0 else 180.0
         val safeHor = if (horizonDeg.isFinite()) horizonDeg.coerceIn(0.0, 65.0) else 14.0
+        val safeOverhang = if (overhangDeg.isFinite()) overhangDeg.coerceIn(40.0, 90.0) else 90.0
         context.dataStore.edit { prefs ->
             prefs[Keys.WINDOW_AZIMUTH] = safeAz
             prefs[Keys.HORIZON_DEG] = safeHor
+            prefs[Keys.OVERHANG_DEG] = safeOverhang
         }
     }
 
@@ -269,8 +280,10 @@ class PreferencesRepository(private val context: Context) {
                     .put("id", spot.id.take(48))
                     .put("label", spot.label.trim().take(80))
                     .put("note", spot.note.trim().take(240))
+                    .put("apt", spot.apartmentGroup.trim().take(60))
                     .put("az", if (spot.azimuthDeg.isFinite()) ((spot.azimuthDeg % 360.0) + 360.0) % 360.0 else 180.0)
                     .put("hor", if (spot.horizonDeg.isFinite()) spot.horizonDeg.coerceIn(0.0, 65.0) else 14.0)
+                    .put("overhang", if (spot.overhangDeg.isFinite()) spot.overhangDeg.coerceIn(40.0, 90.0) else 90.0)
                     .put("today", spot.todaySunHours.toDouble())
                     .put("winter", spot.winterSunHours.toDouble())
                     .put("summer", spot.summerSunHours.toDouble())
@@ -298,6 +311,7 @@ class PreferencesRepository(private val context: Context) {
                         val id = obj.optString("id").takeIf { it.isNotBlank() } ?: continue
                         val az = obj.optDouble("az", 180.0)
                         val hor = obj.optDouble("hor", 14.0)
+                        val overhang = obj.optDouble("overhang", 90.0)
                         val lux = if (obj.has("lux") && !obj.isNull("lux")) {
                             obj.optDouble("lux", Double.NaN).takeIf { it.isFinite() }?.coerceAtLeast(0.0)?.toFloat()
                         } else null
@@ -306,8 +320,10 @@ class PreferencesRepository(private val context: Context) {
                                 id = id,
                                 label = obj.optString("label").take(80).ifBlank { "Spot" },
                                 note = obj.optString("note").take(240),
+                                apartmentGroup = obj.optString("apt").trim().take(60),
                                 azimuthDeg = if (az.isFinite()) ((az % 360.0) + 360.0) % 360.0 else 180.0,
                                 horizonDeg = if (hor.isFinite()) hor.coerceIn(0.0, 65.0) else 14.0,
+                                overhangDeg = if (overhang.isFinite()) overhang.coerceIn(40.0, 90.0) else 90.0,
                                 measuredLux = lux,
                                 todaySunHours = obj.optDouble("today", 0.0).toFloat().coerceAtLeast(0f),
                                 winterSunHours = obj.optDouble("winter", 0.0).toFloat().coerceAtLeast(0f),

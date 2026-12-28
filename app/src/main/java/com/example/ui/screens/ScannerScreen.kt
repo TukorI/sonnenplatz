@@ -37,6 +37,10 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -77,15 +81,20 @@ fun ScannerScreen(
     onLockLiveReading: () -> Unit,
     onAzimuthChange: (Double) -> Unit,
     onHorizonChange: (Double) -> Unit,
+    onOverhangChange: (Double) -> Unit,
     onSelectSeason: (SeasonPreset) -> Unit,
     onScrubMinute: (Int) -> Unit,
     onCaptureSpot: (Boolean) -> Unit,
     onOpenCameraAr: () -> Unit,
+    onAddSkylinePoint: (Double, Double) -> Unit,
+    onUpdateSkylinePoint: (Double, Double) -> Unit,
+    onRemoveSkylinePoint: (Double) -> Unit,
     onClearSkyline: () -> Unit,
     onDismissIntro: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
+    var showSkylineDialog by remember { mutableStateOf(false) }
 
     BoxWithConstraints(
         modifier = modifier.fillMaxSize(),
@@ -203,9 +212,12 @@ fun ScannerScreen(
                         CalibrationControlsCard(
                             azimuthDeg = state.windowAzimuthDeg,
                             horizonDeg = state.horizonDeg,
+                            overhangDeg = state.overhangDeg,
                             skylineCount = state.skylineProfile.size,
                             onAzimuthChange = onAzimuthChange,
                             onHorizonChange = onHorizonChange,
+                            onOverhangChange = onOverhangChange,
+                            onOpenSkylineEditor = { showSkylineDialog = true },
                             onClearSkyline = onClearSkyline
                         )
                         LuxMeterCard(
@@ -229,9 +241,12 @@ fun ScannerScreen(
                 CalibrationControlsCard(
                     azimuthDeg = state.windowAzimuthDeg,
                     horizonDeg = state.horizonDeg,
+                    overhangDeg = state.overhangDeg,
                     skylineCount = state.skylineProfile.size,
                     onAzimuthChange = onAzimuthChange,
                     onHorizonChange = onHorizonChange,
+                    onOverhangChange = onOverhangChange,
+                    onOpenSkylineEditor = { showSkylineDialog = true },
                     onClearSkyline = onClearSkyline
                 )
                 LuxMeterCard(
@@ -248,6 +263,19 @@ fun ScannerScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
         }
+    }
+
+    if (showSkylineDialog) {
+        ScannerSkylineDialog(
+            points = state.skylineProfile,
+            currentAzimuthDeg = state.windowAzimuthDeg,
+            currentHorizonDeg = state.horizonDeg,
+            onAddPoint = onAddSkylinePoint,
+            onUpdatePointElevation = onUpdateSkylinePoint,
+            onRemovePoint = onRemoveSkylinePoint,
+            onClearAll = onClearSkyline,
+            onDismiss = { showSkylineDialog = false }
+        )
     }
 }
 
@@ -447,6 +475,7 @@ private fun DomeAndSeasonBlock(
         SolarDomeCanvas(
             windowAzimuthDeg = state.windowAzimuthDeg,
             horizonDeg = state.horizonDeg,
+            overhangDeg = state.overhangDeg,
             dayAnalysis = state.dayAnalysis,
             currentSunPosition = state.currentSunPosition,
             scrubbedMinute = state.scrubbedMinuteOfDay,
@@ -495,9 +524,12 @@ private fun DomeAndSeasonBlock(
 private fun CalibrationControlsCard(
     azimuthDeg: Double,
     horizonDeg: Double,
+    overhangDeg: Double,
     skylineCount: Int,
     onAzimuthChange: (Double) -> Unit,
     onHorizonChange: (Double) -> Unit,
+    onOverhangChange: (Double) -> Unit,
+    onOpenSkylineEditor: () -> Unit,
     onClearSkyline: () -> Unit
 ) {
     Surface(
@@ -588,25 +620,69 @@ private fun CalibrationControlsCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            if (skylineCount > 0) {
-                Spacer(modifier = Modifier.height(10.dp))
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = stringResource(R.string.scanner_overhang_label),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = if (overhangDeg >= 89.5) {
+                        stringResource(R.string.scanner_overhang_open)
+                    } else {
+                        stringResource(R.string.scanner_overhang_value, overhangDeg.roundToInt())
+                    },
+                    style = MonoMetricSmall,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+            }
+            Slider(
+                value = overhangDeg.toFloat(),
+                onValueChange = { onOverhangChange(it.toDouble()) },
+                valueRange = 40f..90f,
+                modifier = Modifier.testTag("overhang_slider")
+            )
+            Text(
+                text = stringResource(R.string.scanner_overhang_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = if (skylineCount > 0) 0.65f else 0.35f)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    Text(
+                        text = if (skylineCount > 0) {
+                            stringResource(R.string.scanner_skyline_active, skylineCount)
+                        } else {
+                            stringResource(R.string.scanner_skyline_empty_hint)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.weight(1f)
+                    )
+                    androidx.compose.material3.TextButton(
+                        onClick = onOpenSkylineEditor,
+                        modifier = Modifier.testTag("edit_skyline_button")
                     ) {
-                        Text(
-                            text = stringResource(R.string.scanner_skyline_active, skylineCount),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.weight(1f)
-                        )
+                        Text(stringResource(R.string.scanner_skyline_edit, skylineCount))
+                    }
+                    if (skylineCount > 0) {
                         androidx.compose.material3.TextButton(
                             onClick = onClearSkyline,
                             modifier = Modifier.testTag("clear_skyline_button")

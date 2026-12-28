@@ -64,6 +64,7 @@ data class SonnenPlatzUiState(
     val customLongitude: Double = DefaultCities.first().longitude,
     val windowAzimuthDeg: Double = 180.0,
     val horizonDeg: Double = 14.0,
+    val overhangDeg: Double = 90.0,
     val skylineProfile: List<SkylinePoint> = emptyList(),
     val isLiveSensorFollowing: Boolean = false,
     val selectedSeason: SeasonPreset = SeasonPreset.TODAY,
@@ -114,6 +115,7 @@ private data class WorkingConfig(
     val customLon: Double = DefaultCities.first().longitude,
     val azimuthDeg: Double = 180.0,
     val horizonDeg: Double = 14.0,
+    val overhangDeg: Double = 90.0,
     val skylineProfile: List<SkylinePoint> = emptyList(),
     val isLiveFollowing: Boolean = false,
     val season: SeasonPreset = SeasonPreset.TODAY,
@@ -171,6 +173,7 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
                     customLon = saved.customLongitude,
                     azimuthDeg = saved.windowAzimuthDeg,
                     horizonDeg = saved.horizonObstructionDeg,
+                    overhangDeg = saved.overhangElevationDeg,
                     skylineProfile = saved.skylineProfile,
                     praxisMode = saved.praxisMode,
                     hideIntroBanner = saved.hideIntroBanner,
@@ -194,11 +197,12 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
                 .distinctUntilChanged { old, new ->
                     old.first == new.first &&
                         old.second.azimuthDeg == new.second.azimuthDeg &&
-                        old.second.horizonDeg == new.second.horizonDeg
+                        old.second.horizonDeg == new.second.horizonDeg &&
+                        old.second.overhangDeg == new.second.overhangDeg
                 }
                 .collect { (loaded, cfg) ->
                     if (loaded) {
-                        prefsRepo.saveWindowGeometry(cfg.azimuthDeg, cfg.horizonDeg)
+                        prefsRepo.saveWindowGeometry(cfg.azimuthDeg, cfg.horizonDeg, cfg.overhangDeg)
                         SonnenPlatzWidgetProvider.requestRefresh(getApplication())
                     }
                 }
@@ -235,6 +239,19 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
                     }
                 }
         }
+
+        // Debounce skyline profile edits (especially during slider drags)
+        viewModelScope.launch {
+            combine(hasLoadedPrefs, configState) { loaded, cfg -> loaded to cfg.skylineProfile }
+                .debounce(300)
+                .distinctUntilChanged()
+                .collect { (loaded, skyline) ->
+                    if (loaded) {
+                        prefsRepo.saveSkylineProfile(skyline)
+                        SonnenPlatzWidgetProvider.requestRefresh(getApplication())
+                    }
+                }
+        }
     }
 
     val uiState: StateFlow<SonnenPlatzUiState> = combine(
@@ -266,7 +283,8 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
             baseUtcOffsetHours = cfg.city.baseUtcOffset,
             observesDst = cfg.city.observesDst,
             latitudeDeg = cfg.customLat,
-            dayOfYear = dayOfYear
+            dayOfYear = dayOfYear,
+            zoneId = cfg.city.zoneId
         )
 
         val dayAnalysis = SolarEngine.analyzeWindowDay(
@@ -276,7 +294,8 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
             utcOffsetHours = utcOffset,
             windowAzimuthDeg = activeAzimuth,
             horizonObstructionDeg = activeHorizon,
-            horizonProfile = cfg.skylineProfile
+            horizonProfile = cfg.skylineProfile,
+            overhangElevationDeg = cfg.overhangDeg
         )
 
         val sunPos = SolarEngine.calculateSolarPosition(
@@ -294,7 +313,9 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
             horizonObstructionDeg = activeHorizon,
             baseUtcOffsetHours = cfg.city.baseUtcOffset,
             horizonProfile = cfg.skylineProfile,
-            observesDst = cfg.city.observesDst
+            observesDst = cfg.city.observesDst,
+            overhangElevationDeg = cfg.overhangDeg,
+            zoneId = cfg.city.zoneId
         )
 
         val todayDoy = SolarEngine.currentDayOfYear()
@@ -302,7 +323,8 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
             baseUtcOffsetHours = cfg.city.baseUtcOffset,
             observesDst = cfg.city.observesDst,
             latitudeDeg = cfg.customLat,
-            dayOfYear = todayDoy
+            dayOfYear = todayDoy,
+            zoneId = cfg.city.zoneId
         )
         val todayForPraxis = if (cfg.season == SeasonPreset.TODAY) {
             dayAnalysis
@@ -314,7 +336,8 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
                 utcOffsetHours = todayOffset,
                 windowAzimuthDeg = activeAzimuth,
                 horizonObstructionDeg = activeHorizon,
-                horizonProfile = cfg.skylineProfile
+                horizonProfile = cfg.skylineProfile,
+                overhangElevationDeg = cfg.overhangDeg
             )
         }
 
@@ -334,6 +357,7 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
             customLongitude = cfg.customLon,
             windowAzimuthDeg = activeAzimuth,
             horizonDeg = activeHorizon,
+            overhangDeg = cfg.overhangDeg,
             skylineProfile = cfg.skylineProfile,
             isLiveSensorFollowing = cfg.isLiveFollowing,
             selectedSeason = cfg.season,
@@ -424,31 +448,50 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
         configState.update { it.copy(isLiveFollowing = false, horizonDeg = deg.coerceIn(0.0, 65.0)) }
     }
 
+    fun setManualOverhang(deg: Double) {
+        if (!deg.isFinite()) return
+        configState.update { it.copy(overhangDeg = deg.coerceIn(40.0, 90.0)) }
+    }
+
     fun addSkylinePoint(azimuthDeg: Double, elevationDeg: Double) {
         if (!azimuthDeg.isFinite() || !elevationDeg.isFinite()) return
         val normAz = ((azimuthDeg % 360.0) + 360.0) % 360.0
         val clampedEl = elevationDeg.coerceIn(0.0, 65.0)
-        var latestSkyline: List<SkylinePoint> = emptyList()
         configState.update { cfg ->
             val filtered = cfg.skylineProfile.filter {
                 abs(SolarEngine.angleDifferenceDeg(it.azimuthDeg, normAz)) >= 8.0
             }
             val updated = (filtered + SkylinePoint(normAz, clampedEl)).sortedBy { it.azimuthDeg }
-            latestSkyline = updated
             cfg.copy(skylineProfile = updated)
         }
-        viewModelScope.launch {
-            prefsRepo.saveSkylineProfile(latestSkyline)
-            SonnenPlatzWidgetProvider.requestRefresh(getApplication())
+    }
+
+    fun updateSkylinePointElevation(azimuthDeg: Double, newElevationDeg: Double) {
+        if (!azimuthDeg.isFinite() || !newElevationDeg.isFinite()) return
+        val clampedEl = newElevationDeg.coerceIn(0.0, 65.0)
+        configState.update { cfg ->
+            val updated = cfg.skylineProfile.map { pt ->
+                if (abs(SolarEngine.angleDifferenceDeg(pt.azimuthDeg, azimuthDeg)) < 0.5) {
+                    pt.copy(elevationDeg = clampedEl)
+                } else {
+                    pt
+                }
+            }
+            cfg.copy(skylineProfile = updated)
+        }
+    }
+
+    fun removeSkylinePoint(azimuthDeg: Double) {
+        configState.update { cfg ->
+            val updated = cfg.skylineProfile.filterNot {
+                abs(SolarEngine.angleDifferenceDeg(it.azimuthDeg, azimuthDeg)) < 0.5
+            }
+            cfg.copy(skylineProfile = updated)
         }
     }
 
     fun clearSkylineProfile() {
         configState.update { it.copy(skylineProfile = emptyList()) }
-        viewModelScope.launch {
-            prefsRepo.saveSkylineProfile(emptyList())
-            SonnenPlatzWidgetProvider.requestRefresh(getApplication())
-        }
     }
 
     fun selectSeason(season: SeasonPreset) {
@@ -723,6 +766,7 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
     fun saveCurrentSpotToVault(
         label: String,
         note: String,
+        apartmentGroup: String,
         checkDryAndMoldFree: Boolean,
         checkPowerSocket: Boolean,
         checkQuietSurroundings: Boolean
@@ -738,8 +782,10 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
                 "${SolarEngine.cardinalDirectionLabel(current.windowAzimuthDeg)} (${current.windowAzimuthDeg.roundToInt()}°)"
             }.take(80),
             note = note.trim().take(240),
+            apartmentGroup = apartmentGroup.trim().take(60),
             azimuthDeg = current.windowAzimuthDeg,
             horizonDeg = current.horizonDeg,
+            overhangDeg = current.overhangDeg,
             measuredLux = current.effectiveLux,
             todaySunHours = current.dayAnalysis.directSunHours,
             winterSunHours = current.annualSummary.winterAvgHoursPerDay,
@@ -796,7 +842,8 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
             summerSunHours = current.annualSummary.summerAvgHoursPerDay,
             annualDirectHours = current.annualSummary.totalAnnualDirectHours,
             glareHoursToday = current.dayAnalysis.glareHours,
-            verdictTitle = current.apartmentVerdict.title
+            verdictTitle = current.apartmentVerdict.title,
+            overhangDeg = current.overhangDeg
         )
         configState.update { cfg ->
             if (isSpotA) cfg.copy(spotA = snapshot) else cfg.copy(spotB = snapshot)
@@ -810,10 +857,10 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun resetAllData() {
+        configState.value = WorkingConfig(showOnboarding = true)
         viewModelScope.launch {
             prefsRepo.resetAllData()
             LocaleHelper.applyLanguage(getApplication(), "system")
-            configState.value = WorkingConfig(showOnboarding = true)
             subscriptionGateway.refresh(forceOfferings = false)
             SonnenPlatzWidgetProvider.requestRefresh(getApplication())
         }

@@ -65,6 +65,7 @@ import kotlin.math.sin
 fun SolarDomeCanvas(
     windowAzimuthDeg: Double,
     horizonDeg: Double,
+    overhangDeg: Double = 90.0,
     dayAnalysis: DaySunAnalysis,
     currentSunPosition: SolarPosition,
     scrubbedMinute: Int,
@@ -191,6 +192,25 @@ fun SolarDomeCanvas(
                         )
                     }
 
+                    // 4b. Upper balcony / loggia overhang shading near zenith (inner center circle)
+                    if (overhangDeg < 89.5) {
+                        val overhangRadius = radius * ((90f - overhangDeg.toFloat().coerceIn(40f, 90f)) / 90f)
+                        drawCircle(
+                            color = SolarHorizonWall.copy(alpha = 0.56f),
+                            radius = overhangRadius,
+                            center = center
+                        )
+                        drawCircle(
+                            color = Color.White.copy(alpha = 0.5f),
+                            radius = overhangRadius,
+                            center = center,
+                            style = Stroke(
+                                width = 1.2.dp.toPx(),
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))
+                            )
+                        )
+                    }
+
                     // 5. Outer rim border
                     drawCircle(
                         color = outlineColor.copy(alpha = 0.6f),
@@ -272,7 +292,10 @@ fun SolarDomeCanvas(
                             horizonDeg,
                             skylineProfile
                         )
-                        val isHitting = currentSunPosition.elevationDeg > kotlin.math.max(0.5, effectiveHor) && azDiff <= 75.0
+                        val clearsOverhang = overhangDeg >= 89.5 || currentSunPosition.elevationDeg <= overhangDeg
+                        val isHitting = currentSunPosition.elevationDeg > kotlin.math.max(0.5, effectiveHor) &&
+                            clearsOverhang &&
+                            azDiff <= 75.0
                         val orbColor = if (isHitting) SolarAmberGlow else Color(0xFFB4C5D9)
 
                         drawCircle(
@@ -302,10 +325,17 @@ fun SolarDomeCanvas(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 LegendDot(color = SolarAmberGlow, label = stringResource(R.string.dome_legend_direct))
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(10.dp))
                 LegendDot(color = SolarGlareAlert, label = stringResource(R.string.dome_legend_glare))
-                Spacer(modifier = Modifier.width(12.dp))
-                LegendDot(color = SolarHorizonWall, label = stringResource(R.string.dome_legend_blocked, horizonDeg.roundToInt()))
+                Spacer(modifier = Modifier.width(10.dp))
+                LegendDot(
+                    color = SolarHorizonWall,
+                    label = if (overhangDeg < 89.5) {
+                        stringResource(R.string.dome_legend_overhang, overhangDeg.roundToInt())
+                    } else {
+                        stringResource(R.string.dome_legend_blocked, horizonDeg.roundToInt())
+                    }
+                )
             }
         }
     }
