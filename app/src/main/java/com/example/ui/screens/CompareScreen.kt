@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,7 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -37,6 +39,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,11 +54,14 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.ExportFormat
 import com.example.data.InspectionExporter
+import com.example.domain.PendingProAction
+import com.example.domain.ProFeatures
 import com.example.domain.ReportCustomization
 import com.example.domain.SavedSpotRecord
 import com.example.domain.SolarEngine
@@ -73,10 +79,15 @@ fun CompareScreen(
     state: SonnenPlatzUiState,
     onCaptureSpot: (Boolean) -> Unit,
     onClearSpot: (Boolean) -> Unit,
+    onRequestSaveSpotToVault: () -> Unit,
     onSaveSpotToVault: (label: String, note: String, dry: Boolean, power: Boolean, quiet: Boolean) -> Unit,
     onDeleteSavedSpot: (String) -> Unit,
     onLoadSavedSpot: (SavedSpotRecord, Boolean) -> Unit,
+    onRequestExportReport: (Boolean) -> Unit,
+    onRequestCustomizeReport: () -> Unit,
     onUpdateReportCustomization: (ReportCustomization) -> Unit,
+    onOpenSpotLimitPaywall: () -> Unit,
+    onConsumeReadyProAction: () -> Unit,
     onOpenGuide: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -202,18 +213,24 @@ fun CompareScreen(
                 ComparisonVerdictCard(spotA = state.spotA, spotB = state.spotB)
             }
 
-            if (state.proFeatures.extendedSpotVault) {
-                SavedSpotsVaultCard(
-                    spots = state.savedSpots,
-                    onSaveCurrent = onSaveSpotToVault,
-                    onDelete = onDeleteSavedSpot,
-                    onLoad = onLoadSavedSpot
-                )
-            }
+            SavedSpotsVaultCard(
+                spots = state.savedSpots,
+                isUnlimitedPro = state.proFeatures.unlimitedSpotVault,
+                readyProAction = state.readyProAction,
+                onRequestSaveSpot = onRequestSaveSpotToVault,
+                onSaveCurrent = onSaveSpotToVault,
+                onDelete = onDeleteSavedSpot,
+                onLoad = onLoadSavedSpot,
+                onOpenSpotLimitPaywall = onOpenSpotLimitPaywall,
+                onConsumeReadyProAction = onConsumeReadyProAction
+            )
 
             ExportReportCard(
                 state = state,
-                onUpdateReportCustomization = onUpdateReportCustomization
+                onRequestExportReport = onRequestExportReport,
+                onRequestCustomizeReport = onRequestCustomizeReport,
+                onUpdateReportCustomization = onUpdateReportCustomization,
+                onConsumeReadyProAction = onConsumeReadyProAction
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -412,13 +429,51 @@ private fun ComparisonVerdictCard(spotA: SpotSnapshot, spotB: SpotSnapshot) {
 @Composable
 private fun ExportReportCard(
     state: SonnenPlatzUiState,
-    onUpdateReportCustomization: (ReportCustomization) -> Unit
+    onRequestExportReport: (Boolean) -> Unit,
+    onRequestCustomizeReport: () -> Unit,
+    onUpdateReportCustomization: (ReportCustomization) -> Unit,
+    onConsumeReadyProAction: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var isExporting by remember { mutableStateOf(false) }
     var exportErrorState by remember { mutableStateOf<Pair<Int, String?>?>(null) }
     var showCustomizeDialog by remember { mutableStateOf(false) }
+    val hasExportPro = state.proFeatures.reportExport
+
+    fun runExport(format: ExportFormat) {
+        if (isExporting) return
+        isExporting = true
+        exportErrorState = null
+        scope.launch {
+            try {
+                InspectionExporter.exportAndShare(context, state, format)
+            } catch (e: Exception) {
+                val errRes = if (format == ExportFormat.PDF) R.string.export_pdf_error else R.string.export_image_error
+                exportErrorState = errRes to e.localizedMessage
+            } finally {
+                isExporting = false
+            }
+        }
+    }
+
+    LaunchedEffect(state.readyProAction, hasExportPro) {
+        when (state.readyProAction) {
+            PendingProAction.ExportPdf -> {
+                onConsumeReadyProAction()
+                if (hasExportPro) runExport(ExportFormat.PDF)
+            }
+            PendingProAction.ExportPng -> {
+                onConsumeReadyProAction()
+                if (hasExportPro) runExport(ExportFormat.PNG)
+            }
+            PendingProAction.OpenReportCustomizeDialog -> {
+                onConsumeReadyProAction()
+                if (state.proFeatures.customReportHeader) showCustomizeDialog = true
+            }
+            else -> Unit
+        }
+    }
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -432,26 +487,48 @@ private fun ExportReportCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = stringResource(R.string.export_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-                if (state.proFeatures.customReportHeader) {
-                    OutlinedButton(
-                        onClick = { showCustomizeDialog = true },
-                        modifier = Modifier.testTag("customize_report_button")
-                    ) {
-                        Icon(imageVector = Icons.Rounded.EditNote, contentDescription = null)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(stringResource(R.string.export_customize_button))
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.export_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    if (!hasExportPro) {
+                        Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            Text(
+                                text = stringResource(R.string.export_pro_badge),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
                     }
+                }
+                OutlinedButton(
+                    onClick = onRequestCustomizeReport,
+                    modifier = Modifier.testTag("customize_report_button")
+                ) {
+                    Icon(
+                        imageVector = if (state.proFeatures.customReportHeader) Icons.Rounded.EditNote else Icons.Rounded.Lock,
+                        contentDescription = null
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(stringResource(R.string.export_customize_button))
                 }
             }
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = if (state.spotA != null && state.spotB != null) {
+                text = if (!hasExportPro) {
+                    stringResource(R.string.export_pro_hint)
+                } else if (state.spotA != null && state.spotB != null) {
                     stringResource(R.string.export_body_both)
                 } else {
                     stringResource(R.string.export_body_single)
@@ -477,21 +554,7 @@ private fun ExportReportCard(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Button(
-                    onClick = {
-                        if (!isExporting) {
-                            isExporting = true
-                            exportErrorState = null
-                            scope.launch {
-                                try {
-                                    InspectionExporter.exportAndShare(context, state, ExportFormat.PDF)
-                                } catch (e: Exception) {
-                                    exportErrorState = R.string.export_pdf_error to e.localizedMessage
-                                } finally {
-                                    isExporting = false
-                                }
-                            }
-                        }
-                    },
+                    onClick = { onRequestExportReport(true) },
                     enabled = !isExporting,
                     modifier = Modifier
                         .weight(1f)
@@ -505,7 +568,7 @@ private fun ExportReportCard(
                         )
                     } else {
                         Icon(
-                            imageVector = Icons.Rounded.PictureAsPdf,
+                            imageVector = if (hasExportPro) Icons.Rounded.PictureAsPdf else Icons.Rounded.Lock,
                             contentDescription = stringResource(R.string.cd_export_pdf)
                         )
                     }
@@ -514,28 +577,14 @@ private fun ExportReportCard(
                 }
 
                 FilledTonalButton(
-                    onClick = {
-                        if (!isExporting) {
-                            isExporting = true
-                            exportErrorState = null
-                            scope.launch {
-                                try {
-                                    InspectionExporter.exportAndShare(context, state, ExportFormat.PNG)
-                                } catch (e: Exception) {
-                                    exportErrorState = R.string.export_image_error to e.localizedMessage
-                                } finally {
-                                    isExporting = false
-                                }
-                            }
-                        }
-                    },
+                    onClick = { onRequestExportReport(false) },
                     enabled = !isExporting,
                     modifier = Modifier
                         .weight(1f)
                         .testTag("export_image_button")
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Image,
+                        imageVector = if (hasExportPro) Icons.Rounded.Image else Icons.Rounded.Lock,
                         contentDescription = stringResource(R.string.cd_export_image)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
@@ -560,11 +609,24 @@ private fun ExportReportCard(
 @Composable
 private fun SavedSpotsVaultCard(
     spots: List<SavedSpotRecord>,
+    isUnlimitedPro: Boolean,
+    readyProAction: PendingProAction?,
+    onRequestSaveSpot: () -> Unit,
     onSaveCurrent: (label: String, note: String, dry: Boolean, power: Boolean, quiet: Boolean) -> Unit,
     onDelete: (String) -> Unit,
-    onLoad: (SavedSpotRecord, Boolean) -> Unit
+    onLoad: (SavedSpotRecord, Boolean) -> Unit,
+    onOpenSpotLimitPaywall: () -> Unit,
+    onConsumeReadyProAction: () -> Unit
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
+    val freeLimitReached = !isUnlimitedPro && spots.size >= ProFeatures.FREE_SAVED_SPOTS_LIMIT
+
+    LaunchedEffect(readyProAction) {
+        if (readyProAction == PendingProAction.OpenSaveSpotDialog) {
+            showAddDialog = true
+            onConsumeReadyProAction()
+        }
+    }
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -587,18 +649,49 @@ private fun SavedSpotsVaultCard(
                         style = MaterialTheme.typography.titleMedium
                     )
                     Text(
-                        text = stringResource(R.string.vault_subtitle, spots.size),
+                        text = if (isUnlimitedPro) {
+                            stringResource(R.string.vault_subtitle, spots.size)
+                        } else {
+                            stringResource(
+                                R.string.vault_subtitle_free,
+                                spots.size,
+                                ProFeatures.FREE_SAVED_SPOTS_LIMIT
+                            )
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                Spacer(modifier = Modifier.width(8.dp))
                 FilledTonalButton(
-                    onClick = { showAddDialog = true },
+                    onClick = onRequestSaveSpot,
                     modifier = Modifier.testTag("vault_add_spot_button")
                 ) {
-                    Icon(imageVector = Icons.Rounded.Add, contentDescription = null)
+                    Icon(
+                        imageVector = if (freeLimitReached) Icons.Rounded.Lock else Icons.Rounded.Add,
+                        contentDescription = null
+                    )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(stringResource(R.string.vault_add_button))
+                }
+            }
+
+            if (freeLimitReached) {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.medium)
+                        .clickable(onClick = onOpenSpotLimitPaywall)
+                        .testTag("vault_limit_banner")
+                ) {
+                    Text(
+                        text = stringResource(R.string.vault_limit_banner, ProFeatures.FREE_SAVED_SPOTS_LIMIT),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                    )
                 }
             }
 

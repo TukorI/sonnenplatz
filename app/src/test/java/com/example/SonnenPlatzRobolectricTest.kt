@@ -218,4 +218,59 @@ class SonnenPlatzRobolectricTest {
         InspectionExporter.renderPngReport(context, pngFile, state)
         assertTrue("A/B PNG should exist and be non-empty", pngFile.exists() && pngFile.length() > 1000)
     }
+
+    @Test
+    fun paywallGatingAndUnlockFlowWorksForCurrentDistribution() {
+        composeRule.waitForIdle()
+        if (composeRule.onAllNodesWithTag("onboarding_skip_button").fetchSemanticsNodes().isNotEmpty()) {
+            composeRule.onNodeWithTag("onboarding_skip_button").performClick()
+            composeRule.waitForIdle()
+        }
+
+        // Navigate to Compare tab and tap gated PDF export as a Free user
+        composeRule.onNodeWithTag("tab_compare").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("export_pdf_button").performScrollTo().performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("pro_paywall_sheet").assertIsDisplayed()
+        composeRule.onNodeWithTag("paywall_privacy_link").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("paywall_terms_link").performScrollTo().assertIsDisplayed()
+
+        if (BuildConfig.FOSS_BUILD) {
+            composeRule.onNodeWithTag("paywall_foss_unlock_card").assertIsDisplayed()
+            assertEquals(0, composeRule.onAllNodesWithTag("paywall_plan_annual").fetchSemanticsNodes().size)
+            assertEquals(0, composeRule.onAllNodesWithTag("paywall_restore_button").fetchSemanticsNodes().size)
+        } else {
+            composeRule.onNodeWithTag("paywall_plan_annual").assertIsDisplayed()
+            composeRule.onNodeWithTag("paywall_plan_monthly").assertIsDisplayed()
+            composeRule.onNodeWithTag("paywall_restore_button").performScrollTo().assertIsDisplayed()
+        }
+
+        // Purchase / one-time unlock activates Pro and dismisses Paywall
+        composeRule.onNodeWithTag("paywall_purchase_button").performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("pro_paywall_sheet").fetchSemanticsNodes().isEmpty()
+        }
+
+        // Verify Pro status is active in Settings
+        composeRule.onNodeWithTag("settings_button").performClick()
+        composeRule.waitForIdle()
+        if (BuildConfig.FOSS_BUILD) {
+            composeRule.onNodeWithTag("settings_foss_relock_button").assertIsDisplayed()
+        } else {
+            composeRule.onNodeWithTag("settings_manage_subscription_button").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun fossProUnlockPersistsInPreferencesAndResetsCleanly() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val repo = PreferencesRepository(context)
+        repo.saveFossProUnlocked(true)
+        assertTrue(repo.preferences.first().fossProUnlocked)
+
+        repo.resetAllData()
+        assertTrue(!repo.preferences.first().fossProUnlocked)
+    }
 }

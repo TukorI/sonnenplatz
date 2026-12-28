@@ -4,6 +4,8 @@ plugins {
   alias(libs.plugins.google.devtools.ksp)
 }
 
+val fossBuild = (project.findProperty("fossBuild") as? String)?.toBooleanStrictOrNull() ?: false
+
 android {
   namespace = "com.example"
   compileSdk { version = release(37) { minorApiLevel = 0 } }
@@ -17,8 +19,44 @@ android {
 
     val proFeaturesEnabled = (project.findProperty("proFeatures") as? String)?.toBooleanStrictOrNull() ?: false
     buildConfigField("boolean", "PRO_FEATURES_ENABLED", proFeaturesEnabled.toString())
+    buildConfigField("boolean", "FOSS_BUILD", fossBuild.toString())
+
+    val envFile = rootProject.file(".env")
+    val envFromFile = if (envFile.exists()) {
+      envFile.readLines()
+        .map { it.trim() }
+        .firstOrNull { it.startsWith("REVENUECAT_ANDROID_API_KEY=") }
+        ?.substringAfter("=")
+        ?.trim()
+        ?.trim('"', '\'')
+        .orEmpty()
+    } else {
+      ""
+    }
+    val revenueCatApiKey = if (fossBuild) {
+      ""
+    } else {
+      System.getenv("REVENUECAT_ANDROID_API_KEY")
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+        ?: envFromFile
+    }
+    val escapedRcKey = revenueCatApiKey.replace("\\", "\\\\").replace("\"", "\\\"")
+    buildConfigField("String", "REVENUECAT_ANDROID_API_KEY", "\"$escapedRcKey\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+  }
+
+  sourceSets {
+    getByName("main") {
+      if (fossBuild) {
+        java.directories.add("src/foss/java")
+        kotlin.directories.add("src/foss/java")
+      } else {
+        java.directories.add("src/play/java")
+        kotlin.directories.add("src/play/java")
+      }
+    }
   }
 
   val releaseKeystorePath = System.getenv("KEYSTORE_PATH")
@@ -91,6 +129,9 @@ dependencies {
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.lifecycle.runtime.ktx)
   implementation(libs.androidx.lifecycle.viewmodel.compose)
+  if (!fossBuild) {
+    implementation(libs.revenuecat.purchases)
+  }
   // implementation(libs.androidx.navigation.compose)
   // implementation(libs.androidx.room.ktx)
   // implementation(libs.androidx.room.runtime)

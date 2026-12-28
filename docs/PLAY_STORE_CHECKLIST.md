@@ -1,10 +1,16 @@
 # Google Play Store Checkliste
 
-Alles, was du für die kostenlose Veröffentlichung von **SonnenPlatz** im Google Play Store brauchst — bereits so vorbereitet, dass du die Formulare in der Play Console direkt ausfüllen kannst.
+Alles, was du für die Veröffentlichung von **SonnenPlatz** (Free + optionales **SonnenPlatz Pro** Abo via RevenueCat & Google Play Billing) im Google Play Store brauchst.
 
-## 1. Vor dem ersten Upload (wichtig!)
+## 1. Vor dem ersten Upload & RevenueCat-Verknüpfung
 
 - [x] **Finale `applicationId`:** Auf `app.sonnenplatz` umgestellt (Google Play prüft die Einmaligkeit beim allerersten Upload; nach dem Upload ist sie nicht mehr änderbar).
+- [ ] **Google Play Console Produkte anlegen:**
+  - Monatsabo (z. B. `sonnenplatz_pro_monthly`) und Jahresabo (z. B. `sonnenplatz_pro_annual`), optional inkl. kostenloser Testphase / Einführungsangebot.
+  - Im RevenueCat-Dashboard mit deinem Play-Console-Service-Account verknüpfen.
+  - In RevenueCat das Entitlement **`pro`** erstellen und im Default Offering die Standard-Pakete **`$rc_monthly`** sowie **`$rc_annual`** verknüpfen.
+- [ ] **`REVENUECAT_ANDROID_API_KEY` setzen:**
+  - Den öffentlichen Android SDK Key (`goog_...`) im **Secrets-Panel** (bzw. `.env` / GitHub Actions Secrets) hinterlegen — niemals fest in Kotlin- oder Gradle-Dateien einbauen.
 - [ ] **App Bundle (`.aab`) bauen:** Google Play verlangt ein signiertes AAB:
   ```bash
   ./gradlew bundleRelease
@@ -29,23 +35,27 @@ Die geprüften Texte liegen bereits in:
 - [ ] **Feature Graphic (Funktionsgrafik):** 1024 × 500 px PNG/JPG (z. B. warmes Wohnraum-Motiv + „SonnenPlatz“ Schriftzug)
 - [ ] **Telefon-Screenshots:** 2 bis 8 echte Handy-Screenshots (siehe [`docs/screenshots/README.md`](screenshots/README.md))
 
-## 3. Datenschutzerklärung & Datensicherheit (Data Safety)
+## 3. Datenschutzerklärung, Nutzungsbedingungen & Data Safety
 
 - **Datenschutzerklärungs-URL:**
   `https://github.com/TukorI/sonnenplatz/blob/main/PRIVACY.md`
-- **Data Safety Antworten:**
-  - *Erfasst oder teilt deine App Nutzerdaten?* → **Nein**
-  - *Werden alle erhobenen Daten verschlüsselt übertragen?* → entfällt (keine Datenübertragung / keine `INTERNET`-Berechtigung)
-  - *Möglichkeit zur Datenlöschung anbieten?* → entfällt (keine Konten/Serverdaten)
+- **Nutzungsbedingungen-URL:**
+  `https://github.com/TukorI/sonnenplatz/blob/main/TERMS.md`
+- **Data Safety Hinweise (In-App-Käufe über Google Play / RevenueCat):**
+  - *Kaufverlauf (Purchase history) / anonyme App-Instanz-ID:* Wird ausschließlich für die Abo-Verwaltung und „Käufe wiederherstellen“ via RevenueCat & Google Play Billing übermittelt (verschlüsselt über HTTPS). Keine Konten/Logins, keine Werbung, kein Behavioral-Tracking.
+  - *Möglichkeit zur Kontolöschung:* Entfällt, da keine Benutzerkonten angelegt werden (anonyme `$RCAnonymousID`); lokale App-Daten lassen sich direkt in den Einstellungen löschen.
 - **Werbung:** **Nein**, enthält keine Werbung.
 - **Zielgruppe:** Alle Altersgruppen (oder ab 13+, da Wohnungs-/Haushaltstool).
-- **Berechtigungserklärung:** Nur `CAMERA` (optional, ausschließlich für lokale Live-Vorschau der Sonnenbögen; keine Speicherung oder Übertragung). **Keine** Standort- oder Speicherberechtigung.
+- **Berechtigungserklärung:**
+  - `CAMERA` (optional, ausschließlich für die lokale Live-Vorschau der Sonnenbögen; keine Speicherung oder Übertragung).
+  - `INTERNET` (ausschließlich für Google Play Billing / RevenueCat Abo-Abfrage).
+  - **Keine** Standort- oder Speicherberechtigung.
 
 ## 4. Hinweis für neue persönliche Entwicklerkonten
 
-Bei neu angelegten privaten Google-Play-Konten verlangt Google in der Regel zunächst einen **geschlossenen Test** (z. B. 12 Tester über 14 Tage am Stück), bevor der Produktions-Release freigeschaltet wird. Plane dafür also idealerweise 2–3 Wochen ein — in derselben Zeit kannst du bereits über **GitHub Releases** und **F-Droid** erste echte Nutzer und Feedback sammeln!
+Bei neu angelegten privaten Google-Play-Konten verlangt Google in der Regel zunächst einen **geschlossenen Test** (z. B. 12 Tester über 14 Tage am Stück), bevor der Produktions-Release freigeschaltet wird. Plane dafür idealerweise 2–3 Wochen ein und teste das Abo in diesem Zuge direkt mit Play-Lizenztestern.
 
 ## 5. Wichtige Play-Regel bei Open Source & Spenden
 
-- **Keine** direkten „Buy Me a Coffee“- oder Spenden-Links **innerhalb der Play-Store-App** einbauen (auf GitHub, der Website und in F-Droid ist das völlig okay).
-- Wenn du später „SonnenPlatz Pro“ (mehr Speicherplätze, anpassbare PDF-Berichte) anbietest, muss die Bezahlung in der Play-Store-Version über **Google Play Billing** laufen.
+- **Keine** direkten „Buy Me a Coffee“- oder externen Spenden-/Zahlungslinks **innerhalb der Play-Store-App** einbauen (auf GitHub und der Projektseite ist das okay).
+- Alle Pro-Funktionen innerhalb der Play-Store-Version laufen ordnungsgemäß über **Google Play Billing** (RevenueCat).

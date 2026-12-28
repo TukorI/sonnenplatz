@@ -96,15 +96,25 @@ class SolarEngineTest {
     }
 
     @Test
-    fun proFeatureFlagsStayHiddenInReleaseByDefault() {
+    fun proFeatureFlagsStayHiddenInReleaseByDefaultAndRespectStoreEntitlement() {
         val releaseDefault = com.example.domain.ProFeatures.resolve(
+            entitledByStore = false,
             buildFlagEnabled = false,
             isDebugBuild = false,
             debugPreviewEnabled = true
         )
         assertTrue(!releaseDefault.anyEnabled)
 
+        val releaseEntitled = com.example.domain.ProFeatures.resolve(
+            entitledByStore = true,
+            buildFlagEnabled = false,
+            isDebugBuild = false,
+            debugPreviewEnabled = false
+        )
+        assertTrue(releaseEntitled.isPro && releaseEntitled.unlimitedSpotVault && releaseEntitled.reportExport)
+
         val debugEnabled = com.example.domain.ProFeatures.resolve(
+            entitledByStore = false,
             buildFlagEnabled = false,
             isDebugBuild = true,
             debugPreviewEnabled = true
@@ -113,11 +123,37 @@ class SolarEngineTest {
         assertTrue(debugEnabled.customSolarCalculator && debugEnabled.customReportHeader)
 
         val releaseWithFlag = com.example.domain.ProFeatures.resolve(
+            entitledByStore = false,
             buildFlagEnabled = true,
             isDebugBuild = false,
             debugPreviewEnabled = false
         )
         assertTrue(releaseWithFlag.anyEnabled)
+    }
+
+    @Test
+    fun annualSavingsPercentOnlyShowsMeaningfulDiscounts() {
+        assertEquals(
+            null,
+            com.example.data.SubscriptionPricingMath.computeAnnualSavingsPercent(
+                monthlyMicros = 0L,
+                annualMicros = 19_990_000L
+            )
+        )
+        assertEquals(
+            null,
+            com.example.data.SubscriptionPricingMath.computeAnnualSavingsPercent(
+                monthlyMicros = 2_000_000L,
+                annualMicros = 23_500_000L // ~2% discount -> omitted (<5%)
+            )
+        )
+        assertEquals(
+            30,
+            com.example.data.SubscriptionPricingMath.computeAnnualSavingsPercent(
+                monthlyMicros = 3_000_000L,
+                annualMicros = 25_200_000L // 30% discount vs 36M
+            )
+        )
     }
 
     @Test

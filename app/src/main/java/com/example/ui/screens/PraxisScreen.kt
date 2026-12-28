@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.LocalFlorist
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SolarPower
 import androidx.compose.material.icons.rounded.TipsAndUpdates
@@ -39,6 +40,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -48,8 +50,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.domain.PendingProAction
 import com.example.domain.PlantEvaluation
 import com.example.domain.PlantFitLevel
 import com.example.domain.PlantProfile
@@ -88,8 +92,11 @@ fun PraxisScreen(
     onSelectMode: (PraxisMode) -> Unit,
     onSelectMonth: (Int) -> Unit,
     onUpdateSolarConfig: (SolarSystemConfig) -> Unit,
+    onRequestAddCustomPlant: () -> Unit,
     onAddCustomPlant: (PlantProfile) -> Unit,
     onDeleteCustomPlant: (String) -> Unit,
+    onOpenSolarPaywall: () -> Unit,
+    onConsumeReadyProAction: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
@@ -156,12 +163,15 @@ fun PraxisScreen(
                             PraxisMode.DESK_GLARE -> DeskGlareSection(state)
                             PraxisMode.PLANTS -> PlantsSection(
                                 state = state,
+                                onRequestAddCustomPlant = onRequestAddCustomPlant,
                                 onAddCustomPlant = onAddCustomPlant,
-                                onDeleteCustomPlant = onDeleteCustomPlant
+                                onDeleteCustomPlant = onDeleteCustomPlant,
+                                onConsumeReadyProAction = onConsumeReadyProAction
                             )
                             PraxisMode.BALCONY_SOLAR -> BalconySolarSection(
                                 state = state,
-                                onUpdateSolarConfig = onUpdateSolarConfig
+                                onUpdateSolarConfig = onUpdateSolarConfig,
+                                onOpenSolarPaywall = onOpenSolarPaywall
                             )
                             PraxisMode.APARTMENT_CHECK -> ApartmentCheckSection(state)
                         }
@@ -180,12 +190,15 @@ fun PraxisScreen(
                     PraxisMode.DESK_GLARE -> DeskGlareSection(state)
                     PraxisMode.PLANTS -> PlantsSection(
                         state = state,
+                        onRequestAddCustomPlant = onRequestAddCustomPlant,
                         onAddCustomPlant = onAddCustomPlant,
-                        onDeleteCustomPlant = onDeleteCustomPlant
+                        onDeleteCustomPlant = onDeleteCustomPlant,
+                        onConsumeReadyProAction = onConsumeReadyProAction
                     )
                     PraxisMode.BALCONY_SOLAR -> BalconySolarSection(
                         state = state,
-                        onUpdateSolarConfig = onUpdateSolarConfig
+                        onUpdateSolarConfig = onUpdateSolarConfig,
+                        onOpenSolarPaywall = onOpenSolarPaywall
                     )
                     PraxisMode.APARTMENT_CHECK -> ApartmentCheckSection(state)
                 }
@@ -298,13 +311,22 @@ private fun DeskGlareSection(state: SonnenPlatzUiState) {
 @Composable
 private fun PlantsSection(
     state: SonnenPlatzUiState,
+    onRequestAddCustomPlant: () -> Unit,
     onAddCustomPlant: (PlantProfile) -> Unit,
-    onDeleteCustomPlant: (String) -> Unit
+    onDeleteCustomPlant: (String) -> Unit,
+    onConsumeReadyProAction: () -> Unit
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var filterPetSafe by remember { mutableStateOf(false) }
     var filterLowCare by remember { mutableStateOf(false) }
     var showAddPlantDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(state.readyProAction) {
+        if (state.readyProAction == PendingProAction.OpenCustomPlantDialog) {
+            showAddPlantDialog = true
+            onConsumeReadyProAction()
+        }
+    }
 
     val q = searchQuery.trim()
     val evaluations: List<PlantEvaluation> = state.plantEvaluations.filter { item ->
@@ -346,15 +368,17 @@ private fun PlantsSection(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                if (state.proFeatures.customPlantProfiles) {
-                    FilledTonalButton(
-                        onClick = { showAddPlantDialog = true },
-                        modifier = Modifier.testTag("add_custom_plant_button")
-                    ) {
-                        Icon(imageVector = Icons.Rounded.Add, contentDescription = null)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(stringResource(R.string.plants_add_custom))
-                    }
+                Spacer(modifier = Modifier.width(8.dp))
+                FilledTonalButton(
+                    onClick = onRequestAddCustomPlant,
+                    modifier = Modifier.testTag("add_custom_plant_button")
+                ) {
+                    Icon(
+                        imageVector = if (state.proFeatures.customPlantProfiles) Icons.Rounded.Add else Icons.Rounded.Lock,
+                        contentDescription = null
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(stringResource(R.string.plants_add_custom))
                 }
             }
 
@@ -459,7 +483,7 @@ private fun PlantsSection(
                                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                                     )
                                 }
-                                if (item.plant.isCustom && state.proFeatures.customPlantProfiles) {
+                                if (item.plant.isCustom) {
                                     IconButton(
                                         onClick = { onDeleteCustomPlant(item.plant.id) },
                                         modifier = Modifier.testTag("delete_custom_plant_${item.plant.id}")
@@ -624,7 +648,8 @@ private fun AddCustomPlantDialog(
 @Composable
 private fun BalconySolarSection(
     state: SonnenPlatzUiState,
-    onUpdateSolarConfig: (SolarSystemConfig) -> Unit
+    onUpdateSolarConfig: (SolarSystemConfig) -> Unit,
+    onOpenSolarPaywall: () -> Unit
 ) {
     val solar = state.solarHarvest
     val cfg = state.solarConfig
@@ -768,6 +793,46 @@ private fun BalconySolarSection(
                     valueRange = 0.15f..0.65f,
                     modifier = Modifier.testTag("solar_price_slider")
                 )
+            } else {
+                Spacer(modifier = Modifier.height(14.dp))
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.solar_pro_unlock_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Text(
+                                text = stringResource(R.string.solar_pro_unlock_body),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        FilledTonalButton(
+                            onClick = onOpenSolarPaywall,
+                            modifier = Modifier.testTag("solar_pro_unlock_button")
+                        ) {
+                            Icon(imageVector = Icons.Rounded.Lock, contentDescription = null)
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(R.string.solar_pro_unlock_cta),
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
             }
         }
     }

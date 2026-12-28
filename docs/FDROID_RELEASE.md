@@ -1,6 +1,10 @@
 # GitHub Release & F-Droid-Checkliste
 
-Diese Anleitung führt dich Schritt für Schritt von deinem aktuellen Stand bis zum **ersten signierten GitHub Release** und zur **F-Droid-Einreichung**.
+Diese Anleitung führt dich Schritt für Schritt zum **signierten GitHub Release** und zur **F-Droid-Einreichung** mit 100 % Google- und Billing-freiem FOSS-Build.
+
+> **Architektur (Play vs. F-Droid ohne Product-Flavors):**
+> - **Standard-Build (Google Play):** Enthält `src/play/` (RevenueCat + Google Play Billing) für Monats- und Jahresabos ohne eigene Spenden-Links.
+> - **F-Droid-Build (`-PfossBuild=true`):** Kompiliert ausschließlich `src/foss/` (`FossSubscriptionRepository`) — **ohne** `com.revenuecat.purchases`, **ohne** Google Play Billing, **ohne** `INTERNET`-Berechtigung — und bietet eine **dauerhafte, kostenlose Offline-Einmal-Freischaltung** direkt auf dem Gerät (plus optionalen Link zur freiwilligen Projektunterstützung im Systembrowser).
 
 ## 1. Eigenen Release-Keystore erstellen (einmalig!)
 
@@ -27,26 +31,24 @@ Unter **GitHub → Settings → Secrets and variables → Actions → New reposi
 - `STORE_PASSWORD` = Keystore-Passwort
 - `KEY_ALIAS` = `upload`
 - `KEY_PASSWORD` = Schlüssel-Passwort
+- `REVENUECAT_ANDROID_API_KEY` = öffentlicher RevenueCat Android SDK Key (für Play-Builds; wird bei `-PfossBuild=true` ignoriert)
 
-## 3. Erstes GitHub Release (`v1.0.0`) veröffentlichen
+## 3. F-Droid-kompatible APK lokal bauen & prüfen
 
-1. Auf GitHub unter **Releases → Draft a new release** gehen.
-2. Tag **`v1.0.0`** wählen/erstellen (Target: `main`).
-3. Titel: `SonnenPlatz v1.0.0`
-4. Text aus [`CHANGELOG.md`](../CHANGELOG.md) einfügen und auf **Publish release** klicken.
-5. Der Workflow `.github/workflows/release.yml` baut automatisch die signierte APK (`SonnenPlatz-v1.0.0.apk`) und hängt sie ans Release an.
-
-*(Alternativ vorher per Terminal taggen & pushen: `git tag v1.0.0 && git push origin v1.0.0` — dann Release auf GitHub anlegen oder erst Release erstellen, damit `gh release upload` es sofort findet.)*
+```bash
+./gradlew assembleRelease -PfossBuild=true
+```
 
 ## 4. Vor dem F-Droid-Antrag prüfen
 
 - [x] **Open-Source-Lizenz:** MIT (`LICENSE`) vorhanden
-- [x] **Komplett Google-frei:** keine Firebase-, Play-Services-, Werbe- oder Tracking-Bibliotheken
+- [x] **Komplett Google- & Billing-frei mit `-PfossBuild=true`:** `src/foss` statt `src/play`, kein RevenueCat/Play Billing, keine `INTERNET`-Berechtigung im Manifest
+- [x] **F-Droid-kompatible Einmal-Freischaltung:** Pro-Funktionen lassen sich komplett offline und dauerhaft lokal freischalten
 - [x] **`dependenciesInfo { includeInApk = false }`** bereits in `app/build.gradle.kts` gesetzt (wichtig für F-Droid-Scans)
 - [x] **Fastlane-Metadaten:** `fastlane/metadata/android/de-DE/` & `en-US/` vorhanden
 - [ ] **Echte Screenshots** in `fastlane/metadata/android/de-DE/images/phoneScreenshots/` ablegen
 - [ ] **App-Icon (512 × 512 px)** optional als `fastlane/metadata/android/de-DE/images/icon.png` ablegen
-- [x] **Paketname:** Auf `app.sonnenplatz` umgestellt (vor dem allerersten Store-Upload final prüfen — danach nicht mehr änderbar)
+- [x] **Paketname:** `app.sonnenplatz`
 
 ## 5. Entwurf für das F-Droid-Rezept (`fdroiddata`)
 
@@ -69,17 +71,18 @@ RepoType: git
 Repo: https://github.com/TukorI/sonnenplatz.git
 
 Builds:
-  - versionName: '1.0'
-    versionCode: 1
-    commit: v1.0.0
+  - versionName: '1.1'
+    versionCode: 2
+    commit: v1.1.0
     subdir: app
+    prebuild:
+      - echo "fossBuild=true" >> ../gradle.properties
+      - rm -rf src/play
     gradle:
       - yes
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: '1.0'
-CurrentVersionCode: 1
+CurrentVersion: '1.1'
+CurrentVersionCode: 2
 ```
-
-> **Hinweis:** Prüfe beim Einreichen, dass das Tag `v1.0.0` exakt denselben Stand wie `versionName`/`versionCode` hat. F-Droid-Reviewer helfen bei Bedarf bei `gradle:`/`srclibs:`-Details.

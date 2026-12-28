@@ -9,7 +9,7 @@ SonnenPlatz ist eine datensparsame Android-App aus Kotlin und Jetpack Compose. S
 
 [MIT-Lizenz](LICENSE)
 
-**Tags:** `android` `kotlin` `jetpack-compose` `offline-app` `privacy` `solar-energy` `sustainability` `camera` `plant-care` `balkonkraftwerk`
+**Tags:** `android` `kotlin` `jetpack-compose` `privacy` `solar-energy` `sustainability` `camera` `plant-care` `balkonkraftwerk`
 
 ## Screenshots
 
@@ -17,27 +17,34 @@ Die Screenshot-Galerie wird in [docs/screenshots](docs/screenshots) gesammelt.
 
 > Die App liefert orientierende Modellwerte. Die Sonnen-, Pflanzen-, Wohnungs- und Balkon-Solarberechnungen ersetzen keine bautechnische oder fachliche Einzelfallprüfung. Details stehen in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 
-## Funktionen
+## Funktionen (Free vs. Pro)
 
+### Kostenlos enthalten (ohne Konto & ohne GPS)
 - **Fenster- & Balkon-Peiler:** Live-Sensor-Peilung (Kompass + Neigungswinkel der Dachkante), automatische Kompass-Unruhe-Warnung mit 8er-Kalibrierungstipp sowie manuelle Feinjustierung mit Himmels- & Fensterkuppel.
 - **Standort & Koordinaten ohne GPS:** 39 Städte (DACH, Europa & weltweit) mit Sofortsuche sowie manuelle Breitengrad- (`-60°..70°`) und Längengrad-Regler (`-180°..180°`) inkl. Südhalbkugel- und lokaler Zeitzonen-Berücksichtigung.
 - **Kamera-Overlay (Live-Sicht):** Projiziert Sonnenbögen (Heute, 21. Juni, 21. Dez), Dachkanten-Horizont, **Wasserwaage**, **Einfrieren**-Funktion, **individuelles Horizont-Profil (`+ Horizont`)** und Blend-Zeiten live über das Kamerabild.
 - **Tageszeit- & Jahreszeiten-Simulation:** Interaktive Tageszeit-Simulation (04:00–22:00 Uhr) für *Heute*, *21. Juni*, *21. März* und *21. Dezember* plus klickbares, TalkBack-freundliches 12-Monats-Sonnenprofil.
 - **Schreibtisch & Monitor-Blendung:** Erkennt flach einfallende Sonnenstunden mit Blendrisiko und gibt konkrete Tipps zur Schreibtisch-Ausrichtung.
 - **Zimmerpflanzen- & Abstands-Match:** Bewertet 10 gängige Zimmer- und Balkonpflanzen inklusive Suche, Filtern (*Haustierfreundlich*, *Pflegeleicht*), Fensterabstand und Live-Lux-Einordnung.
-- **Balkon-Solar & Wohnungs-Check:** Schätzt das relative Jahrespotenzial für ein Balkonkraftwerk (800 Wp) und liefert ein Wohnungs-Lichturteil.
-- **Spot A vs. Spot B Vergleich & Export:** Zwei Fenster oder Räume direkt vor Ort sichern, vergleichen und den kompletten Besichtigungs-Bericht samt 12-Monats-Grafik als **PDF oder PNG-Bild** teilen.
+- **Balkon-Solar (800 Wp) & Wohnungs-Check:** Schätzt das relative Jahrespotenzial für ein 800-Wp-Balkonkraftwerk und liefert ein Wohnungs-Lichturteil.
+- **Spot A vs. Spot B & Orts-Speicher (bis 2 Orte):** Zwei Fenster oder Räume direkt vor Ort sichern, vergleichen und bis zu 2 Spots dauerhaft mit Notizen & Besichtigungs-Checkliste ablegen.
 - **Home-Screen-Widget, Onboarding & Einstellungen:** Kompaktes Widget (*SonnenPlatz Heute*), 3-schrittige Einführung beim ersten Start sowie Einstellungs-Menü mit direkter Sprachwahl (System / DE / EN) und Komplett-Reset.
-- **Komplett offline & ohne Konto:** Keine Werbung, kein Tracking, keine `INTERNET`- oder Standort-Berechtigung erforderlich.
+
+### SonnenPlatz Pro (Monats- oder Jahresabo via Google Play & RevenueCat)
+- **Unbegrenzter Orts-Speicher:** Beliebig viele Wohnungen, Räume oder Fenster mit Notizen & Checkliste sichern.
+- **PDF- & PNG-Berichtsexport:** Komplette Besichtigungsberichte inkl. 12-Monats-Grafik, Spot A vs. B Vergleich und eigenem Berichtskopf teilen.
+- **Erweiterter PV-Rechner (€/Jahr) & eigene Pflanzenprofile:** Wattpeak (`Wp`), Modulneigung und Strompreis (`€/kWh`) anpassen sowie eigene Zimmer- und Balkonpflanzen anlegen.
+- **Kein Login nötig:** Abo-Prüfung und *„Käufe wiederherstellen“* laufen über RevenueCat mit anonymen App-User-IDs (`$RCAnonymousID`). Keine Werbung, kein Tracking, keine Standortberechtigung.
 
 ## Voraussetzungen
 
 - Android Studio mit JDK 21
 - Android SDK Platform 37
 - Ein Android-Gerät oder Emulator mit mindestens API 24
-- Kameraberechtigung für die Live-Kameraansicht
+- Kameraberechtigung (optional) für die Live-Kameraansicht
+- `INTERNET`-Berechtigung ausschließlich für Google Play Billing / RevenueCat Abo-Prüfung
 
-Die Standortberechtigung wird nicht verwendet. Sensordaten und Einstellungen bleiben lokal auf dem Gerät.
+Die Standortberechtigung wird nicht verwendet. Sensordaten und gespeicherte Orte bleiben lokal auf dem Gerät.
 
 ## Projekt auschecken und bauen
 
@@ -59,13 +66,20 @@ export ANDROID_HOME="$ANDROID_SDK_ROOT"
 ./gradlew assembleDebug
 ```
 
-Die APK wird nach `app/build/outputs/apk/debug/app-debug.apk` geschrieben. Für den ersten Build sollte Android Studio den passenden SDK-Pfad gesetzt haben oder `local.properties` enthalten:
+Die APK wird nach `app/build/outputs/apk/debug/app-debug.apk` geschrieben.
 
-```properties
-sdk.dir=/absolute/path/to/Android/Sdk
+### RevenueCat / Pro-Integration konfigurieren
+
+Für produktive Google-Play-Käufe wird der öffentliche **RevenueCat Android Public SDK Key** über Umgebungsvariablen (z. B. im **AI Studio Secrets-Panel**, in GitHub Actions Secrets oder lokal in `.env` gemäß `.env.example`) als `REVENUECAT_ANDROID_API_KEY` bereitgestellt:
+
+```text
+REVENUECAT_ANDROID_API_KEY=goog_...
 ```
 
-Ein Debug-Keystore und eine `google-services.json` sind für einen frischen Checkout nicht erforderlich. Firebase und externe API-Schlüssel werden nicht verwendet.
+- **Ohne API-Key im Debug-Build:** Läuft automatisch im lokalen Test-Modus (Paywall öffnet direkt, Kauf/Wiederherstellung lassen sich lokal simulieren, und in **Einstellungen → Developer Preview** gibt es einen direkten Pro-Schalter).
+- **Mit API-Key & Play Console:** Lädt dynamisch die Pakete `$rc_annual` und `$rc_monthly` (Entitlement `pro`) aus deinem Default Offering.
+- **F-Droid-Edition ohne Google Play Billing (`-PfossBuild=true`):** Baut komplett ohne RevenueCat, ohne Google Play Billing und ohne `INTERNET`-Berechtigung (`./gradlew assembleRelease -PfossBuild=true`) und bietet eine kostenlose, dauerhafte Offline-Einmal-Freischaltung direkt auf dem Gerät.
+- Optional kann `-PproFeatures=true` bei lokalen Gradle-Builds alle Pro-Funktionen direkt freischalten.
 
 ## Tests
 
@@ -88,6 +102,7 @@ KEYSTORE_PATH=/path/to/upload.jks
 STORE_PASSWORD=...
 KEY_ALIAS=upload
 KEY_PASSWORD=...
+REVENUECAT_ANDROID_API_KEY=goog_...
 ```
 
 Für automatische, signierte Releases in GitHub Actions (`release.yml`) lege folgende **Repository Secrets** an:
@@ -96,14 +111,9 @@ Für automatische, signierte Releases in GitHub Actions (`release.yml`) lege fol
 - `STORE_PASSWORD` — Passwort des Keystores
 - `KEY_ALIAS` — Alias des Schlüssels (optional, Standard: `upload`)
 - `KEY_PASSWORD` — Passwort des Schlüssels
+- `REVENUECAT_ANDROID_API_KEY` — Öffentlicher RevenueCat Android SDK Key
 
-Sind diese Secrets noch nicht hinterlegt, erstellt der Workflow automatisch eine Debug-APK (`SonnenPlatz-<tag>-debug.apk`) als Fallback.
-
-Optionale Pro-Funktionen (konfigurierbares Balkonkraftwerk mit €/Jahr-Schätzung, erweiterte Speicherplätze mit Notizen/Checkliste, eigene Pflanzenprofile und anpassbare PDF-/Bild-Berichtsköpfe) sind im Standard-Release ausgeblendet und können bei Bedarf beim Build über `-PproFeatures=true` aktiviert werden:
-
-```bash
-./gradlew assembleRelease -PproFeatures=true
-```
+Sind die Keystore-Secrets noch nicht hinterlegt, erstellt der Workflow automatisch eine Debug-APK (`SonnenPlatz-<tag>-debug.apk`) als Fallback.
 
 ## Unterstützung
 
@@ -115,6 +125,7 @@ Wenn dir **SonnenPlatz** hilft und du die Weiterentwicklung freiwillig unterstü
 
 - [Changelog](CHANGELOG.md)
 - [Datenschutzerklärung (DE/EN)](PRIVACY.md)
+- [Nutzungsbedingungen (DE/EN)](TERMS.md)
 - [GitHub Release & F-Droid-Checkliste](docs/FDROID_RELEASE.md)
 - [Google Play Store Checkliste](docs/PLAY_STORE_CHECKLIST.md)
 - [Community-Launch-Texte](docs/LAUNCH_POSTS.md)

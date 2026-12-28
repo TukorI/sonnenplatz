@@ -35,12 +35,17 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,11 +54,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.domain.PaywallTrigger
+import com.example.domain.PurchaseFeedback
 import com.example.ui.AppTab
 import com.example.ui.LocaleHelper
 import com.example.ui.SonnenPlatzViewModel
 import com.example.ui.components.CityPickerSheet
 import com.example.ui.components.OnboardingDialog
+import com.example.ui.components.ProPaywallSheet
 import com.example.ui.components.SettingsSheet
 import com.example.ui.components.SightingGuideSheet
 import com.example.ui.screens.CameraOverlayScreen
@@ -92,6 +100,28 @@ fun SonnenPlatzApp(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(state.purchaseFeedback) {
+        val feedback = state.purchaseFeedback ?: return@LaunchedEffect
+        // Show Snackbar when Paywall is closed, or always for success/pending
+        val shouldShowSnackbar = !state.showPaywallSheet ||
+            feedback == PurchaseFeedback.PurchaseSuccess ||
+            feedback == PurchaseFeedback.RestoreSuccess
+        if (shouldShowSnackbar) {
+            val msg = when (feedback) {
+                PurchaseFeedback.PurchaseSuccess -> context.getString(R.string.pro_feedback_unlocked)
+                PurchaseFeedback.RestoreSuccess -> context.getString(R.string.pro_feedback_restored)
+                PurchaseFeedback.RestoreNothingFound -> context.getString(R.string.pro_feedback_no_purchase)
+                PurchaseFeedback.PaymentPending -> context.getString(R.string.pro_feedback_pending)
+                is PurchaseFeedback.Error -> feedback.detail?.takeIf { it.isNotBlank() }
+                    ?: context.getString(R.string.pro_feedback_error)
+            }
+            snackbarHostState.showSnackbar(msg)
+            viewModel.consumePurchaseFeedback()
+        }
+    }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -149,6 +179,7 @@ fun SonnenPlatzApp(
 
             Scaffold(
                 modifier = Modifier.weight(1f),
+                snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
                 topBar = {
                     CenterAlignedTopAppBar(
                         title = {
@@ -254,18 +285,26 @@ fun SonnenPlatzApp(
                         onSelectMode = viewModel::selectPraxisMode,
                         onSelectMonth = viewModel::selectMonth,
                         onUpdateSolarConfig = viewModel::updateSolarConfig,
+                        onRequestAddCustomPlant = viewModel::requestAddCustomPlant,
                         onAddCustomPlant = viewModel::addCustomPlant,
                         onDeleteCustomPlant = viewModel::deleteCustomPlant,
+                        onOpenSolarPaywall = { viewModel.openPaywall(PaywallTrigger.SOLAR_CALCULATOR) },
+                        onConsumeReadyProAction = viewModel::consumeReadyProAction,
                         modifier = Modifier.padding(innerPadding)
                     )
                     AppTab.COMPARE -> CompareScreen(
                         state = state,
                         onCaptureSpot = { isA -> viewModel.captureSpot(isA) },
                         onClearSpot = { isA -> viewModel.clearSpot(isA) },
+                        onRequestSaveSpotToVault = viewModel::requestSaveSpotToVault,
                         onSaveSpotToVault = viewModel::saveCurrentSpotToVault,
                         onDeleteSavedSpot = viewModel::deleteSavedSpot,
                         onLoadSavedSpot = viewModel::loadSavedSpotIntoComparison,
+                        onRequestExportReport = viewModel::requestExportReport,
+                        onRequestCustomizeReport = viewModel::requestCustomizeReport,
                         onUpdateReportCustomization = viewModel::updateReportCustomization,
+                        onOpenSpotLimitPaywall = { viewModel.openPaywall(PaywallTrigger.SPOT_LIMIT) },
+                        onConsumeReadyProAction = viewModel::consumeReadyProAction,
                         onOpenGuide = { viewModel.setShowGuideSheet(true) },
                         modifier = Modifier.padding(innerPadding)
                     )
@@ -295,6 +334,8 @@ fun SonnenPlatzApp(
     if (state.showSettingsSheet) {
         SettingsSheet(
             appLanguage = state.appLanguage,
+            isProActive = state.proFeatures.isPro,
+            subscriptionState = state.subscriptionState,
             debugProPreview = state.debugProPreview,
             onSelectLanguage = { tag ->
                 viewModel.setAppLanguage(tag)
@@ -302,6 +343,9 @@ fun SonnenPlatzApp(
                     onRequestRecreate()
                 }
             },
+            onOpenPaywall = { viewModel.openPaywall(PaywallTrigger.GENERAL) },
+            onRestorePurchases = viewModel::restorePurchases,
+            onResetFossUnlock = viewModel::resetFossUnlock,
             onToggleDebugProPreview = viewModel::setDebugProPreview,
             onReopenOnboarding = viewModel::reopenOnboarding,
             onResetAllData = {
@@ -312,6 +356,18 @@ fun SonnenPlatzApp(
                 }
             },
             onDismiss = { viewModel.setShowSettingsSheet(false) }
+        )
+    }
+
+    if (state.showPaywallSheet) {
+        ProPaywallSheet(
+            trigger = state.paywallTrigger,
+            subscriptionState = state.subscriptionState,
+            feedback = state.purchaseFeedback,
+            onPurchase = viewModel::purchasePlan,
+            onRestore = viewModel::restorePurchases,
+            onRetryOfferings = viewModel::retryLoadOfferings,
+            onDismiss = viewModel::dismissPaywall
         )
     }
 

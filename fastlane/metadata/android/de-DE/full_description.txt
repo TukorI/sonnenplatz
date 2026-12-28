@@ -1,8 +1,8 @@
-SonnenPlatz hilft dir bei Wohnungsbesichtigung, Homeoffice, Pflanzenpflege und Balkonkraftwerk-Planung — komplett offline, ohne Konto, ohne Werbung und ohne GPS-Freigabe.
+SonnenPlatz hilft dir bei Wohnungsbesichtigung, Homeoffice, Pflanzenpflege und Balkonkraftwerk-Planung — lokal auf deinem Gerät, ohne Konto, ohne Werbung und ohne GPS-Freigabe.
 
 Halte dein Smartphone einfach ans Fenster oder stelle die Himmelsrichtung manuell ein und erkenne sofort, wie sich die Sonne im Tages- und Jahresverlauf verhält.
 
-Funktionen:
+Kostenlos enthalten:
 • Fenster- & Balkon-Peiler: Kompass- und Dachkanten-Winkel per Live-Sensor (inkl. Kalibrierungshinweis) oder manuell einstellen.
 • Weltweite Standorte ohne GPS: 39 Städte (DACH, Europa & weltweit) mit Suche sowie manuelle Breiten- und Längengrad-Regler inkl. Südhalbkugel-Unterstützung.
 • Himmels- & Fensterkuppel: Zeigt direkte Sonnenstunden, Gegenüber-Verschattung und Blend-Gefahr auf einen Blick.
@@ -10,12 +10,16 @@ Funktionen:
 • 12-Monats-Sonnenprofil & Zeitreise: Simuliere Uhrzeiten (04:00–22:00 Uhr) und Jahreszeiten vom tiefsten Winter bis zum Hochsommer.
 • Schreibtisch & Monitor-Blendung: Erkennt kritische Blend-Monate und gibt konkrete Tipps zur Tisch-Ausrichtung.
 • Zimmerpflanzen- & Abstands-Match: Bewertet 10 gängige Pflanzen inkl. Suche, Filtern (Haustierfreundlich, Pflegeleicht), Fensterabstand und Live-Lichtsensor (Lux).
-• Balkon-Solar-Abschätzung: Relatives Jahrespotenzial für ein 800-Wp-Balkonkraftwerk samt Neigungshinweis.
-• Wohnungs-Check, Vergleich & Widget: Zwei Fenster direkt vergleichen, als PDF- oder PNG-Bericht teilen, Home-Screen-Widget nutzen und zwischen Deutsch & Englisch wechseln.
+• Balkon-Solar-Basis & Vergleich: Relatives Jahrespotenzial für ein 800-Wp-Balkonkraftwerk, zwei Fenster direkt vergleichen (Spot A vs. B), bis zu 2 Orte speichern sowie Home-Screen-Widget und Sprachwahl (DE/EN).
+
+Optional mit SonnenPlatz Pro (Monats- oder Jahresabo über Google Play):
+• Unbegrenzt viele Orte mit Checkliste & Notizen speichern
+• Besichtigungs-Berichte inkl. 12-Monats-Grafik und eigenem Berichtskopf als PDF oder PNG exportieren
+• Erweiterter Balkon-PV-Rechner (€/Jahr, Wp, Neigung, Strompreis) & eigene Pflanzenprofile
 
 Datenschutz:
-• Keine Internet-Berechtigung, kein Tracking, keine Werbung
 • Keine Standort-/GPS-Berechtigung (Stadt sowie Breiten- & Längengrad frei wählbar)
-• Kamera nur optional für die lokale Live-Ansicht
+• Kein Konto/Login, kein Tracking, keine Werbung
+• Kamera nur optional für die lokale Live-Ansicht; Netzwerkzugriff nur für optionale Google-Play-Abo-Prüfung
 
 Hinweis: Alle Werte sind orientierende Modellrechnungen und ersetzen keine bautechnische oder energiewirtschaftliche Fachprüfung.

@@ -32,6 +32,8 @@ data class UserPreferences(
     val hasCompletedOnboarding: Boolean = false,
     val appLanguage: String = "system", // "system", "de", "en"
     val debugProPreview: Boolean = false,
+    val cachedProEntitled: Boolean = false,
+    val fossProUnlocked: Boolean = false,
     val skylineProfile: List<SkylinePoint> = emptyList(),
     val solarConfig: SolarSystemConfig = SolarSystemConfig(),
     val savedSpots: List<SavedSpotRecord> = emptyList(),
@@ -52,6 +54,8 @@ class PreferencesRepository(private val context: Context) {
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val APP_LANGUAGE = stringPreferencesKey("app_language")
         val DEBUG_PRO_PREVIEW = booleanPreferencesKey("debug_pro_preview")
+        val CACHED_PRO_ENTITLED = booleanPreferencesKey("cached_pro_entitled")
+        val FOSS_PRO_UNLOCKED = booleanPreferencesKey("foss_pro_unlocked")
         val SKYLINE_JSON = stringPreferencesKey("skyline_profile_json")
         val SOLAR_WP = intPreferencesKey("solar_watt_peak")
         val SOLAR_TILT = intPreferencesKey("solar_tilt_deg")
@@ -95,6 +99,8 @@ class PreferencesRepository(private val context: Context) {
             hasCompletedOnboarding = prefs[Keys.ONBOARDING_DONE] ?: false,
             appLanguage = safeLang,
             debugProPreview = prefs[Keys.DEBUG_PRO_PREVIEW] ?: false,
+            cachedProEntitled = prefs[Keys.CACHED_PRO_ENTITLED] ?: false,
+            fossProUnlocked = prefs[Keys.FOSS_PRO_UNLOCKED] ?: false,
             skylineProfile = decodeSkyline(prefs[Keys.SKYLINE_JSON]),
             solarConfig = SolarSystemConfig(
                 wattPeak = safeWp,
@@ -160,6 +166,18 @@ class PreferencesRepository(private val context: Context) {
     suspend fun saveDebugProPreview(enabled: Boolean) {
         context.dataStore.edit { prefs ->
             prefs[Keys.DEBUG_PRO_PREVIEW] = enabled
+        }
+    }
+
+    suspend fun saveCachedProEntitled(entitled: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.CACHED_PRO_ENTITLED] = entitled
+        }
+    }
+
+    suspend fun saveFossProUnlocked(unlocked: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.FOSS_PRO_UNLOCKED] = unlocked
         }
     }
 
