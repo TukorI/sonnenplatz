@@ -239,12 +239,14 @@ class SonnenPlatzRobolectricTest {
 
         if (BuildConfig.FOSS_BUILD) {
             composeRule.onNodeWithTag("paywall_foss_unlock_card").assertIsDisplayed()
+            composeRule.onNodeWithTag("paywall_foss_support_button").assertIsDisplayed()
             assertEquals(0, composeRule.onAllNodesWithTag("paywall_plan_annual").fetchSemanticsNodes().size)
             assertEquals(0, composeRule.onAllNodesWithTag("paywall_restore_button").fetchSemanticsNodes().size)
         } else {
             composeRule.onNodeWithTag("paywall_plan_annual").assertIsDisplayed()
             composeRule.onNodeWithTag("paywall_plan_monthly").assertIsDisplayed()
             composeRule.onNodeWithTag("paywall_restore_button").performScrollTo().assertIsDisplayed()
+            assertEquals(0, composeRule.onAllNodesWithTag("paywall_foss_support_button").fetchSemanticsNodes().size)
         }
 
         // Purchase / one-time unlock activates Pro and dismisses Paywall

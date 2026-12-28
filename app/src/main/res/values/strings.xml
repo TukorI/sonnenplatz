@@ -471,15 +471,15 @@
     <string name="settings_pro_manage_button">Abo verwalten</string>
 
     <string name="foss_badge">F-Droid</string>
-    <string name="foss_unlock_card_title">F-Droid Einmal-Freischaltung</string>
-    <string name="foss_unlock_card_body">In dieser offenen F-Droid-Version gibt es kein Abo und kein Google Play Billing. Du kannst alle Pro-Funktionen kostenlos, offline und dauerhaft lokal freischalten.</string>
-    <string name="foss_unlock_price_free">0 € · Einmalig</string>
-    <string name="foss_unlock_cta">Pro jetzt einmalig freischalten</string>
-    <string name="foss_support_button">Freiwillig unterstützen (Buy Me a Coffee)</string>
+    <string name="foss_unlock_card_title">Unterstützer-Freischaltung</string>
+    <string name="foss_unlock_card_body">In der F-Droid-Version gibt es kein Abo und kein Google Play Billing. Wenn dir SonnenPlatz hilft, unterstütze die Weiterentwicklung gerne auf Buy Me a Coffee — oder tippe einfach unten, um alle Pro-Funktionen dauerhaft freizuschalten.</string>
+    <string name="foss_unlock_price_free">Vertrauensbasis</string>
+    <string name="foss_unlock_cta">Ich habe bereits unterstützt</string>
+    <string name="foss_support_button">Auf Buy Me a Coffee unterstützen</string>
     <string name="foss_legal_note">100 % Open Source &amp; offline — kein Abo, kein Google Play Billing, kein Konto nötig.</string>
-    <string name="settings_foss_upgrade_button">Pro einmalig freischalten</string>
+    <string name="settings_foss_upgrade_button">Unterstützen / Pro freischalten</string>
     <string name="settings_foss_relock_button">Freischaltung zurücksetzen</string>
-    <string name="settings_foss_support_button">Projekt unterstützen</string>
+    <string name="settings_foss_support_button">Buy Me a Coffee</string>
 
     <!-- Home-Screen Widget -->
     <string name="widget_label">SonnenPlatz Heute</string>

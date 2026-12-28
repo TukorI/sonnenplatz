@@ -24,12 +24,14 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BookmarkAdded
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Coffee
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SolarPower
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -254,6 +256,25 @@ fun ProPaywallSheet(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        if (BuildConfig.FOSS_BUILD) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            FilledTonalButton(
+                                onClick = { openExternalUrl(context, URL_FOSS_DONATE) },
+                                enabled = !isInProgress,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("paywall_foss_support_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Coffee,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringResource(R.string.foss_support_button))
+                            }
+                        }
                     }
                 }
             } else if (subscriptionState.isLoadingOfferings && !subscriptionState.hasDynamicPlans) {
@@ -397,21 +418,8 @@ fun ProPaywallSheet(
                 Text(text = ctaLabel, style = MaterialTheme.typography.titleSmall)
             }
 
-            // Restore Purchases (Play Billing) OR voluntary support link (F-Droid build only)
-            if (isFossMode) {
-                if (BuildConfig.FOSS_BUILD) {
-                    OutlinedButton(
-                        onClick = { openExternalUrl(context, URL_FOSS_DONATE) },
-                        enabled = !isInProgress,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .testTag("paywall_foss_support_button")
-                    ) {
-                        Text(stringResource(R.string.foss_support_button))
-                    }
-                }
-            } else {
+            // Restore Purchases (Play Billing only)
+            if (!isFossMode) {
                 TextButton(
                     onClick = onRestore,
                     enabled = !isInProgress,

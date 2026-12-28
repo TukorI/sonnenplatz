@@ -471,15 +471,15 @@
     <string name="settings_pro_manage_button">Manage subscription</string>
 
     <string name="foss_badge">F-Droid</string>
-    <string name="foss_unlock_card_title">F-Droid One-Time Unlock</string>
-    <string name="foss_unlock_card_body">This open-source F-Droid edition includes no subscriptions and no Google Play Billing. Unlock all Pro features locally for free, offline, and permanently.</string>
-    <string name="foss_unlock_price_free">Free · One-time</string>
-    <string name="foss_unlock_cta">Unlock Pro permanently</string>
-    <string name="foss_support_button">Support voluntarily (Buy Me a Coffee)</string>
+    <string name="foss_unlock_card_title">Supporter Unlock</string>
+    <string name="foss_unlock_card_body">This F-Droid edition has no subscriptions and no Google Play Billing. If SonnenPlatz helps you, feel free to support development on Buy Me a Coffee — or simply tap below to unlock all Pro features permanently.</string>
+    <string name="foss_unlock_price_free">Honor system</string>
+    <string name="foss_unlock_cta">I already supported</string>
+    <string name="foss_support_button">Support on Buy Me a Coffee</string>
     <string name="foss_legal_note">100% open source &amp; offline — no subscription, no Google Play Billing, no account required.</string>
-    <string name="settings_foss_upgrade_button">Unlock Pro one-time</string>
+    <string name="settings_foss_upgrade_button">Support / Unlock Pro</string>
     <string name="settings_foss_relock_button">Reset unlock</string>
-    <string name="settings_foss_support_button">Support project</string>
+    <string name="settings_foss_support_button">Buy Me a Coffee</string>
 
     <!-- Home-Screen Widget -->
     <string name="widget_label">SonnenPlatz Today</string>
