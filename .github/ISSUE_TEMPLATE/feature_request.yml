@@ -1,0 +1,17 @@
+name: Feature-Wunsch
+description: Eine Idee für SonnenPlatz vorschlagen
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Nutzungsszenario
+      description: Welches Problem soll die neue Funktion lösen?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Vorschlag
+      description: Beschreibe die gewünschte Funktion und mögliche Alternativen.

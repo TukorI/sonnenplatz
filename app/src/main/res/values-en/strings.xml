@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SonnenPlatz</string>
+    <string name="tab_scanner">Scanner</string>
+    <string name="tab_praxis">Analysis</string>
+    <string name="tab_compare">Compare</string>
+    <string name="cd_city_picker">Choose location and latitude</string>
+    <string name="cd_guide_sheet">Open window aiming guide</string>
+    <string name="cd_capture_spot_a">Save measurement as Spot A</string>
+    <string name="cd_capture_spot_b">Save measurement as Spot B</string>
+    <string name="cd_hero_illustration">Sunny living room with desk and Monstera plant</string>
+    <string name="cd_camera_ar_open">Open live camera sun arcs</string>
+    <string name="cd_camera_ar_close">Close camera overlay</string>
+    <string name="cd_export_pdf">Share inspection report as PDF</string>
+    <string name="cd_export_image">Share comparison as image</string>
+</resources>

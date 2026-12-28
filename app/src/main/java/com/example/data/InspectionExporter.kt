@@ -286,6 +286,12 @@ object InspectionExporter {
 
         // Footer
         canvas.drawText(
+            "Orientierende Modellrechnung — keine bautechnische oder Energieertrags-Garantie",
+            margin,
+            pageH - 44f,
+            subtitlePaint
+        )
+        canvas.drawText(
             "Erstellt mit SonnenPlatz · Offline & ohne Konto · github.com/TukorI",
             margin,
             pageH - 28f,

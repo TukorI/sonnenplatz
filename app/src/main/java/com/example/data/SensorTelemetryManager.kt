@@ -96,7 +96,10 @@ class SensorTelemetryManager(private val context: Context) : SensorEventListener
                 }
             }
             Sensor.TYPE_LIGHT -> {
-                val rawLux = event.values[0].coerceAtLeast(0f)
+                val rawLux = event.values.firstOrNull()
+                    ?.takeIf { it.isFinite() }
+                    ?.coerceAtLeast(0f)
+                    ?: return
                 _state.update { it.copy(liveLux = rawLux, hasLightSensor = true) }
             }
         }
@@ -105,6 +108,8 @@ class SensorTelemetryManager(private val context: Context) : SensorEventListener
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 
     private fun updateOrientationFromMatrix(r: FloatArray) {
+        if (r.any { !it.isFinite() }) return
+
         val displayRotation =
             displayManager?.getDisplay(Display.DEFAULT_DISPLAY)?.rotation ?: Surface.ROTATION_0
 

@@ -11,6 +11,12 @@ SonnenPlatz ist eine datensparsame Android-App aus Kotlin und Jetpack Compose. S
 
 **Tags:** `android` `kotlin` `jetpack-compose` `offline-app` `privacy` `solar-energy` `sustainability` `camera` `plant-care` `balkonkraftwerk`
 
+## Screenshots
+
+Die Screenshot-Galerie wird in [docs/screenshots](docs/screenshots) gesammelt.
+
+> Die App liefert orientierende Modellwerte. Die Sonnen-, Pflanzen-, Wohnungs- und Balkon-Solarberechnungen ersetzen keine bautechnische oder fachliche Einzelfallprüfung. Details stehen in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
+
 ## Funktionen
 
 - **Fenster- & Balkon-Peiler:** Live-Sensor-Peilung (Kompass + Neigungswinkel der Dachkante) sowie manuelle Feinjustierung mit Himmels- & Fensterkuppel.
@@ -87,3 +93,10 @@ KEY_PASSWORD=...
 Wenn dir **SonnenPlatz** hilft und du die Weiterentwicklung freiwillig unterstützen möchtest:
 
 - [Buy Me a Coffee – tukori](https://buymeacoffee.com/tukori)
+
+## Projektinformationen
+
+- [Datenschutzerklärung](PRIVACY.md)
+- [Mitwirken](CONTRIBUTING.md)
+- [Roadmap](ROADMAP.md)
+- [Bekannte Grenzen](KNOWN_LIMITATIONS.md)
