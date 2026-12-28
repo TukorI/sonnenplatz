@@ -1,0 +1,6 @@
+Erste Veröffentlichung (1.0):
+- Fenster- & Balkon-Peiler mit Live-Sensoren, Kalibrierungshinweis & manueller Justierung
+- 39 Städte (DACH, Europa & weltweit) mit Suche + Breiten- & Längengrad-Regler ohne GPS
+- Live-Kamera-Overlay mit Sonnenbögen, Wasserwaage, Einfrieren & eigenem Horizontprofil
+- 12-Monats-Profil, Schreibtisch-, Pflanzen- (Suche/Filter), Balkon-Solar- & Wohnungs-Check
+- Spot-A/B-Vergleich (PDF/PNG), Widget & DE/EN-Sprachwahl — 100 % offline

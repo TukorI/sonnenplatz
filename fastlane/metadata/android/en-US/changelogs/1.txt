@@ -1,0 +1,6 @@
+Initial release (1.0):
+- Window & balcony sun scanner with live sensors, calibration tips & manual controls
+- 39 global cities with search + latitude & longitude sliders (no GPS permission)
+- Live camera overlay with sun arcs, level guide, freeze lock & custom horizon profile
+- 12-month chart plus desk glare, searchable/filtered plant, balcony solar & apartment checks
+- Spot A/B PDF/PNG reports, home widget & DE/EN switcher — 100% offline

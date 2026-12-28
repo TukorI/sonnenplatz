@@ -1,5 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">SonnenPlatz</string>
+
+    <!-- Navigation & Content Descriptions -->
     <string name="tab_scanner">Peiler</string>
     <string name="tab_praxis">Praxis</string>
     <string name="tab_compare">Vergleich</string>
@@ -12,4 +15,392 @@
     <string name="cd_camera_ar_close">Kamera-Overlay schließen</string>
     <string name="cd_export_pdf">Besichtigungs-Bericht als PDF teilen</string>
     <string name="cd_export_image">Besichtigungs-Vergleich als Bild teilen</string>
+    <string name="cd_dismiss_intro">Hinweis schließen</string>
+    <string name="cd_clear_spot">%1$s löschen</string>
+
+    <!-- Cardinals & Months -->
+    <string name="cardinal_n_short">N</string>
+    <string name="cardinal_ne_short">NO</string>
+    <string name="cardinal_e_short">O</string>
+    <string name="cardinal_se_short">SO</string>
+    <string name="cardinal_s_short">S</string>
+    <string name="cardinal_sw_short">SW</string>
+    <string name="cardinal_w_short">W</string>
+    <string name="cardinal_nw_short">NW</string>
+    <string name="cardinal_n_full">Nord</string>
+    <string name="cardinal_ne_full">Nordost</string>
+    <string name="cardinal_e_full">Ost</string>
+    <string name="cardinal_se_full">Südost</string>
+    <string name="cardinal_s_full">Süd</string>
+    <string name="cardinal_sw_full">Südwest</string>
+    <string name="cardinal_w_full">West</string>
+    <string name="cardinal_nw_full">Nordwest</string>
+    <string name="coord_pair_format">%1$.1f°%2$s · %3$.1f°%4$s</string>
+    <string name="coord_lat_value">%1$.2f° %2$s</string>
+    <string name="coord_lon_value">%1$.2f° %2$s</string>
+
+    <string-array name="months_short">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mär</item>
+        <item>Apr</item>
+        <item>Mai</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Aug</item>
+        <item>Sep</item>
+        <item>Okt</item>
+        <item>Nov</item>
+        <item>Dez</item>
+    </string-array>
+
+    <!-- Season Presets -->
+    <string name="season_today">Heute</string>
+    <string name="season_summer">21. Juni</string>
+    <string name="season_equinox">21. März</string>
+    <string name="season_winter">21. Dez</string>
+    <string name="season_summer_short">21. Jun</string>
+    <string name="season_winter_short">21. Dez</string>
+
+    <!-- Solar Dome -->
+    <string name="dome_title">Himmels- &amp; Fensterkuppel</string>
+    <string name="dome_subtitle">Blickrichtung oben = dein Fenster (%1$s)</string>
+    <string name="dome_legend_direct">Direkte Sonne</string>
+    <string name="dome_legend_glare">Blend-Gefahr</string>
+    <string name="dome_legend_blocked">Verdeckt (%1$d°)</string>
+
+    <!-- Yearly Heatmap & Lux Meter -->
+    <string name="heatmap_title">12-Monats-Sonnenprofil</string>
+    <string name="heatmap_subtitle">Monat antippen für genaues Zeitfenster</string>
+    <string name="heatmap_annual_badge">%1$d h/Jahr</string>
+    <string name="heatmap_month_window">%1$s · Sonnenfenster</string>
+    <string name="heatmap_no_direct_sun">Keine direkte Sonne</string>
+    <string name="heatmap_glare_value">Blendung: %1$s</string>
+
+    <string name="lux_title">Live-Lichtsensor</string>
+    <string name="lux_waiting">Warte auf Messwert…</string>
+    <string name="lux_no_sensor">Kein Hardware-Luxmeter</string>
+    <string name="lux_placeholder">— lx</string>
+    <string name="lux_value">%1$d lx</string>
+    <string name="lux_hint_default">Halte die Geräte-Oberseite zum Raum oder Fenster, um die aktuelle Beleuchtungsstärke zu prüfen.</string>
+    <string name="lux_cat_deep_shade">Tiefschatten</string>
+    <string name="lux_cat_deep_shade_desc">Reicht kaum zum Lesen ohne Lampe. Nur extrem schattentolerante Pflanzen.</string>
+    <string name="lux_cat_soft_shade">Halbschatten</string>
+    <string name="lux_cat_soft_shade_desc">Angenehm ruhiges Arbeitslicht ohne Blendung. Ideal für Nord-Arbeitsplätze.</string>
+    <string name="lux_cat_bright_indirect">Helles Indirektlicht</string>
+    <string name="lux_cat_bright_indirect_desc">Perfektes Wohlfühl-Licht für fast alle tropischen Zimmerpflanzen und Lesen.</string>
+    <string name="lux_cat_partial_sun">Halbsonne</string>
+    <string name="lux_cat_partial_sun_desc">Kräftiges Tageslicht. Bildschirm entspiegeln oder seitlich zum Fenster stellen.</string>
+    <string name="lux_cat_direct_sun">Direkte Sonne</string>
+    <string name="lux_cat_direct_sun_desc">Volle Sonneneinstrahlung (&gt;12.000 lx). Starke Wärme &amp; Blendgefahr am Monitor.</string>
+
+    <!-- City Picker & Sighting Guide Sheets -->
+    <string name="city_sheet_title">Standort &amp; Koordinaten</string>
+    <string name="city_sheet_subtitle">Bestimmt Sonnenhöhe, Tageslänge und Sonnenzeiten weltweit präzise — komplett ohne GPS-Freigabe.</string>
+    <string name="city_sheet_latitude_label">Breitengrad</string>
+    <string name="city_sheet_longitude_label">Längengrad</string>
+    <string name="city_sheet_search_hint">Stadt oder Land suchen (z. B. Wien, GB, Tokyo)…</string>
+    <string name="city_sheet_empty">Keine passende Stadt gefunden — nutze einfach die Koordinaten-Regler oben.</string>
+    <string name="guide_title">So funktioniert der Fenster-Peiler</string>
+    <string name="guide_step1_title">Live-Peilung aktivieren</string>
+    <string name="guide_step1_body">Stelle dich ans Fenster oder auf den Balkon und halte das Smartphone mit der Rückseite gerade nach draußen.</string>
+    <string name="guide_step2_title">Dachkante anpeilen</string>
+    <string name="guide_step2_body">Neige das Telefon leicht nach oben zur Dachkante des gegenüberliegenden Gebäudes. Der Horizont-Winkel bestimmt, wann die tiefstehende Wintersonne blockiert wird.</string>
+    <string name="guide_step3_title">Messung übernehmen &amp; vergleichen</string>
+    <string name="guide_step3_body">Tippe auf „Peilung übernehmen“, um Werte einzufrieren, und prüfe sofort Monitor-Blendung, Pflanzen-Abstand oder Spot A vs. Spot B.</string>
+
+    <!-- Scanner Screen -->
+    <string name="scanner_intro_title">Fenster- &amp; Balkon-Sonnenpeiler</string>
+    <string name="scanner_intro_body">Richte die Rückseite ans Fenster oder stelle die Himmelsrichtung manuell ein — sofort siehst du Jahres-Sonne, Blendung &amp; Pflanzenlicht.</string>
+    <string name="scanner_window_orientation">Fenster-Ausrichtung</string>
+    <string name="scanner_horizon_short">%1$s · Horizont %2$d°</string>
+    <string name="scanner_sun_season">Sonne (%1$s)</string>
+    <string name="scanner_window_prefix">Fenster: %1$s</string>
+    <string name="scanner_no_direct_light">Kein Direktlicht</string>
+    <string name="scanner_glare_badge">Blendung %1$s</string>
+    <string name="scanner_lock_aim">Peilung übernehmen</string>
+    <string name="scanner_manual">Manuell</string>
+    <string name="scanner_live_sensor">Live-Sensor</string>
+    <string name="scanner_camera_ar">Kamera-AR</string>
+    <string name="scanner_time_sim">Tageszeit-Simulation</string>
+    <string name="scanner_time_elev">%1$s Uhr · Höhe %2$d°</string>
+    <string name="scanner_calibration_title">Feinjustierung &amp; Gegenüber-Bebauung</string>
+    <string name="scanner_compass_angle">Kompass-Winkel</string>
+    <string name="scanner_horizon_label">Horizont / Dachkante gegenüber</string>
+    <string name="scanner_horizon_hint">0° = freies Feld · 15° = lockere Vorstadt · 35°+ = enger Innenhof</string>
+    <string name="scanner_quick_capture_title">Für Zimmer-Vergleich merken</string>
+    <string name="scanner_spot_a_save">Als Spot A</string>
+    <string name="scanner_spot_a_update">Spot A aktualisieren</string>
+    <string name="scanner_spot_b_save">Als Spot B</string>
+    <string name="scanner_spot_b_update">Spot B aktualisieren</string>
+
+    <!-- Praxis Screen -->
+    <string name="praxis_mode_desk_short">Schreibtisch</string>
+    <string name="praxis_mode_plants_short">Pflanzen</string>
+    <string name="praxis_mode_solar_short">Balkon-PV</string>
+    <string name="praxis_mode_apartment_short">Wohnung</string>
+    <string name="praxis_context_header">Auswertung für %1$d° %2$s · Horizont %3$d° (%4$s)</string>
+
+    <string name="desk_card_title">Schreibtisch &amp; Monitor</string>
+    <string name="desk_worst_none">Keine kritischen Blend-Monate</string>
+    <string name="desk_worst_list">Kritischste Monate: %1$s</string>
+    <string name="desk_risk_high">Hohes Blendrisiko</string>
+    <string name="desk_risk_high_advice">Flach einfallende Sonne trifft den Bereich direkt — Bildschirm ohne Blendschutz kaum ablesbar.</string>
+    <string name="desk_risk_medium">Zeitweise Blendung</string>
+    <string name="desk_risk_medium_advice">Vor allem bei tiefem Sonnenstand entstehen starke Reflexe auf glänzenden Displays.</string>
+    <string name="desk_risk_low">Geringes Risiko</string>
+    <string name="desk_risk_low_advice">Steilere Sonnenstände — meist reicht ein leichter Vorhang oder seitliche Tischstellung.</string>
+    <string name="desk_risk_none">Blendfreies Arbeitslicht</string>
+    <string name="desk_risk_none_advice">Gleichmäßiges Streulicht ohne direkte Sonnenreflexe — hervorragend für lange Bildschirmarbeit.</string>
+    <string name="desk_tip_south">Schreibtisch im 90°-Winkel seitlich zum Fenster stellen; weder mit dem Rücken noch frontal zur Scheibe.</string>
+    <string name="desk_tip_east">Morgens zwischen 07:30 und 10:30 seitlich abschirmen; nachmittags komplett blendfrei.</string>
+    <string name="desk_tip_west">Nachmittags ab 14:30 Jalousie einplanen; vormittags ideales diffuses Licht.</string>
+    <string name="desk_tip_north">Die sonnenabgewandte Seite erlaubt freie Schreibtisch-Ausrichtung ohne störende Direktreflexe.</string>
+
+    <string name="plants_card_title">Pflanzen- &amp; Abstands-Match</string>
+    <string name="plants_card_subtitle">Berechnet aus Sommer-/Winter-Sonnenstunden und Verschattungswinkel.</string>
+    <string name="plant_fit_ideal">Ideal</string>
+    <string name="plant_fit_good">Gut geeignet</string>
+    <string name="plant_fit_marginal">Grenzwertig</string>
+    <string name="plant_fit_unsuitable">Nicht empfohlen</string>
+    <string name="plant_place_back">1,5–3,0 m zurück in den Raum stellen (nicht ans Glas)</string>
+    <string name="plant_place_shaded">Direkt ans Fenster (0–0,5 m) wegen hoher Verschattung</string>
+    <string name="plant_place_mid">0,5–1,5 m Abstand vom Fenster ideal</string>
+    <string name="plant_place_sill">Direkt auf die Fensterbank oder max. 0,5 m Abstand</string>
+    <string name="plant_place_lamp">Unmittelbar ans Glas — im Winter ggf. Pflanzenlampe ergänzen</string>
+
+    <string name="plant_snake_name">Bogenhanf</string>
+    <string name="plant_snake_hint">Verträgt fast jede Ecke, wächst schneller bei Indirektlicht.</string>
+    <string name="plant_pothos_name">Efeutute</string>
+    <string name="plant_pothos_hint">Keine pralle Mittagssonne nötig; ideal im Regal bis 2,5 m Abstand.</string>
+    <string name="plant_monstera_name">Monstera Deliciosa</string>
+    <string name="plant_monstera_sub">Fensterblatt</string>
+    <string name="plant_monstera_hint">Liebt helles, gefiltertes Licht; harte Nachmittagssonne verbrennt Blätter.</string>
+    <string name="plant_peace_lily_name">Einblatt</string>
+    <string name="plant_peace_lily_hint">Perfekt für schattigere Nord-/Ostfenster ohne grelle Sonne.</string>
+    <string name="plant_calathea_name">Calathea</string>
+    <string name="plant_calathea_sub">Korbmarante</string>
+    <string name="plant_calathea_hint">Direkte Sonne lässt Blätter einrollen — braucht Streulicht.</string>
+    <string name="plant_rubber_name">Gummibaum</string>
+    <string name="plant_rubber_hint">Braucht viel Helligkeit und gern 2–4 h sanfte Morgen- oder Abendsonne.</string>
+    <string name="plant_fiddle_name">Geigenfeige</string>
+    <string name="plant_fiddle_hint">Standorttreu direkt ans helle Fenster stellen.</string>
+    <string name="plant_basil_name">Basilikum</string>
+    <string name="plant_basil_hint">Kräuter brauchen volle Sonne auf dem Fensterbrett (Süd/West).</string>
+    <string name="plant_succulents_name">Sukkulenten &amp; Echeveria</string>
+    <string name="plant_succulents_sub">Dickblattgewächse</string>
+    <string name="plant_succulents_hint">Direkt auf die sonnigste Fensterbank; vergeilen sonst im Winter.</string>
+    <string name="plant_olive_name">Olivenbäumchen</string>
+    <string name="plant_olive_hint">Nur für vollsonnige Südbalkone oder große unverbaute Südfenster.</string>
+
+    <string name="solar_card_title">Balkonkraftwerk (800 Wp)</string>
+    <string name="solar_yield_subtitle">pro Jahr (%1$d%% von Süd-Optimum)</string>
+    <string name="solar_rating_high">Sehr rentabel</string>
+    <string name="solar_rating_solid">Solide Ausbeute</string>
+    <string name="solar_rating_partial">Nur Teil-Ertrag</string>
+    <string name="solar_rating_low">Kaum wirtschaftlich</string>
+    <string name="solar_tip_blocked">Starke Horizont-Verschattung (%1$d°) drückt den Winterertrag erheblich. Module möglichst weit außen/oben anwinkeln.</string>
+    <string name="solar_tip_south">%1$s-Ausrichtung mit freiem Horizont: 15°–30° Neigung am Geländer maximiert den Ganzjahresertrag.</string>
+    <string name="solar_tip_ew">Ost/West-Neigung liefert besonders morgens oder abends genau dann Strom, wenn Haushaltsgeräte laufen.</string>
+    <string name="solar_tip_low">Bei dieser %1$s-Lage lohnt ein Balkonkraftwerk meist nur, wenn ein unverschatteter Südwinkel erreichbar ist.</string>
+
+    <string name="apt_card_label">Wohnungs-Lichturteil</string>
+    <string name="apt_winter_avg">Winter-Ø / Tag</string>
+    <string name="apt_summer_avg">Sommer-Ø / Tag</string>
+    <string name="apt_title_courtyard">Innenhof- / Schattenlage</string>
+    <string name="apt_title_south_year">Ganzjahres-Sonnenplatz</string>
+    <string name="apt_title_morning">Morgensonne-Perle</string>
+    <string name="apt_title_evening">Nachmittags- &amp; Abendgold</string>
+    <string name="apt_title_north">Ruhiges Atelier-Streulicht</string>
+    <string name="apt_title_balanced">Ausgewogene Tageslicht-Lage</string>
+    <string name="apt_sum_courtyard">Gegenüberliegende Bebauung (%1$d°) schirmt tiefstehende Sonne ab. Helle Wandfarben &amp; Spiegel nutzen.</string>
+    <string name="apt_sum_south">Kräftige Sonnenausbeute über das Jahr — im Hochsommer Wärmeschutz/Außenrollo einplanen.</string>
+    <string name="apt_sum_east">Wachmacher-Sonne am Morgen, angenehm kühle Räume am Spätnachmittag und Abend.</string>
+    <string name="apt_sum_west">Ideal für Berufstätige: Sonne flutet den Raum am späten Nachmittag und zum Feierabend.</string>
+    <string name="apt_sum_north">Konstantes, weiches Tageslicht ohne sommerliche Überhitzung — perfekt als Arbeits- oder Schlafzimmer.</string>
+    <string name="apt_winter_strong">Winterlicht stark (%1$s/Tag im Ø) — wärmt &amp; hebt die Stimmung.</string>
+    <string name="apt_winter_moderate">Im Winter %1$s/Tag direkte Sonne bei tiefem Sonnenstand.</string>
+    <string name="apt_winter_low">Im Winter kaum direkte Sonne — Tageslichtlampe für dunkle Monate empfehlenswert.</string>
+
+    <!-- Compare Screen -->
+    <string name="compare_hero_title">Zimmer- &amp; Fenster-Vergleich</string>
+    <string name="compare_hero_body">Miss zwei Fenster oder Wohnungen direkt nacheinander und vergleiche Sonne, Winterlicht &amp; Blendung.</string>
+    <string name="compare_guide_button">Anleitung</string>
+    <string name="compare_spot_a">Spot A</string>
+    <string name="compare_spot_b">Spot B</string>
+    <string name="compare_spot_label">Spot %1$s · %2$s-Fenster (%3$d°)</string>
+    <string name="compare_spot_subtitle">%1$s · Horizont %2$d°</string>
+    <string name="compare_spot_empty_title">%1$s noch frei</string>
+    <string name="compare_spot_empty_body">Stelle im Tab „Peiler“ das erste Fenster ein oder übernimm die aktuelle Messung direkt hier.</string>
+    <string name="compare_spot_capture_button">Aktuelle Peilung als %1$s sichern</string>
+    <string name="compare_metric_annual">Jahressonne</string>
+    <string name="compare_metric_winter">Winter-Ø</string>
+    <string name="compare_metric_summer">Sommer-Ø</string>
+    <string name="compare_measured_lux">Gemessene Helligkeit vor Ort: %1$d lx</string>
+    <string name="compare_verdict_title">Direkt-Vergleich Fazit</string>
+    <string name="compare_verdict_a_wins">Spot A erhält rund %1$d h/Jahr mehr direkte Sonne — deutlich heller für sonnenhungrige Pflanzen &amp; Winterlaune.</string>
+    <string name="compare_verdict_b_wins">Spot B erhält rund %1$d h/Jahr mehr direkte Sonne — deutlich heller für sonnenhungrige Pflanzen &amp; Winterlaune.</string>
+    <string name="compare_verdict_tie">Beide Plätze bieten übers Jahr fast identische Direkt-Sonnenstunden.</string>
+    <string name="compare_desk_a_wins">Für einen Schreibtisch ist Spot A ruhiger und blendärmer.</string>
+    <string name="compare_desk_b_wins">Für einen Schreibtisch ist Spot B ruhiger und blendärmer.</string>
+    <string name="compare_desk_tie">Beim Monitor-Blendrisiko liegen beide Standorte ähnlich.</string>
+    <string name="compare_diff">Differenz: %1$s h/Jahr (A vs. B)</string>
+
+    <string name="export_title">Besichtigungs-Export</string>
+    <string name="export_body_both">Teile deinen Spot-A/B-Vergleich inklusive 12-Monats-Grafik als PDF oder Bild.</string>
+    <string name="export_body_single">Exportiere die aktuelle Fenster-Auswertung (oder erst Spot A &amp; B sichern) samt 12-Monats-Grafik.</string>
+    <string name="export_pdf_button">Als PDF teilen</string>
+    <string name="export_image_button">Als Bild teilen</string>
+    <string name="export_pdf_error">PDF-Export fehlgeschlagen: %1$s</string>
+    <string name="export_image_error">Bild-Export fehlgeschlagen: %1$s</string>
+    <string name="export_unknown_error">Unbekannter Fehler</string>
+    <string name="export_share_subject">SonnenPlatz Besichtigungs-Bericht (%1$s)</string>
+    <string name="export_share_chooser">Besichtigungs-Bericht teilen</string>
+    <string name="export_doc_title">SonnenPlatz · Besichtigungs-Bericht</string>
+    <string name="export_doc_meta">Standort: %1$s (%2$.2f°%3$s, %4$.2f°%5$s) · Erstellt am %6$s</string>
+    <string name="export_current_window">Aktuelles Fenster (%1$s · %2$d°)</string>
+    <string name="export_badge_spot_a">SPOT A</string>
+    <string name="export_badge_spot_b">SPOT B</string>
+    <string name="export_badge_single">ANALYSIERTER STANDORT</string>
+    <string name="export_verdict_a_wins">Spot A bekommt +%1$d h/Jahr mehr direkte Sonne als Spot B.</string>
+    <string name="export_verdict_b_wins">Spot B bekommt +%1$d h/Jahr mehr direkte Sonne als Spot A.</string>
+    <string name="export_verdict_tie">Beide Standorte bieten übers Jahr nahezu gleich viel direkte Sonne.</string>
+    <string name="export_glare_a_wins">Arbeitsplatz-Tipp: Spot A hat weniger tiefes Blendlicht.</string>
+    <string name="export_glare_b_wins">Arbeitsplatz-Tipp: Spot B hat weniger tiefes Blendlicht.</string>
+    <string name="export_glare_tie">Blendrisiko: Beide Fenster verhalten sich beim Bildschirm-Blendlicht ähnlich.</string>
+    <string name="export_chart_title">12-Monats-Sonnenverlauf (Direkte Stunden / Tag)</string>
+    <string name="export_legend_spot_a">Spot A (Sonne/Tag)</string>
+    <string name="export_legend_single">Direkte Sonne / Tag</string>
+    <string name="export_legend_spot_b">Spot B (Sonne/Tag)</string>
+    <string name="export_legend_glare">Davon Blend-Stunden</string>
+    <string name="export_footer_disclaimer">Orientierende Modellrechnung — keine bautechnische oder Energieertrags-Garantie</string>
+    <string name="export_footer_brand">Erstellt mit SonnenPlatz · Offline &amp; ohne Konto · github.com/TukorI</string>
+    <string name="export_spot_orientation">Ausrichtung: %1$d° (%2$s)</string>
+    <string name="export_spot_horizon">Horizont-Verdeckung: %1$d°</string>
+    <string name="export_spot_annual">Jahressonne: %1$d h/Jahr</string>
+    <string name="export_spot_seasonal">Winter-Ø: %1$s · Sommer-Ø: %2$s</string>
+    <string name="export_spot_glare">Blendung heute: %1$s</string>
+    <string name="export_spot_lux">Gemessene Helligkeit: %1$d lx</string>
+
+    <!-- Camera Overlay Screen -->
+    <string name="camera_roofline_label">Dachkante / Horizont %1$d°</string>
+    <string name="camera_header_title">Live-Kamera Sonnenbogen</string>
+    <string name="camera_header_sub">%1$d° %2$s · Horizont %3$d°</string>
+    <string name="camera_sun_label">Sonne</string>
+    <string name="camera_glare_label">Blend-Zeiten</string>
+    <string name="camera_glare_free">Blendfrei</string>
+    <string name="camera_legend_today">— %1$s</string>
+    <string name="camera_legend_dashed">-- %1$s</string>
+    <string name="camera_perm_title">Kamerazugriff für Live-Sicht</string>
+    <string name="camera_perm_body">Für die Live-Projektion von Sonnenbogen und Blend-Zeiten auf dein echtes Fensterbild wird kurz die Kamera benötigt. Es werden keine Aufnahmen gespeichert.</string>
+    <string name="camera_perm_cancel">Abbrechen</string>
+    <string name="camera_perm_grant">Kamera freigeben</string>
+    <string name="camera_pan_hint">Schwenken (oder Wischen)</string>
+    <string name="camera_aim_hint">Richte die Mitte auf die gegenüberliegende Dachkante, um die Verschattung exakt einzumessen.</string>
+    <string name="camera_sensor_label">Sensor</string>
+    <string name="camera_apply_aim">Peilung &amp; Dachkante übernehmen</string>
+    <string name="camera_freeze">Einfrieren</string>
+    <string name="camera_resume">Weiter</string>
+    <string name="cd_camera_freeze">Aktuellen Blickwinkel einfrieren oder fortsetzen</string>
+    <string name="camera_add_skyline_point">+ Horizont (%1$d)</string>
+
+    <!-- Common & New Accessibility -->
+    <string name="common_save">Speichern</string>
+    <string name="cd_settings_sheet">Einstellungen öffnen</string>
+    <string name="cd_clear_search">Suche löschen</string>
+    <string name="cd_delete_plant">%1$s entfernen</string>
+    <string name="cd_heatmap_month">%1$s: %2$s direkte Sonne, %3$s Blendung</string>
+
+    <!-- Compass Calibration & Skyline -->
+    <string name="scanner_compass_warn_title">Kompass wirkt unruhig</string>
+    <string name="scanner_compass_warn_body">Bewege das Handy kurz in einer liegenden 8 und halte Abstand zu Balkongeländern, Heizungen oder Magnet-Hüllen.</string>
+    <string name="scanner_skyline_active">Individueller Horizont aktiv (%1$d Punkte)</string>
+    <string name="scanner_skyline_clear">Zurücksetzen</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_step1_title">Sonne am Fenster peilen</string>
+    <string name="onboarding_step1_body">Halte die Rückseite deines Smartphones gerade ans Fenster oder wähle die Himmelsrichtung manuell. So erkennst du sofort Sonnenfenster, Blendung und Winterlicht.</string>
+    <string name="onboarding_step2_title" formatted="false">100 % offline &amp; privat</string>
+    <string name="onboarding_step2_body">SonnenPlatz braucht weder Internet noch GPS-Zugriff. Alle Berechnungen, Messungen und Notizen bleiben ausschließlich lokal auf deinem Gerät.</string>
+    <string name="onboarding_step3_title">Live-Kamera &amp; Vergleich</string>
+    <string name="onboarding_step3_body">Lege Sonnenbögen direkt über dein echtes Fensterbild, friere Winkel zum Ablesen ein und vergleiche Wohnungen oder Zimmer als PDF und Bild.</string>
+    <string name="onboarding_skip">Überspringen</string>
+    <string name="onboarding_next">Weiter</string>
+    <string name="onboarding_start">Los geht’s</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_language_title">App-Sprache</string>
+    <string name="settings_lang_system">System</string>
+    <string name="settings_lang_de">Deutsch</string>
+    <string name="settings_lang_en">English</string>
+    <string name="settings_language_note">Ändert die Sprache sofort lokal auf deinem Gerät.</string>
+    <string name="settings_debug_pro_title">Pro-Funktionen testen (Debug)</string>
+    <string name="settings_debug_pro_body">Nur in Debug-Builds sichtbar: Blendet erweiterte Solar-, Pflanzen-, Speicher- und PDF-Optionen ein.</string>
+    <string name="settings_show_onboarding">Einführung erneut anzeigen</string>
+    <string name="settings_privacy_link">Datenschutz (GitHub)</string>
+    <string name="settings_feedback_link">Fehler melden / Vorschläge</string>
+    <string name="settings_external_link_note">Externe Links öffnen deinen Browser. Die App selbst besitzt keine Internetberechtigung.</string>
+    <string name="settings_reset_button">Alle lokalen Daten zurücksetzen</string>
+    <string name="settings_reset_confirm_title">Alle Daten löschen?</string>
+    <string name="settings_reset_confirm_body">Dadurch werden gespeicherte Ausrichtungen, Horizontprofile, Pflanzen, Vergleichs-Spots und Berichtstexte vollständig entfernt.</string>
+    <string name="settings_reset_confirm_action">Zurücksetzen</string>
+    <string name="settings_version_footer">SonnenPlatz v%1$s (%2$d) · Offline &amp; Open Source</string>
+
+    <!-- Plant Filters & Custom Plants -->
+    <string name="plants_search_hint">Pflanze suchen…</string>
+    <string name="plants_filter_all">Alle</string>
+    <string name="plants_filter_pet_safe">Haustierfreundlich</string>
+    <string name="plants_filter_easy">Pflegeleicht</string>
+    <string name="plants_empty_filter">Keine Pflanze passt zu diesem Filter.</string>
+    <string name="plants_badge_pet_safe">Haustierfreundlich</string>
+    <string name="plants_badge_easy">Pflegeleicht</string>
+    <string name="plants_badge_custom">Eigene</string>
+    <string name="plants_add_custom">Neu</string>
+    <string name="plants_dialog_title">Eigene Pflanze anlegen</string>
+    <string name="plants_dialog_name">Name</string>
+    <string name="plants_dialog_note">Standort-Hinweis (optional)</string>
+    <string name="plants_dialog_hours">Sonnenbedarf: %1$d–%2$d h / Tag</string>
+    <string name="plants_dialog_direct">Bevorzugt direkte Sonne</string>
+
+    <!-- Pro Balcony Solar Calculator -->
+    <string name="solar_card_title_custom">Balkonkraftwerk (%1$d Wp)</string>
+    <string name="solar_savings_label" formatted="false">Grob geschätzte Ersparnis (70 % Eigenverbrauch)</string>
+    <string name="solar_savings_value">~%1$d €/Jahr</string>
+    <string name="solar_wp_label">Modulleistung</string>
+    <string name="solar_tilt_label">Modul-Neigungswinkel</string>
+    <string name="solar_price_label">Strompreis</string>
+    <string name="solar_price_value">%1$.2f €/kWh</string>
+
+    <!-- Pro Saved Spots Vault -->
+    <string name="vault_title">Gespeicherte Orte &amp; Notizen</string>
+    <string name="vault_subtitle">%1$d lokal gespeichert · Tippen zum Laden in A oder B</string>
+    <string name="vault_add_button">Merken</string>
+    <string name="vault_empty">Noch keine Orte gespeichert. Sichere hier beliebig viele Zimmer oder Wohnungen mit Notizen und Checkliste.</string>
+    <string name="vault_dialog_title">Aktuellen Ort speichern</string>
+    <string name="vault_dialog_name">Bezeichnung (z. B. Wohnzimmer 3. OG)</string>
+    <string name="vault_dialog_note">Notiz (optional)</string>
+    <string name="vault_checklist_title">Besichtigungs-Checkliste</string>
+    <string name="vault_check_dry">Trocken &amp; schimmelfrei</string>
+    <string name="vault_check_power">Steckdose / Balkon vorhanden</string>
+    <string name="vault_check_quiet">Ruhige Umgebung</string>
+    <string name="vault_load_a">In Spot A</string>
+    <string name="vault_load_b">In Spot B</string>
+
+    <!-- Pro Custom Report -->
+    <string name="export_customize_button">Anpassen</string>
+    <string name="export_customize_title">Bericht anpassen</string>
+    <string name="export_custom_title_hint">Eigener Titel (optional)</string>
+    <string name="export_custom_address_hint">Adresse / Wohnung (optional)</string>
+    <string name="export_custom_notes_hint">Notiz im Kopfbereich (optional)</string>
+    <string name="export_custom_include_checklist">Checklisten-Kurzfassung einfügen</string>
+    <string name="export_checklist_summary">Checkliste: %1$s</string>
+
+    <!-- Home-Screen Widget -->
+    <string name="widget_label">SonnenPlatz Heute</string>
+    <string name="widget_description">Zeigt heutige Sonnenstunden und Blendzeit deines gespeicherten Fensters.</string>
+    <string name="widget_title_format">SonnenPlatz · %1$s</string>
+    <string name="widget_direction_format">%1$d° %2$s · Horizont %3$d°</string>
+    <string name="widget_sun_today">Heute: %1$s Sonne</string>
+    <string name="widget_glare_today">Blendung: %1$s</string>
 </resources>

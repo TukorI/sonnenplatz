@@ -9,14 +9,21 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
+import android.text.TextPaint
+import android.text.TextUtils
 import androidx.core.content.FileProvider
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.toColorInt
 import androidx.core.graphics.withSave
+import com.example.R
 import com.example.domain.MonthlySunProfile
 import com.example.domain.SolarEngine
 import com.example.domain.SpotSnapshot
 import com.example.ui.SonnenPlatzUiState
+import com.example.ui.localizedCardinalFull
+import com.example.ui.localizedCardinalShort
+import com.example.ui.localizedMonthShort
+import com.example.ui.localizedSpotVerdict
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -24,6 +31,7 @@ import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -44,16 +52,16 @@ object InspectionExporter {
         val uri: Uri = withContext(Dispatchers.IO) {
             val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
             pruneOldExports(exportDir)
-            val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.GERMANY).format(Date())
+            val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
             when (format) {
                 ExportFormat.PDF -> {
-                    val pdfFile = File(exportDir, "SonnenPlatz_Besichtigung_$stamp.pdf")
-                    renderPdfReport(pdfFile, state)
+                    val pdfFile = File(exportDir, "SonnenPlatz_Report_$stamp.pdf")
+                    renderPdfReport(context, pdfFile, state)
                     FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", pdfFile)
                 }
                 ExportFormat.PNG -> {
-                    val imgFile = File(exportDir, "SonnenPlatz_Besichtigung_$stamp.png")
-                    renderPngReport(imgFile, state)
+                    val imgFile = File(exportDir, "SonnenPlatz_Report_$stamp.png")
+                    renderPngReport(context, imgFile, state)
                     FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", imgFile)
                 }
             }
@@ -65,11 +73,11 @@ object InspectionExporter {
             putExtra(Intent.EXTRA_STREAM, uri)
             putExtra(
                 Intent.EXTRA_SUBJECT,
-                "SonnenPlatz Besichtigungs-Bericht (${state.selectedCity.name})"
+                context.getString(R.string.export_share_subject, state.selectedCity.name)
             )
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        val chooser = Intent.createChooser(shareIntent, "Besichtigungs-Bericht teilen").apply {
+        val chooser = Intent.createChooser(shareIntent, context.getString(R.string.export_share_chooser)).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(chooser)
@@ -86,12 +94,12 @@ object InspectionExporter {
         }
     }
 
-    internal fun renderPdfReport(targetFile: File, state: SonnenPlatzUiState) {
+    internal fun renderPdfReport(context: Context, targetFile: File, state: SonnenPlatzUiState) {
         val document = PdfDocument()
         try {
             val pageInfo = PdfDocument.PageInfo.Builder(595, 842, 1).create()
             val page = document.startPage(pageInfo)
-            drawReportOnCanvas(page.canvas, 595f, 842f, state)
+            drawReportOnCanvas(context, page.canvas, 595f, 842f, state)
             document.finishPage(page)
             FileOutputStream(targetFile).use { out ->
                 document.writeTo(out)
@@ -101,7 +109,7 @@ object InspectionExporter {
         }
     }
 
-    internal fun renderPngReport(targetFile: File, state: SonnenPlatzUiState) {
+    internal fun renderPngReport(context: Context, targetFile: File, state: SonnenPlatzUiState) {
         val width = 1080
         val height = 1528
         val bitmap = createBitmap(width, height, Bitmap.Config.ARGB_8888)
@@ -110,7 +118,7 @@ object InspectionExporter {
             canvas.withSave {
                 val scale = width / 595f
                 scale(scale, scale)
-                drawReportOnCanvas(this, 595f, 842f, state)
+                drawReportOnCanvas(context, this, 595f, 842f, state)
             }
             FileOutputStream(targetFile).use { out ->
                 bitmap.compress(Bitmap.CompressFormat.PNG, 95, out)
@@ -121,6 +129,7 @@ object InspectionExporter {
     }
 
     private fun drawReportOnCanvas(
+        context: Context,
         canvas: Canvas,
         pageW: Float,
         pageH: Float,
@@ -170,25 +179,49 @@ object InspectionExporter {
         }
 
         // Header
-        val dateStr = SimpleDateFormat("dd.MM.yyyy · HH:mm", Locale.GERMANY).format(Date())
-        canvas.drawText("SonnenPlatz · Besichtigungs-Bericht", margin, 48f, titlePaint)
-        canvas.drawText(
-            "Standort: ${state.selectedCity.name} (${"%.2f".format(state.customLatitude)}° N) · Erstellt am $dateStr",
-            margin,
-            66f,
-            subtitlePaint
+        val custom = if (state.proFeatures.customReportHeader) state.reportCustomization else null
+        val docTitle = custom?.title?.takeIf { it.isNotBlank() }
+            ?: context.getString(R.string.export_doc_title)
+        val dateStr = SimpleDateFormat("dd.MM.yyyy · HH:mm", Locale.getDefault()).format(Date())
+        drawTextFitted(canvas, docTitle, margin, 48f, titlePaint, contentW)
+
+        val latDir = context.getString(if (state.customLatitude >= 0.0) R.string.cardinal_n_short else R.string.cardinal_s_short)
+        val lonDir = context.getString(if (state.customLongitude >= 0.0) R.string.cardinal_e_short else R.string.cardinal_w_short)
+        val metaBase = context.getString(
+            R.string.export_doc_meta,
+            state.selectedCity.name,
+            abs(state.customLatitude),
+            latDir,
+            abs(state.customLongitude),
+            lonDir,
+            dateStr
         )
+        val metaLine = if (!custom?.address.isNullOrBlank()) {
+            "${custom!!.address} · $metaBase"
+        } else {
+            metaBase
+        }
+        drawTextFitted(canvas, metaLine, margin, 66f, subtitlePaint, contentW)
 
         val dividerPaint = Paint().apply {
             color = "#E0D9CA".toColorInt()
             strokeWidth = 1.5f
         }
-        canvas.drawLine(margin, 80f, pageW - margin, 80f, dividerPaint)
+        var headerBottom = 80f
+        if (!custom?.notes.isNullOrBlank()) {
+            drawTextFitted(canvas, custom!!.notes, margin, 83f, bodyPaint, contentW)
+            headerBottom = 94f
+        }
+        canvas.drawLine(margin, headerBottom, pageW - margin, headerBottom, dividerPaint)
 
         // Spot A & Spot B (fallback to current live configuration if not captured yet)
         val spotA = state.spotA ?: SpotSnapshot(
             slotName = "A",
-            label = "Aktuelles Fenster (${SolarEngine.cardinalDirectionLabel(state.windowAzimuthDeg)} · ${state.windowAzimuthDeg.roundToInt()}°)",
+            label = context.getString(
+                R.string.export_current_window,
+                context.localizedCardinalShort(state.windowAzimuthDeg),
+                state.windowAzimuthDeg.roundToInt()
+            ),
             azimuthDeg = state.windowAzimuthDeg,
             horizonDeg = state.horizonDeg,
             measuredLux = state.effectiveLux,
@@ -201,41 +234,60 @@ object InspectionExporter {
         )
         val spotB = state.spotB
 
-        var cursorY = 102f
+        val isSouthern = state.customLatitude < 0.0
+        var cursorY = headerBottom + 20f
         if (spotB != null) {
             val colGap = 14f
             val colW = (contentW - colGap) / 2f
-            drawSpotBox(canvas, margin, cursorY, colW, 178f, "SPOT A", spotA, cardPaint, borderPaint, sectionPaint, accentPaint, bodyPaint)
-            drawSpotBox(canvas, margin + colW + colGap, cursorY, colW, 178f, "SPOT B", spotB, cardPaint, borderPaint, sectionPaint, sagePaint, bodyPaint)
+            drawSpotBox(context, canvas, margin, cursorY, colW, 178f, context.getString(R.string.export_badge_spot_a), spotA, isSouthern, cardPaint, borderPaint, sectionPaint, accentPaint, bodyPaint)
+            drawSpotBox(context, canvas, margin + colW + colGap, cursorY, colW, 178f, context.getString(R.string.export_badge_spot_b), spotB, isSouthern, cardPaint, borderPaint, sectionPaint, sagePaint, bodyPaint)
             cursorY += 196f
 
             // Verdict Box
             val verdictRect = RectF(margin, cursorY, pageW - margin, cursorY + 86f)
             val verdictBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = "#CBEFE0".toColorInt() }
             canvas.drawRoundRect(verdictRect, 12f, 12f, verdictBg)
-            canvas.drawText("Direkt-Vergleich Fazit", margin + 14f, cursorY + 24f, sectionPaint)
+            canvas.drawText(context.getString(R.string.compare_verdict_title), margin + 14f, cursorY + 24f, sectionPaint)
 
             val diff = spotA.annualDirectHours - spotB.annualDirectHours
             val line1 = when {
-                diff > 40 -> "Spot A bekommt +$diff h/Jahr mehr direkte Sonne als Spot B."
-                diff < -40 -> "Spot B bekommt +${-diff} h/Jahr mehr direkte Sonne als Spot A."
-                else -> "Beide Standorte bieten übers Jahr nahezu gleich viel direkte Sonne."
+                diff > 40 -> context.getString(R.string.export_verdict_a_wins, diff)
+                diff < -40 -> context.getString(R.string.export_verdict_b_wins, -diff)
+                else -> context.getString(R.string.export_verdict_tie)
             }
             val line2 = when {
-                spotA.glareHoursToday + 0.5f < spotB.glareHoursToday -> "Arbeitsplatz-Tipp: Spot A hat weniger tiefes Blendlicht."
-                spotB.glareHoursToday + 0.5f < spotA.glareHoursToday -> "Arbeitsplatz-Tipp: Spot B hat weniger tiefes Blendlicht."
-                else -> "Blendrisiko: Beide Fenster verhalten sich beim Bildschirm-Blendlicht ähnlich."
+                spotA.glareHoursToday + 0.5f < spotB.glareHoursToday -> context.getString(R.string.export_glare_a_wins)
+                spotB.glareHoursToday + 0.5f < spotA.glareHoursToday -> context.getString(R.string.export_glare_b_wins)
+                else -> context.getString(R.string.export_glare_tie)
             }
-            canvas.drawText(line1, margin + 14f, cursorY + 46f, bodyPaint)
-            canvas.drawText(line2, margin + 14f, cursorY + 64f, bodyPaint)
+            val verdictWidth = contentW - 28f
+            drawTextFitted(canvas, line1, margin + 14f, cursorY + 46f, bodyPaint, verdictWidth)
+            drawTextFitted(canvas, line2, margin + 14f, cursorY + 64f, bodyPaint, verdictWidth)
             cursorY += 108f
         } else {
-            drawSpotBox(canvas, margin, cursorY, contentW, 160f, "ANALYSIERTER STANDORT", spotA, cardPaint, borderPaint, sectionPaint, accentPaint, bodyPaint)
+            drawSpotBox(context, canvas, margin, cursorY, contentW, 160f, context.getString(R.string.export_badge_single), spotA, isSouthern, cardPaint, borderPaint, sectionPaint, accentPaint, bodyPaint)
             cursorY += 182f
         }
 
+        if (custom?.includeChecklist == true && state.savedSpots.isNotEmpty()) {
+            val topSpots = state.savedSpots.take(3)
+            val checkLine = topSpots.joinToString(" | ") { s ->
+                val done = listOf(s.checkDryAndMoldFree, s.checkPowerSocket, s.checkQuietSurroundings).count { it }
+                "${s.label}: $done/3"
+            }
+            drawTextFitted(
+                canvas,
+                context.getString(R.string.export_checklist_summary, checkLine),
+                margin,
+                cursorY - 8f,
+                subtitlePaint,
+                contentW
+            )
+            cursorY += 8f
+        }
+
         // 12-Month Chart Section
-        canvas.drawText("12-Monats-Sonnenverlauf (Direkte Stunden / Tag)", margin, cursorY + 12f, sectionPaint)
+        canvas.drawText(context.getString(R.string.export_chart_title), margin, cursorY + 12f, sectionPaint)
         cursorY += 26f
 
         val chartRect = RectF(margin, cursorY, pageW - margin, cursorY + 260f)
@@ -247,7 +299,9 @@ object InspectionExporter {
             longitudeDeg = state.customLongitude,
             windowAzimuthDeg = spotA.azimuthDeg,
             horizonObstructionDeg = spotA.horizonDeg,
-            baseUtcOffsetHours = state.selectedCity.baseUtcOffset
+            baseUtcOffsetHours = state.selectedCity.baseUtcOffset,
+            horizonProfile = if (state.spotA == null) state.skylineProfile else emptyList(),
+            observesDst = state.selectedCity.observesDst
         ).months
 
         val spotBMonths: List<MonthlySunProfile>? = spotB?.let {
@@ -256,11 +310,13 @@ object InspectionExporter {
                 longitudeDeg = state.customLongitude,
                 windowAzimuthDeg = it.azimuthDeg,
                 horizonObstructionDeg = it.horizonDeg,
-                baseUtcOffsetHours = state.selectedCity.baseUtcOffset
+                baseUtcOffsetHours = state.selectedCity.baseUtcOffset,
+                observesDst = state.selectedCity.observesDst
             ).months
         }
 
         drawMonthlyChart(
+            context = context,
             canvas = canvas,
             area = RectF(margin + 24f, cursorY + 28f, pageW - margin - 20f, cursorY + 220f),
             monthsA = spotAMonths,
@@ -274,25 +330,31 @@ object InspectionExporter {
         val glarePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = "#D94F30".toColorInt() }
 
         canvas.drawCircle(margin + 24f, legendY - 4f, 5f, barAPaint)
-        canvas.drawText(if (spotB != null) "Spot A (Sonne/Tag)" else "Direkte Sonne / Tag", margin + 34f, legendY, bodyPaint)
+        canvas.drawText(
+            if (spotB != null) context.getString(R.string.export_legend_spot_a)
+            else context.getString(R.string.export_legend_single),
+            margin + 34f,
+            legendY,
+            bodyPaint
+        )
 
         if (spotB != null) {
             canvas.drawCircle(margin + 175f, legendY - 4f, 5f, barBPaint)
-            canvas.drawText("Spot B (Sonne/Tag)", margin + 185f, legendY, bodyPaint)
+            canvas.drawText(context.getString(R.string.export_legend_spot_b), margin + 185f, legendY, bodyPaint)
         } else {
             canvas.drawCircle(margin + 175f, legendY - 4f, 5f, glarePaint)
-            canvas.drawText("Davon Blend-Stunden", margin + 185f, legendY, bodyPaint)
+            canvas.drawText(context.getString(R.string.export_legend_glare), margin + 185f, legendY, bodyPaint)
         }
 
         // Footer
         canvas.drawText(
-            "Orientierende Modellrechnung — keine bautechnische oder Energieertrags-Garantie",
+            context.getString(R.string.export_footer_disclaimer),
             margin,
             pageH - 44f,
             subtitlePaint
         )
         canvas.drawText(
-            "Erstellt mit SonnenPlatz · Offline & ohne Konto · github.com/TukorI",
+            context.getString(R.string.export_footer_brand),
             margin,
             pageH - 28f,
             subtitlePaint
@@ -300,6 +362,7 @@ object InspectionExporter {
     }
 
     private fun drawSpotBox(
+        context: Context,
         canvas: Canvas,
         x: Float,
         y: Float,
@@ -307,6 +370,7 @@ object InspectionExporter {
         h: Float,
         badge: String,
         spot: SpotSnapshot,
+        isSouthernHemisphere: Boolean,
         bg: Paint,
         border: Paint,
         heading: Paint,
@@ -318,29 +382,56 @@ object InspectionExporter {
         canvas.drawRoundRect(rect, 14f, 14f, border)
 
         val pad = 14f
-        canvas.drawText(badge, x + pad, y + 22f, highlight)
-        canvas.drawText(spot.verdictTitle, x + pad, y + 42f, heading)
-        canvas.drawText(
-            "Ausrichtung: ${spot.azimuthDeg.roundToInt()}° (${SolarEngine.cardinalDirectionFull(spot.azimuthDeg)})",
+        val maxTextW = w - pad * 2
+        drawTextFitted(canvas, badge, x + pad, y + 22f, highlight, maxTextW)
+        drawTextFitted(canvas, context.localizedSpotVerdict(spot, isSouthernHemisphere), x + pad, y + 42f, heading, maxTextW)
+        drawTextFitted(
+            canvas,
+            context.getString(
+                R.string.export_spot_orientation,
+                spot.azimuthDeg.roundToInt(),
+                context.localizedCardinalFull(spot.azimuthDeg)
+            ),
             x + pad,
             y + 66f,
-            body
+            body,
+            maxTextW
         )
-        canvas.drawText("Horizont-Verdeckung: ${spot.horizonDeg.roundToInt()}°", x + pad, y + 84f, body)
-        canvas.drawText("Jahressonne: ${spot.annualDirectHours} h/Jahr", x + pad, y + 104f, body)
-        canvas.drawText(
-            "Winter-Ø: ${SolarEngine.formatHours(spot.winterSunHours)} · Sommer-Ø: ${SolarEngine.formatHours(spot.summerSunHours)}",
+        drawTextFitted(canvas, context.getString(R.string.export_spot_horizon, spot.horizonDeg.roundToInt()), x + pad, y + 84f, body, maxTextW)
+        drawTextFitted(canvas, context.getString(R.string.export_spot_annual, spot.annualDirectHours), x + pad, y + 104f, body, maxTextW)
+        drawTextFitted(
+            canvas,
+            context.getString(
+                R.string.export_spot_seasonal,
+                SolarEngine.formatHours(spot.winterSunHours),
+                SolarEngine.formatHours(spot.summerSunHours)
+            ),
             x + pad,
             y + 122f,
-            body
+            body,
+            maxTextW
         )
-        canvas.drawText("Blendung heute: ${SolarEngine.formatHours(spot.glareHoursToday)}", x + pad, y + 140f, body)
+        drawTextFitted(canvas, context.getString(R.string.export_spot_glare, SolarEngine.formatHours(spot.glareHoursToday)), x + pad, y + 140f, body, maxTextW)
         spot.measuredLux?.let {
-            canvas.drawText("Gemessene Helligkeit: ${it.roundToInt()} lx", x + pad, y + 158f, body)
+            drawTextFitted(canvas, context.getString(R.string.export_spot_lux, it.roundToInt()), x + pad, y + 158f, body, maxTextW)
         }
     }
 
+    private fun drawTextFitted(
+        canvas: Canvas,
+        text: String,
+        x: Float,
+        y: Float,
+        paint: Paint,
+        maxWidth: Float
+    ) {
+        val textPaint = TextPaint(paint)
+        val fitted = TextUtils.ellipsize(text, textPaint, maxWidth, TextUtils.TruncateAt.END).toString()
+        canvas.drawText(fitted, x, y, paint)
+    }
+
     private fun drawMonthlyChart(
+        context: Context,
         canvas: Canvas,
         area: RectF,
         monthsA: List<MonthlySunProfile>,
@@ -366,8 +457,8 @@ object InspectionExporter {
         val barBPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = "#236B52".toColorInt() }
         val glarePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = "#D94F30".toColorInt() }
 
-        // Horizontal grid lines (2h, 4h, 6h, 8h)
-        listOf(2f, 4f, 6f, 8f).forEach { h ->
+        // Horizontal grid lines (2h..12h)
+        listOf(2f, 4f, 6f, 8f, 10f, 12f).forEach { h ->
             if (h <= maxVal) {
                 val y = area.bottom - (h / maxVal) * area.height()
                 canvas.drawLine(area.left, y, area.right, y, gridPaint)
@@ -414,7 +505,7 @@ object InspectionExporter {
                     )
                 }
             }
-            canvas.drawText(mA.monthShort, centerX, area.bottom + 14f, labelPaint)
+            canvas.drawText(context.localizedMonthShort(mA.monthIndex), centerX, area.bottom + 14f, labelPaint)
         }
     }
 }

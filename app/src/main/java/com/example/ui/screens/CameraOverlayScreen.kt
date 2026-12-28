@@ -11,7 +11,9 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,10 +29,13 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AddLocationAlt
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material.icons.rounded.WbSunny
@@ -71,9 +76,11 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
+import com.example.domain.SeasonPreset
 import com.example.domain.SolarEngine
 import com.example.domain.SolarSlot
 import com.example.ui.SonnenPlatzUiState
+import com.example.ui.localizedCardinalFull
 import com.example.ui.theme.MonoMetricMedium
 import com.example.ui.theme.MonoMetricSmall
 import com.example.ui.theme.SolarAmberGlow
@@ -89,6 +96,7 @@ import kotlin.math.roundToInt
 fun CameraOverlayScreen(
     state: SonnenPlatzUiState,
     onApplyAim: (azimuthDeg: Double, horizonDeg: Double) -> Unit,
+    onAddSkylinePoint: (azimuthDeg: Double, elevationDeg: Double) -> Unit,
     onClose: () -> Unit
 ) {
     BackHandler(onBack = onClose)
@@ -111,57 +119,101 @@ fun CameraOverlayScreen(
     }
 
     var useSensorAim by remember { mutableStateOf(state.liveSensor.hasOrientationSensor) }
+    var isFrozen by remember { mutableStateOf(false) }
+    var frozenAzimuth by remember { mutableDoubleStateOf(state.windowAzimuthDeg) }
+    var frozenPitch by remember { mutableDoubleStateOf(state.horizonDeg.coerceIn(5.0, 45.0)) }
     var manualCamAzimuth by remember { mutableDoubleStateOf(state.windowAzimuthDeg) }
     var manualCamPitch by remember { mutableDoubleStateOf(state.horizonDeg.coerceIn(5.0, 45.0)) }
 
-    val viewAzimuth = if (useSensorAim && state.liveSensor.hasOrientationSensor) {
-        state.liveSensor.liveAzimuthDeg
-    } else {
-        manualCamAzimuth
+    val viewAzimuth = when {
+        isFrozen -> frozenAzimuth
+        useSensorAim && state.liveSensor.hasOrientationSensor -> state.liveSensor.liveAzimuthDeg
+        else -> manualCamAzimuth
     }
-    val viewPitch = if (useSensorAim && state.liveSensor.hasOrientationSensor && state.liveSensor.isAimingUpright) {
-        state.liveSensor.liveHorizonDeg
-    } else {
-        manualCamPitch
+    val viewPitch = when {
+        isFrozen -> frozenPitch
+        useSensorAim && state.liveSensor.hasOrientationSensor && state.liveSensor.isAimingUpright -> state.liveSensor.liveHorizonDeg
+        else -> manualCamPitch
     }
 
+    // Quantize to 1 deg so live sensor jitter doesn't recompute 288 trig evaluations per frame
+    val calcAzimuth = viewAzimuth.roundToInt().toDouble()
+    val calcPitch = viewPitch.roundToInt().toDouble()
+
     // Compute Summer & Winter solstice arcs for reference in AR view
-    val summerSlots = remember(state.customLatitude, state.customLongitude, viewAzimuth, viewPitch) {
+    val summerSlots = remember(
+        state.customLatitude,
+        state.customLongitude,
+        state.selectedCity.baseUtcOffset,
+        state.selectedCity.observesDst,
+        calcAzimuth,
+        calcPitch,
+        state.skylineProfile
+    ) {
         SolarEngine.analyzeWindowDay(
             latitudeDeg = state.customLatitude,
             longitudeDeg = state.customLongitude,
             dayOfYear = 172,
-            utcOffsetHours = state.selectedCity.baseUtcOffset + 1.0,
-            windowAzimuthDeg = viewAzimuth,
-            horizonObstructionDeg = viewPitch
+            utcOffsetHours = SolarEngine.utcOffsetForDay(
+                baseUtcOffsetHours = state.selectedCity.baseUtcOffset,
+                observesDst = state.selectedCity.observesDst,
+                latitudeDeg = state.customLatitude,
+                dayOfYear = 172
+            ),
+            windowAzimuthDeg = calcAzimuth,
+            horizonObstructionDeg = calcPitch,
+            horizonProfile = state.skylineProfile
         ).slots
     }
-    val winterSlots = remember(state.customLatitude, state.customLongitude, viewAzimuth, viewPitch) {
+    val winterSlots = remember(
+        state.customLatitude,
+        state.customLongitude,
+        state.selectedCity.baseUtcOffset,
+        state.selectedCity.observesDst,
+        calcAzimuth,
+        calcPitch,
+        state.skylineProfile
+    ) {
         SolarEngine.analyzeWindowDay(
             latitudeDeg = state.customLatitude,
             longitudeDeg = state.customLongitude,
             dayOfYear = 355,
-            utcOffsetHours = state.selectedCity.baseUtcOffset,
-            windowAzimuthDeg = viewAzimuth,
-            horizonObstructionDeg = viewPitch
+            utcOffsetHours = SolarEngine.utcOffsetForDay(
+                baseUtcOffsetHours = state.selectedCity.baseUtcOffset,
+                observesDst = state.selectedCity.observesDst,
+                latitudeDeg = state.customLatitude,
+                dayOfYear = 355
+            ),
+            windowAzimuthDeg = calcAzimuth,
+            horizonObstructionDeg = calcPitch,
+            horizonProfile = state.skylineProfile
         ).slots
     }
     val liveAimDay = remember(
         state.customLatitude,
         state.customLongitude,
+        state.selectedCity.baseUtcOffset,
+        state.selectedCity.observesDst,
         state.selectedSeason,
-        viewAzimuth,
-        viewPitch
+        calcAzimuth,
+        calcPitch,
+        state.skylineProfile
     ) {
         val doy = state.selectedSeason.dayOfYear ?: SolarEngine.currentDayOfYear()
-        val offset = SolarEngine.currentUtcOffsetHours()
+        val offset = SolarEngine.utcOffsetForDay(
+            baseUtcOffsetHours = state.selectedCity.baseUtcOffset,
+            observesDst = state.selectedCity.observesDst,
+            latitudeDeg = state.customLatitude,
+            dayOfYear = doy
+        )
         SolarEngine.analyzeWindowDay(
             latitudeDeg = state.customLatitude,
             longitudeDeg = state.customLongitude,
             dayOfYear = doy,
             utcOffsetHours = offset,
-            windowAzimuthDeg = viewAzimuth,
-            horizonObstructionDeg = viewPitch
+            windowAzimuthDeg = calcAzimuth,
+            horizonObstructionDeg = calcPitch,
+            horizonProfile = state.skylineProfile
         )
     }
 
@@ -173,6 +225,12 @@ fun CameraOverlayScreen(
                     colors = listOf(SolarSkyTop, SolarSkyBottom)
                 )
             )
+            // Consume backdrop taps so controls underneath cannot be triggered accidentally
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = {}
+            )
     ) {
         // 1. Live Camera Feed (when permitted & available)
         if (hasCameraPermission && hasHardwareCamera) {
@@ -182,6 +240,7 @@ fun CameraOverlayScreen(
         // 2. AR Sun-Arc & Horizon Canvas Overlay
         if (hasCameraPermission || !hasHardwareCamera) {
             val textMeasurer = rememberTextMeasurer()
+            val rooflineLabel = stringResource(R.string.camera_roofline_label, viewPitch.roundToInt())
 
             Canvas(
                 modifier = Modifier
@@ -201,7 +260,7 @@ fun CameraOverlayScreen(
                 fun projectSky(az: Double, elev: Double): Offset? {
                     val dAz = SolarEngine.angleDifferenceDeg(az, viewAzimuth)
                     val dElev = elev - viewPitch
-                    if (abs(dAz) > hFov * 0.85 || abs(dElev) > vFov * 0.85) return null
+                    if (abs(dAz) > hFov * 1.05 || abs(dElev) > vFov * 1.05) return null
                     val x = size.width / 2f + (dAz / hFov).toFloat() * size.width
                     val y = size.height / 2f - (dElev / vFov).toFloat() * size.height
                     return Offset(x, y)
@@ -222,9 +281,39 @@ fun CameraOverlayScreen(
                     pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f))
                 )
 
-                // Center aiming reticle
+                // Saved skyline profile points projected onto AR view
+                if (state.skylineProfile.isNotEmpty()) {
+                    var prevSkyPt: Offset? = null
+                    state.skylineProfile.sortedBy { it.azimuthDeg }.forEach { pt ->
+                        val projected = projectSky(pt.azimuthDeg, pt.elevationDeg)
+                        if (projected != null) {
+                            prevSkyPt?.let { prev ->
+                                drawLine(
+                                    color = Color(0xFF7BE0AD),
+                                    start = prev,
+                                    end = projected,
+                                    strokeWidth = 3.dp.toPx(),
+                                    cap = StrokeCap.Round
+                                )
+                            }
+                            drawCircle(
+                                color = Color(0xFF7BE0AD),
+                                radius = 5.dp.toPx(),
+                                center = projected
+                            )
+                        }
+                        prevSkyPt = projected
+                    }
+                }
+
+                // Center aiming reticle with roll level bubble indicator
                 val cx = size.width / 2f
                 val cy = size.height / 2f
+                val rollDeg = state.liveSensor.rollDeg
+                val isLevel = abs(rollDeg) <= 3.5f
+                val levelColor = if (isLevel) Color(0xFF7BE0AD) else SolarAmberGlow
+                val bubbleOffsetX = (rollDeg.coerceIn(-25f, 25f) / 25f) * 22.dp.toPx()
+
                 drawCircle(
                     color = Color.White.copy(alpha = 0.85f),
                     radius = 18.dp.toPx(),
@@ -232,11 +321,18 @@ fun CameraOverlayScreen(
                     style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
                 )
                 drawLine(
-                    color = SolarAmberGlow,
+                    color = levelColor,
                     start = Offset(cx - 26.dp.toPx(), cy),
                     end = Offset(cx + 26.dp.toPx(), cy),
                     strokeWidth = 2.dp.toPx()
                 )
+                if (useSensorAim && !isFrozen && state.liveSensor.hasOrientationSensor) {
+                    drawCircle(
+                        color = levelColor,
+                        radius = 4.dp.toPx(),
+                        center = Offset(cx + bubbleOffsetX, cy)
+                    )
+                }
                 drawLine(
                     color = SolarAmberGlow,
                     start = Offset(cx, cy - 26.dp.toPx()),
@@ -329,7 +425,7 @@ fun CameraOverlayScreen(
 
                 // Roofline label at left edge
                 val roofText = textMeasurer.measure(
-                    text = "Dachkante / Horizont ${viewPitch.roundToInt()}°",
+                    text = rooflineLabel,
                     style = TextStyle(color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 )
                 drawText(
@@ -359,12 +455,17 @@ fun CameraOverlayScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Live-Kamera Sonnenbogen",
+                                text = stringResource(R.string.camera_header_title),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = Color.White
                             )
                             Text(
-                                text = "${viewAzimuth.roundToInt()}° ${SolarEngine.cardinalDirectionFull(viewAzimuth)} · Horizont ${viewPitch.roundToInt()}°",
+                                text = stringResource(
+                                    R.string.camera_header_sub,
+                                    viewAzimuth.roundToInt(),
+                                    localizedCardinalFull(viewAzimuth),
+                                    viewPitch.roundToInt()
+                                ),
                                 style = MonoMetricSmall,
                                 color = SolarAmberGlow
                             )
@@ -386,13 +487,13 @@ fun CameraOverlayScreen(
                     val sunWin = if (liveAimDay.firstWindowSunMinute != null && liveAimDay.lastWindowSunMinute != null) {
                         "${SolarEngine.formatMinute(liveAimDay.firstWindowSunMinute)}–${SolarEngine.formatMinute(liveAimDay.lastWindowSunMinute)}"
                     } else {
-                        "Kein Direktlicht"
+                        stringResource(R.string.scanner_no_direct_light)
                     }
                     val glareMinutes = liveAimDay.slots.filter { it.causesGlare }.map { it.minuteOfDay }
                     val glareWin = if (glareMinutes.isNotEmpty()) {
-                        "${SolarEngine.formatMinute(glareMinutes.first())}–${SolarEngine.formatMinute(glareMinutes.last())}"
+                        "${SolarEngine.formatMinute(glareMinutes.first())}–${SolarEngine.formatMinute(glareMinutes.last() + 15)}"
                     } else {
-                        "Blendfrei"
+                        stringResource(R.string.camera_glare_free)
                     }
 
                     Row(
@@ -410,7 +511,7 @@ fun CameraOverlayScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Column {
-                                Text("Sonne", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.72f))
+                                Text(stringResource(R.string.camera_sun_label), style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.72f))
                                 Text(sunWin, style = MonoMetricSmall, color = Color.White)
                             }
                         }
@@ -425,7 +526,7 @@ fun CameraOverlayScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Column {
-                                Text("Blend-Zeiten", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.72f))
+                                Text(stringResource(R.string.camera_glare_label), style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.72f))
                                 Text(
                                     glareWin,
                                     style = MonoMetricSmall,
@@ -437,9 +538,21 @@ fun CameraOverlayScreen(
 
                     Spacer(modifier = Modifier.height(6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("— Heute", style = MaterialTheme.typography.labelSmall, color = SolarAmberGlow)
-                        Text("-- 21. Jun", style = MaterialTheme.typography.labelSmall, color = SolarSummerPath)
-                        Text("-- 21. Dez", style = MaterialTheme.typography.labelSmall, color = SolarWinterPath)
+                        Text(
+                            stringResource(R.string.camera_legend_today, stringResource(R.string.season_today)),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SolarAmberGlow
+                        )
+                        Text(
+                            stringResource(R.string.camera_legend_dashed, stringResource(R.string.season_summer_short)),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SolarSummerPath
+                        )
+                        Text(
+                            stringResource(R.string.camera_legend_dashed, stringResource(R.string.season_winter_short)),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SolarWinterPath
+                        )
                     }
                 }
             }
@@ -465,25 +578,25 @@ fun CameraOverlayScreen(
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        text = "Kamerazugriff für Live-Sicht",
+                        text = stringResource(R.string.camera_perm_title),
                         style = MaterialTheme.typography.titleMedium
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Für die Live-Projektion von Sonnenbogen und Blend-Zeiten auf dein echtes Fensterbild wird kurz die Kamera benötigt. Es werden keine Aufnahmen gespeichert.",
+                        text = stringResource(R.string.camera_perm_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(14.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedButton(onClick = onClose) {
-                            Text("Abbrechen")
+                            Text(stringResource(R.string.camera_perm_cancel))
                         }
                         Button(
                             onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) },
                             modifier = Modifier.testTag("grant_camera_button")
                         ) {
-                            Text("Kamera freigeben")
+                            Text(stringResource(R.string.camera_perm_grant))
                         }
                     }
                 }
@@ -508,7 +621,7 @@ fun CameraOverlayScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "Schwenken (oder Wischen)",
+                                text = stringResource(R.string.camera_pan_hint),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Color.White.copy(alpha = 0.8f)
                             )
@@ -525,7 +638,7 @@ fun CameraOverlayScreen(
                         )
                     } else {
                         Text(
-                            text = "Richte die Mitte auf die gegenüberliegende Dachkante, um die Verschattung exakt einzumessen.",
+                            text = stringResource(R.string.camera_aim_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.White.copy(alpha = 0.85f)
                         )
@@ -534,11 +647,64 @@ fun CameraOverlayScreen(
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                if (!isFrozen) {
+                                    frozenAzimuth = viewAzimuth
+                                    frozenPitch = viewPitch
+                                    isFrozen = true
+                                } else {
+                                    isFrozen = false
+                                }
+                            },
+                            modifier = Modifier.testTag("camera_freeze_button")
+                        ) {
+                            Icon(
+                                imageVector = if (isFrozen) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
+                                contentDescription = stringResource(R.string.cd_camera_freeze),
+                                tint = if (isFrozen) SolarAmberGlow else Color.White
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = if (isFrozen) stringResource(R.string.camera_resume) else stringResource(R.string.camera_freeze),
+                                color = if (isFrozen) SolarAmberGlow else Color.White
+                            )
+                        }
+
+                        OutlinedButton(
+                            onClick = { onAddSkylinePoint(viewAzimuth, viewPitch) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("camera_add_skyline_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.AddLocationAlt,
+                                contentDescription = null,
+                                tint = Color(0xFF7BE0AD)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(R.string.camera_add_skyline_point, state.skylineProfile.size),
+                                color = Color.White,
+                                maxLines = 1
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         if (state.liveSensor.hasOrientationSensor) {
                             OutlinedButton(
-                                onClick = { useSensorAim = !useSensorAim },
+                                onClick = {
+                                    isFrozen = false
+                                    useSensorAim = !useSensorAim
+                                },
                                 modifier = Modifier.testTag("toggle_ar_sensor_button")
                             ) {
                                 Icon(
@@ -548,7 +714,7 @@ fun CameraOverlayScreen(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = if (useSensorAim) "Manuell" else "Sensor",
+                                    text = if (useSensorAim) stringResource(R.string.scanner_manual) else stringResource(R.string.camera_sensor_label),
                                     color = Color.White
                                 )
                             }
@@ -562,7 +728,7 @@ fun CameraOverlayScreen(
                         ) {
                             Icon(imageVector = Icons.Rounded.Check, contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Peilung & Dachkante übernehmen")
+                            Text(stringResource(R.string.camera_apply_aim))
                         }
                     }
                 }

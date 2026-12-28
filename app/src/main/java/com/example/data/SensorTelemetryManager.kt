@@ -20,6 +20,8 @@ import kotlin.math.sqrt
 data class LiveSensorState(
     val liveAzimuthDeg: Double = 180.0,
     val liveHorizonDeg: Double = 15.0,
+    val rollDeg: Float = 0f,
+    val compassUnstable: Boolean = false,
     val liveLux: Float? = null,
     val hasOrientationSensor: Boolean = false,
     val hasLightSensor: Boolean = false,
@@ -28,13 +30,14 @@ data class LiveSensorState(
 
 class SensorTelemetryManager(private val context: Context) : SensorEventListener {
 
-    private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+    private val sensorManager: SensorManager? =
+        context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
     private val displayManager = context.getSystemService(DisplayManager::class.java)
 
-    private val rotationSensor: Sensor? = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
-    private val accelSensor: Sensor? = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-    private val magSensor: Sensor? = sensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
-    private val lightSensor: Sensor? = sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT)
+    private val rotationSensor: Sensor? = sensorManager?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+    private val accelSensor: Sensor? = sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+    private val magSensor: Sensor? = sensorManager?.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
+    private val lightSensor: Sensor? = sensorManager?.getDefaultSensor(Sensor.TYPE_LIGHT)
 
     private val _state = MutableStateFlow(
         LiveSensorState(
@@ -53,31 +56,45 @@ class SensorTelemetryManager(private val context: Context) : SensorEventListener
     private var smoothedSinAz = 0.0
     private var smoothedCosAz = -1.0 // starts at 180° South
     private var smoothedHorizon = 15.0
+    private var smoothedRoll = 0.0
+    private var lastRawAzimuthDeg: Double? = null
+    private var jitterScore = 0.0
     private var initializedOrientation = false
 
     fun start() {
+        val manager = sensorManager ?: return
         if (rotationSensor != null) {
-            sensorManager.registerListener(this, rotationSensor, SensorManager.SENSOR_DELAY_UI)
+            manager.registerListener(this, rotationSensor, SensorManager.SENSOR_DELAY_UI)
         } else {
-            accelSensor?.let { sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
-            magSensor?.let { sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
+            accelSensor?.let { manager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
+            magSensor?.let { manager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
         }
         lightSensor?.let {
-            sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
+            manager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
         }
     }
 
     fun stop() {
-        sensorManager.unregisterListener(this)
+        sensorManager?.unregisterListener(this)
+        hasAccel = false
+        hasMag = false
+        lastRawAzimuthDeg = null
+        jitterScore = 0.0
     }
 
     override fun onSensorChanged(event: SensorEvent) {
         when (event.sensor.type) {
             Sensor.TYPE_ROTATION_VECTOR -> {
-                SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
-                updateOrientationFromMatrix(rotationMatrix)
+                if (event.values.size < 3 || event.values.any { !it.isFinite() }) return
+                try {
+                    SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
+                    updateOrientationFromMatrix(rotationMatrix)
+                } catch (_: IllegalArgumentException) {
+                    // Ignore malformed OEM rotation vectors safely
+                }
             }
             Sensor.TYPE_ACCELEROMETER -> {
+                if (event.values.size < 3 || !event.values[0].isFinite() || !event.values[1].isFinite() || !event.values[2].isFinite()) return
                 System.arraycopy(event.values, 0, accelReading, 0, 3)
                 hasAccel = true
                 if (hasMag && rotationSensor == null) {
@@ -87,6 +104,7 @@ class SensorTelemetryManager(private val context: Context) : SensorEventListener
                 }
             }
             Sensor.TYPE_MAGNETIC_FIELD -> {
+                if (event.values.size < 3 || !event.values[0].isFinite() || !event.values[1].isFinite() || !event.values[2].isFinite()) return
                 System.arraycopy(event.values, 0, magReading, 0, 3)
                 hasMag = true
                 if (hasAccel && rotationSensor == null) {
@@ -142,16 +160,34 @@ class SensorTelemetryManager(private val context: Context) : SensorEventListener
             _state.value.liveHorizonDeg
         }
 
+        // Roll angle of the device right edge (1, 0, 0) vertical component for camera level bubble
+        val rightU = r[6].toDouble().coerceIn(-1.0, 1.0)
+        val rawRollDeg = Math.toDegrees(asin(rightU)).coerceIn(-45.0, 45.0)
+        val rawAzDegNormalized = ((Math.toDegrees(rawAzimuthRad) % 360.0) + 360.0) % 360.0
+
+        val prevAz = lastRawAzimuthDeg
+        if (prevAz != null && isUpright) {
+            val delta = abs(com.example.domain.SolarEngine.angleDifferenceDeg(rawAzDegNormalized, prevAz))
+            jitterScore = if (delta in 14.0..120.0) {
+                (jitterScore + 1.0).coerceAtMost(8.0)
+            } else {
+                (jitterScore - 0.35).coerceAtLeast(0.0)
+            }
+        }
+        lastRawAzimuthDeg = rawAzDegNormalized
+
         val alpha = 0.22
         if (!initializedOrientation) {
             smoothedSinAz = kotlin.math.sin(rawAzimuthRad)
             smoothedCosAz = kotlin.math.cos(rawAzimuthRad)
             smoothedHorizon = rawHorizonDeg
+            smoothedRoll = rawRollDeg
             initializedOrientation = true
         } else {
             smoothedSinAz = smoothedSinAz * (1.0 - alpha) + kotlin.math.sin(rawAzimuthRad) * alpha
             smoothedCosAz = smoothedCosAz * (1.0 - alpha) + kotlin.math.cos(rawAzimuthRad) * alpha
             smoothedHorizon = smoothedHorizon * (1.0 - alpha) + rawHorizonDeg * alpha
+            smoothedRoll = smoothedRoll * (1.0 - alpha) + rawRollDeg * alpha
         }
 
         var deg = Math.toDegrees(atan2(smoothedSinAz, smoothedCosAz))
@@ -161,6 +197,8 @@ class SensorTelemetryManager(private val context: Context) : SensorEventListener
             it.copy(
                 liveAzimuthDeg = deg,
                 liveHorizonDeg = smoothedHorizon.coerceIn(0.0, 65.0),
+                rollDeg = smoothedRoll.toFloat(),
+                compassUnstable = jitterScore >= 4.0,
                 isAimingUpright = isUpright,
                 hasOrientationSensor = true
             )

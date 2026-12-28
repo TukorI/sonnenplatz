@@ -15,21 +15,27 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.CompareArrows
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.PictureAsPdf
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,9 +56,13 @@ import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.ExportFormat
 import com.example.data.InspectionExporter
+import com.example.domain.ReportCustomization
+import com.example.domain.SavedSpotRecord
 import com.example.domain.SolarEngine
 import com.example.domain.SpotSnapshot
 import com.example.ui.SonnenPlatzUiState
+import com.example.ui.localizedApartmentTitle
+import com.example.ui.localizedSpotLabel
 import com.example.ui.theme.MonoMetricMedium
 import com.example.ui.theme.MonoMetricSmall
 import kotlinx.coroutines.launch
@@ -63,6 +73,10 @@ fun CompareScreen(
     state: SonnenPlatzUiState,
     onCaptureSpot: (Boolean) -> Unit,
     onClearSpot: (Boolean) -> Unit,
+    onSaveSpotToVault: (label: String, note: String, dry: Boolean, power: Boolean, quiet: Boolean) -> Unit,
+    onDeleteSavedSpot: (String) -> Unit,
+    onLoadSavedSpot: (SavedSpotRecord, Boolean) -> Unit,
+    onUpdateReportCustomization: (ReportCustomization) -> Unit,
     onOpenGuide: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -115,11 +129,11 @@ fun CompareScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Zimmer- & Fenster-Vergleich",
+                                text = stringResource(R.string.compare_hero_title),
                                 style = MaterialTheme.typography.titleMedium
                             )
                             Text(
-                                text = "Miss zwei Fenster oder Wohnungen direkt nacheinander und vergleiche Sonne, Winterlicht & Blendung.",
+                                text = stringResource(R.string.compare_hero_body),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -131,11 +145,15 @@ fun CompareScreen(
                         ) {
                             Icon(imageVector = Icons.Rounded.HelpOutline, contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Anleitung")
+                            Text(stringResource(R.string.compare_guide_button))
                         }
                     }
                 }
             }
+
+            val spotATitle = stringResource(R.string.compare_spot_a)
+            val spotBTitle = stringResource(R.string.compare_spot_b)
+            val isSouthern = state.customLatitude < 0.0
 
             if (isWide) {
                 Row(
@@ -143,15 +161,19 @@ fun CompareScreen(
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     SpotSlotCard(
-                        slotTitle = "Spot A",
+                        slotTitle = spotATitle,
+                        slotKey = "spot_a",
                         spot = state.spotA,
+                        isSouthernHemisphere = isSouthern,
                         onCapture = { onCaptureSpot(true) },
                         onClear = { onClearSpot(true) },
                         modifier = Modifier.weight(1f)
                     )
                     SpotSlotCard(
-                        slotTitle = "Spot B",
+                        slotTitle = spotBTitle,
+                        slotKey = "spot_b",
                         spot = state.spotB,
+                        isSouthernHemisphere = isSouthern,
                         onCapture = { onCaptureSpot(false) },
                         onClear = { onClearSpot(false) },
                         modifier = Modifier.weight(1f)
@@ -159,14 +181,18 @@ fun CompareScreen(
                 }
             } else {
                 SpotSlotCard(
-                    slotTitle = "Spot A",
+                    slotTitle = spotATitle,
+                    slotKey = "spot_a",
                     spot = state.spotA,
+                    isSouthernHemisphere = isSouthern,
                     onCapture = { onCaptureSpot(true) },
                     onClear = { onClearSpot(true) }
                 )
                 SpotSlotCard(
-                    slotTitle = "Spot B",
+                    slotTitle = spotBTitle,
+                    slotKey = "spot_b",
                     spot = state.spotB,
+                    isSouthernHemisphere = isSouthern,
                     onCapture = { onCaptureSpot(false) },
                     onClear = { onClearSpot(false) }
                 )
@@ -176,7 +202,19 @@ fun CompareScreen(
                 ComparisonVerdictCard(spotA = state.spotA, spotB = state.spotB)
             }
 
-            ExportReportCard(state = state)
+            if (state.proFeatures.extendedSpotVault) {
+                SavedSpotsVaultCard(
+                    spots = state.savedSpots,
+                    onSaveCurrent = onSaveSpotToVault,
+                    onDelete = onDeleteSavedSpot,
+                    onLoad = onLoadSavedSpot
+                )
+            }
+
+            ExportReportCard(
+                state = state,
+                onUpdateReportCustomization = onUpdateReportCustomization
+            )
 
             Spacer(modifier = Modifier.height(8.dp))
         }
@@ -186,7 +224,9 @@ fun CompareScreen(
 @Composable
 private fun SpotSlotCard(
     slotTitle: String,
+    slotKey: String,
     spot: SpotSnapshot?,
+    isSouthernHemisphere: Boolean,
     onCapture: () -> Unit,
     onClear: () -> Unit,
     modifier: Modifier = Modifier
@@ -211,25 +251,32 @@ private fun SpotSlotCard(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "$slotTitle noch frei",
+                    text = stringResource(R.string.compare_spot_empty_title, slotTitle),
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
-                    text = "Stelle im Tab „Peiler“ das erste Fenster ein oder übernimm die aktuelle Messung direkt hier.",
+                    text = stringResource(R.string.compare_spot_empty_body),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 FilledTonalButton(
                     onClick = onCapture,
-                    modifier = Modifier.testTag("capture_in_compare_${slotTitle.lowercase().replace(" ", "_")}")
+                    modifier = Modifier.testTag("capture_in_compare_$slotKey")
                 ) {
                     Icon(imageVector = Icons.Rounded.BookmarkAdd, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Aktuelle Peilung als $slotTitle sichern")
+                    Text(stringResource(R.string.compare_spot_capture_button, slotTitle))
                 }
             }
         } else {
+            val localizedVerdict = localizedApartmentTitle(
+                azimuthDeg = spot.azimuthDeg,
+                horizonDeg = spot.horizonDeg,
+                winterAvg = spot.winterSunHours,
+                summerAvg = spot.summerSunHours,
+                isSouthernHemisphere = isSouthernHemisphere
+            )
             Column(modifier = Modifier.padding(16.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -238,23 +285,23 @@ private fun SpotSlotCard(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = spot.label,
+                            text = localizedSpotLabel(spot),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "${spot.verdictTitle} · Horizont ${spot.horizonDeg.roundToInt()}°",
+                            text = stringResource(R.string.compare_spot_subtitle, localizedVerdict, spot.horizonDeg.roundToInt()),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
                     IconButton(
                         onClick = onClear,
-                        modifier = Modifier.testTag("clear_${slotTitle.lowercase().replace(" ", "_")}_button")
+                        modifier = Modifier.testTag("clear_${slotKey}_button")
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.DeleteOutline,
-                            contentDescription = "$slotTitle löschen"
+                            contentDescription = stringResource(R.string.cd_clear_spot, slotTitle)
                         )
                     }
                 }
@@ -266,17 +313,17 @@ private fun SpotSlotCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     MetricBox(
-                        label = "Jahressonne",
+                        label = stringResource(R.string.compare_metric_annual),
                         value = "${spot.annualDirectHours} h",
                         modifier = Modifier.weight(1f)
                     )
                     MetricBox(
-                        label = "Winter-Ø",
+                        label = stringResource(R.string.compare_metric_winter),
                         value = SolarEngine.formatHours(spot.winterSunHours),
                         modifier = Modifier.weight(1f)
                     )
                     MetricBox(
-                        label = "Sommer-Ø",
+                        label = stringResource(R.string.compare_metric_summer),
                         value = SolarEngine.formatHours(spot.summerSunHours),
                         modifier = Modifier.weight(1f)
                     )
@@ -285,7 +332,7 @@ private fun SpotSlotCard(
                 if (spot.measuredLux != null) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Gemessene Helligkeit vor Ort: ${spot.measuredLux.roundToInt()} lx",
+                        text = stringResource(R.string.compare_measured_lux, spot.measuredLux.roundToInt()),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -321,15 +368,15 @@ private fun MetricBox(label: String, value: String, modifier: Modifier = Modifie
 private fun ComparisonVerdictCard(spotA: SpotSnapshot, spotB: SpotSnapshot) {
     val diffHours = spotA.annualDirectHours - spotB.annualDirectHours
     val sunWinner = when {
-        diffHours > 40 -> "Spot A erhält rund ${diffHours} h/Jahr mehr direkte Sonne — deutlich heller für sonnenhungrige Pflanzen & Winterlaune."
-        diffHours < -40 -> "Spot B erhält rund ${-diffHours} h/Jahr mehr direkte Sonne — deutlich heller für sonnenhungrige Pflanzen & Winterlaune."
-        else -> "Beide Plätze bieten übers Jahr fast identische Direkt-Sonnenstunden."
+        diffHours > 40 -> stringResource(R.string.compare_verdict_a_wins, diffHours)
+        diffHours < -40 -> stringResource(R.string.compare_verdict_b_wins, -diffHours)
+        else -> stringResource(R.string.compare_verdict_tie)
     }
 
     val deskWinner = when {
-        spotA.glareHoursToday + 0.5f < spotB.glareHoursToday -> "Für einen Schreibtisch ist Spot A ruhiger und blendärmer."
-        spotB.glareHoursToday + 0.5f < spotA.glareHoursToday -> "Für einen Schreibtisch ist Spot B ruhiger und blendärmer."
-        else -> "Beim Monitor-Blendrisiko liegen beide Standorte ähnlich."
+        spotA.glareHoursToday + 0.5f < spotB.glareHoursToday -> stringResource(R.string.compare_desk_a_wins)
+        spotB.glareHoursToday + 0.5f < spotA.glareHoursToday -> stringResource(R.string.compare_desk_b_wins)
+        else -> stringResource(R.string.compare_desk_tie)
     }
 
     Surface(
@@ -339,7 +386,7 @@ private fun ComparisonVerdictCard(spotA: SpotSnapshot, spotB: SpotSnapshot) {
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Direkt-Vergleich Fazit",
+                text = stringResource(R.string.compare_verdict_title),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSecondaryContainer
             )
@@ -351,7 +398,10 @@ private fun ComparisonVerdictCard(spotA: SpotSnapshot, spotB: SpotSnapshot) {
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "Differenz: ${if (diffHours >= 0) "+$diffHours" else "$diffHours"} h/Jahr (A vs. B)",
+                text = stringResource(
+                    R.string.compare_diff,
+                    if (diffHours >= 0) "+$diffHours" else "$diffHours"
+                ),
                 style = MonoMetricMedium,
                 color = MaterialTheme.colorScheme.onSecondaryContainer
             )
@@ -360,11 +410,15 @@ private fun ComparisonVerdictCard(spotA: SpotSnapshot, spotB: SpotSnapshot) {
 }
 
 @Composable
-private fun ExportReportCard(state: SonnenPlatzUiState) {
+private fun ExportReportCard(
+    state: SonnenPlatzUiState,
+    onUpdateReportCustomization: (ReportCustomization) -> Unit
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var isExporting by remember { mutableStateOf(false) }
-    var exportError by remember { mutableStateOf<String?>(null) }
+    var exportErrorState by remember { mutableStateOf<Pair<Int, String?>?>(null) }
+    var showCustomizeDialog by remember { mutableStateOf(false) }
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -373,26 +427,44 @@ private fun ExportReportCard(state: SonnenPlatzUiState) {
         tonalElevation = 1.dp
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = "Besichtigungs-Export",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.export_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                if (state.proFeatures.customReportHeader) {
+                    OutlinedButton(
+                        onClick = { showCustomizeDialog = true },
+                        modifier = Modifier.testTag("customize_report_button")
+                    ) {
+                        Icon(imageVector = Icons.Rounded.EditNote, contentDescription = null)
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(stringResource(R.string.export_customize_button))
+                    }
+                }
+            }
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = if (state.spotA != null && state.spotB != null) {
-                    "Teile deinen Spot-A/B-Vergleich inklusive 12-Monats-Grafik als PDF oder Bild."
+                    stringResource(R.string.export_body_both)
                 } else {
-                    "Exportiere die aktuelle Fenster-Auswertung (oder erst Spot A & B sichern) samt 12-Monats-Grafik."
+                    stringResource(R.string.export_body_single)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            if (exportError != null) {
+            exportErrorState?.let { (errRes, rawDetail) ->
+                val detail = rawDetail ?: stringResource(R.string.export_unknown_error)
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = exportError!!,
+                    text = stringResource(errRes, detail),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -408,12 +480,12 @@ private fun ExportReportCard(state: SonnenPlatzUiState) {
                     onClick = {
                         if (!isExporting) {
                             isExporting = true
-                            exportError = null
+                            exportErrorState = null
                             scope.launch {
                                 try {
                                     InspectionExporter.exportAndShare(context, state, ExportFormat.PDF)
                                 } catch (e: Exception) {
-                                    exportError = "PDF-Export fehlgeschlagen: ${e.localizedMessage ?: "Unbekannter Fehler"}"
+                                    exportErrorState = R.string.export_pdf_error to e.localizedMessage
                                 } finally {
                                     isExporting = false
                                 }
@@ -438,19 +510,19 @@ private fun ExportReportCard(state: SonnenPlatzUiState) {
                         )
                     }
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Als PDF teilen")
+                    Text(stringResource(R.string.export_pdf_button))
                 }
 
                 FilledTonalButton(
                     onClick = {
                         if (!isExporting) {
                             isExporting = true
-                            exportError = null
+                            exportErrorState = null
                             scope.launch {
                                 try {
                                     InspectionExporter.exportAndShare(context, state, ExportFormat.PNG)
                                 } catch (e: Exception) {
-                                    exportError = "Bild-Export fehlgeschlagen: ${e.localizedMessage ?: "Unbekannter Fehler"}"
+                                    exportErrorState = R.string.export_image_error to e.localizedMessage
                                 } finally {
                                     isExporting = false
                                 }
@@ -467,10 +539,273 @@ private fun ExportReportCard(state: SonnenPlatzUiState) {
                         contentDescription = stringResource(R.string.cd_export_image)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Als Bild teilen")
+                    Text(stringResource(R.string.export_image_button))
                 }
             }
         }
     }
+
+    if (showCustomizeDialog) {
+        ReportCustomizationDialog(
+            current = state.reportCustomization,
+            onSave = {
+                onUpdateReportCustomization(it)
+                showCustomizeDialog = false
+            },
+            onDismiss = { showCustomizeDialog = false }
+        )
+    }
 }
+
+@Composable
+private fun SavedSpotsVaultCard(
+    spots: List<SavedSpotRecord>,
+    onSaveCurrent: (label: String, note: String, dry: Boolean, power: Boolean, quiet: Boolean) -> Unit,
+    onDelete: (String) -> Unit,
+    onLoad: (SavedSpotRecord, Boolean) -> Unit
+) {
+    var showAddDialog by remember { mutableStateOf(false) }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        tonalElevation = 1.dp
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.vault_title),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        text = stringResource(R.string.vault_subtitle, spots.size),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                FilledTonalButton(
+                    onClick = { showAddDialog = true },
+                    modifier = Modifier.testTag("vault_add_spot_button")
+                ) {
+                    Icon(imageVector = Icons.Rounded.Add, contentDescription = null)
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(stringResource(R.string.vault_add_button))
+                }
+            }
+
+            if (spots.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.vault_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            spots.forEach { spot ->
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainer
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(spot.label, style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    text = "${spot.azimuthDeg.roundToInt()}° · ${spot.annualDirectHours} h/a",
+                                    style = MonoMetricSmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            IconButton(
+                                onClick = { onDelete(spot.id) },
+                                modifier = Modifier.testTag("vault_delete_${spot.id}")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.DeleteOutline,
+                                    contentDescription = stringResource(R.string.cd_clear_spot, spot.label)
+                                )
+                            }
+                        }
+                        if (spot.note.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = spot.note,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        val checks = listOfNotNull(
+                            if (spot.checkDryAndMoldFree) stringResource(R.string.vault_check_dry) else null,
+                            if (spot.checkPowerSocket) stringResource(R.string.vault_check_power) else null,
+                            if (spot.checkQuietSurroundings) stringResource(R.string.vault_check_quiet) else null
+                        )
+                        if (checks.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = checks.joinToString(" · "),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = { onLoad(spot, true) }) {
+                                Text(stringResource(R.string.vault_load_a))
+                            }
+                            OutlinedButton(onClick = { onLoad(spot, false) }) {
+                                Text(stringResource(R.string.vault_load_b))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showAddDialog) {
+        var label by remember { mutableStateOf("") }
+        var note by remember { mutableStateOf("") }
+        var checkDry by remember { mutableStateOf(false) }
+        var checkPower by remember { mutableStateOf(false) }
+        var checkQuiet by remember { mutableStateOf(false) }
+
+        AlertDialog(
+            onDismissRequest = { showAddDialog = false },
+            title = { Text(stringResource(R.string.vault_dialog_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = label,
+                        onValueChange = { label = it.take(80) },
+                        label = { Text(stringResource(R.string.vault_dialog_name)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("vault_name_input")
+                    )
+                    OutlinedTextField(
+                        value = note,
+                        onValueChange = { note = it.take(240) },
+                        label = { Text(stringResource(R.string.vault_dialog_note)) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        text = stringResource(R.string.vault_checklist_title),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = checkDry, onCheckedChange = { checkDry = it })
+                        Text(stringResource(R.string.vault_check_dry))
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = checkPower, onCheckedChange = { checkPower = it })
+                        Text(stringResource(R.string.vault_check_power))
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = checkQuiet, onCheckedChange = { checkQuiet = it })
+                        Text(stringResource(R.string.vault_check_quiet))
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onSaveCurrent(label, note, checkDry, checkPower, checkQuiet)
+                        showAddDialog = false
+                    },
+                    modifier = Modifier.testTag("vault_save_button")
+                ) {
+                    Text(stringResource(R.string.common_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddDialog = false }) {
+                    Text(stringResource(R.string.camera_perm_cancel))
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun ReportCustomizationDialog(
+    current: ReportCustomization,
+    onSave: (ReportCustomization) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var title by remember { mutableStateOf(current.title) }
+    var address by remember { mutableStateOf(current.address) }
+    var notes by remember { mutableStateOf(current.notes) }
+    var includeChecklist by remember { mutableStateOf(current.includeChecklist) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.export_customize_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it.take(80) },
+                    label = { Text(stringResource(R.string.export_custom_title_hint)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("report_title_input")
+                )
+                OutlinedTextField(
+                    value = address,
+                    onValueChange = { address = it.take(120) },
+                    label = { Text(stringResource(R.string.export_custom_address_hint)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it.take(300) },
+                    label = { Text(stringResource(R.string.export_custom_notes_hint)) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(
+                        checked = includeChecklist,
+                        onCheckedChange = { includeChecklist = it }
+                    )
+                    Text(stringResource(R.string.export_custom_include_checklist))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onSave(
+                        ReportCustomization(
+                            title = title,
+                            address = address,
+                            notes = notes,
+                            includeChecklist = includeChecklist
+                        )
+                    )
+                },
+                modifier = Modifier.testTag("report_customize_save_button")
+            ) {
+                Text(stringResource(R.string.common_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.camera_perm_cancel))
+            }
+        }
+    )
+}
+
 

@@ -7,20 +7,54 @@ data class CityPreset(
     val name: String,
     val latitude: Double,
     val longitude: Double,
-    val baseUtcOffset: Double
+    val baseUtcOffset: Double,
+    val countryCode: String = "DE",
+    val observesDst: Boolean = true
 )
 
 val DefaultCities = listOf(
-    CityPreset("berlin", "Berlin", 52.52, 13.40, 1.0),
-    CityPreset("muenchen", "München", 48.14, 11.58, 1.0),
-    CityPreset("hamburg", "Hamburg", 53.55, 9.99, 1.0),
-    CityPreset("koeln", "Köln", 50.94, 6.96, 1.0),
-    CityPreset("frankfurt", "Frankfurt", 50.11, 8.68, 1.0),
-    CityPreset("stuttgart", "Stuttgart", 48.78, 9.18, 1.0),
-    CityPreset("leipzig", "Leipzig", 51.34, 12.37, 1.0),
-    CityPreset("freiburg", "Freiburg", 47.99, 7.84, 1.0),
-    CityPreset("wien", "Wien", 48.21, 16.37, 1.0),
-    CityPreset("zurich", "Zürich", 47.37, 8.54, 1.0)
+    // DACH
+    CityPreset("berlin", "Berlin", 52.52, 13.40, 1.0, "DE"),
+    CityPreset("muenchen", "München", 48.14, 11.58, 1.0, "DE"),
+    CityPreset("hamburg", "Hamburg", 53.55, 9.99, 1.0, "DE"),
+    CityPreset("koeln", "Köln", 50.94, 6.96, 1.0, "DE"),
+    CityPreset("frankfurt", "Frankfurt", 50.11, 8.68, 1.0, "DE"),
+    CityPreset("stuttgart", "Stuttgart", 48.78, 9.18, 1.0, "DE"),
+    CityPreset("leipzig", "Leipzig", 51.34, 12.37, 1.0, "DE"),
+    CityPreset("freiburg", "Freiburg", 47.99, 7.84, 1.0, "DE"),
+    CityPreset("wien", "Wien", 48.21, 16.37, 1.0, "AT"),
+    CityPreset("zurich", "Zürich", 47.37, 8.54, 1.0, "CH"),
+    CityPreset("graz", "Graz", 47.07, 15.44, 1.0, "AT"),
+    CityPreset("innsbruck", "Innsbruck", 47.27, 11.40, 1.0, "AT"),
+    CityPreset("basel", "Basel", 47.56, 7.59, 1.0, "CH"),
+    CityPreset("genf", "Genf", 46.20, 6.14, 1.0, "CH"),
+    // Europe
+    CityPreset("amsterdam", "Amsterdam", 52.37, 4.90, 1.0, "NL"),
+    CityPreset("bruessel", "Brüssel", 50.85, 4.35, 1.0, "BE"),
+    CityPreset("paris", "Paris", 48.86, 2.35, 1.0, "FR"),
+    CityPreset("london", "London", 51.51, -0.13, 0.0, "GB"),
+    CityPreset("dublin", "Dublin", 53.35, -6.26, 0.0, "IE"),
+    CityPreset("madrid", "Madrid", 40.42, -3.70, 1.0, "ES"),
+    CityPreset("barcelona", "Barcelona", 41.39, 2.17, 1.0, "ES"),
+    CityPreset("lissabon", "Lissabon", 38.72, -9.14, 0.0, "PT"),
+    CityPreset("rom", "Rom", 41.90, 12.50, 1.0, "IT"),
+    CityPreset("mailand", "Mailand", 45.46, 9.19, 1.0, "IT"),
+    CityPreset("prag", "Prag", 50.08, 14.44, 1.0, "CZ"),
+    CityPreset("warschau", "Warschau", 52.23, 21.01, 1.0, "PL"),
+    CityPreset("kopenhagen", "Kopenhagen", 55.68, 12.57, 1.0, "DK"),
+    CityPreset("stockholm", "Stockholm", 59.33, 18.07, 1.0, "SE"),
+    CityPreset("oslo", "Oslo", 59.91, 10.75, 1.0, "NO"),
+    CityPreset("helsinki", "Helsinki", 60.17, 24.94, 2.0, "FI"),
+    CityPreset("athen", "Athen", 37.98, 23.73, 2.0, "GR"),
+    // Worldwide
+    CityPreset("new_york", "New York", 40.71, -74.01, -5.0, "US"),
+    CityPreset("san_francisco", "San Francisco", 37.77, -122.42, -8.0, "US"),
+    CityPreset("toronto", "Toronto", 43.65, -79.38, -5.0, "CA"),
+    CityPreset("tokyo", "Tokyo", 35.68, 139.65, 9.0, "JP", observesDst = false),
+    CityPreset("seoul", "Seoul", 37.57, 126.98, 9.0, "KR", observesDst = false),
+    CityPreset("singapore", "Singapore", 1.35, 103.82, 8.0, "SG", observesDst = false),
+    CityPreset("sydney", "Sydney", -33.87, 151.21, 10.0, "AU"),
+    CityPreset("cape_town", "Cape Town", -33.92, 18.42, 2.0, "ZA", observesDst = false)
 )
 
 enum class PraxisMode(val title: String, val shortTitle: String, val subtitle: String) {
@@ -101,7 +135,11 @@ data class PlantProfile(
     val minSunHours: Float,
     val maxSunHours: Float,
     val prefersDirectSun: Boolean,
-    val indoorHint: String
+    val indoorHint: String,
+    val isPetSafe: Boolean = false,
+    val lowMaintenance: Boolean = false,
+    val isCustom: Boolean = false,
+    val id: String = name.lowercase().replace(" ", "_")
 )
 
 data class PlantEvaluation(
@@ -117,7 +155,9 @@ val CuratedPlants = listOf(
         minSunHours = 0f,
         maxSunHours = 5.5f,
         prefersDirectSun = false,
-        indoorHint = "Verträgt fast jede Ecke, wächst schneller bei Indirektlicht."
+        indoorHint = "Verträgt fast jede Ecke, wächst schneller bei Indirektlicht.",
+        isPetSafe = false,
+        lowMaintenance = true
     ),
     PlantProfile(
         name = "Efeutute",
@@ -125,7 +165,9 @@ val CuratedPlants = listOf(
         minSunHours = 0f,
         maxSunHours = 4.0f,
         prefersDirectSun = false,
-        indoorHint = "Keine pralle Mittagssonne nötig; ideal im Regal bis 2,5 m Abstand."
+        indoorHint = "Keine pralle Mittagssonne nötig; ideal im Regal bis 2,5 m Abstand.",
+        isPetSafe = false,
+        lowMaintenance = true
     ),
     PlantProfile(
         name = "Monstera Deliciosa",
@@ -133,7 +175,9 @@ val CuratedPlants = listOf(
         minSunHours = 0.5f,
         maxSunHours = 4.5f,
         prefersDirectSun = false,
-        indoorHint = "Liebt helles, gefiltertes Licht; harte Nachmittagssonne verbrennt Blätter."
+        indoorHint = "Liebt helles, gefiltertes Licht; harte Nachmittagssonne verbrennt Blätter.",
+        isPetSafe = false,
+        lowMaintenance = true
     ),
     PlantProfile(
         name = "Einblatt",
@@ -141,7 +185,9 @@ val CuratedPlants = listOf(
         minSunHours = 0f,
         maxSunHours = 2.5f,
         prefersDirectSun = false,
-        indoorHint = "Perfekt für schattigere Nord-/Ostfenster ohne grelle Sonne."
+        indoorHint = "Perfekt für schattigere Nord-/Ostfenster ohne grelle Sonne.",
+        isPetSafe = false,
+        lowMaintenance = false
     ),
     PlantProfile(
         name = "Calathea",
@@ -149,7 +195,9 @@ val CuratedPlants = listOf(
         minSunHours = 0f,
         maxSunHours = 2.0f,
         prefersDirectSun = false,
-        indoorHint = "Direkte Sonne lässt Blätter einrollen — braucht Streulicht."
+        indoorHint = "Direkte Sonne lässt Blätter einrollen — braucht Streulicht.",
+        isPetSafe = true,
+        lowMaintenance = false
     ),
     PlantProfile(
         name = "Gummibaum",
@@ -157,7 +205,9 @@ val CuratedPlants = listOf(
         minSunHours = 2.0f,
         maxSunHours = 6.5f,
         prefersDirectSun = true,
-        indoorHint = "Braucht viel Helligkeit und gern 2–4 h sanfte Morgen- oder Abendsonne."
+        indoorHint = "Braucht viel Helligkeit und gern 2–4 h sanfte Morgen- oder Abendsonne.",
+        isPetSafe = false,
+        lowMaintenance = true
     ),
     PlantProfile(
         name = "Geigenfeige",
@@ -165,7 +215,9 @@ val CuratedPlants = listOf(
         minSunHours = 3.0f,
         maxSunHours = 7.0f,
         prefersDirectSun = true,
-        indoorHint = "Standorttreu direkt ans helle Fenster stellen."
+        indoorHint = "Standorttreu direkt ans helle Fenster stellen.",
+        isPetSafe = false,
+        lowMaintenance = false
     ),
     PlantProfile(
         name = "Basilikum",
@@ -173,7 +225,9 @@ val CuratedPlants = listOf(
         minSunHours = 4.0f,
         maxSunHours = 10.0f,
         prefersDirectSun = true,
-        indoorHint = "Kräuter brauchen volle Sonne auf dem Fensterbrett (Süd/West)."
+        indoorHint = "Kräuter brauchen volle Sonne auf dem Fensterbrett (Süd/West).",
+        isPetSafe = true,
+        lowMaintenance = false
     ),
     PlantProfile(
         name = "Sukkulenten & Echeveria",
@@ -181,7 +235,9 @@ val CuratedPlants = listOf(
         minSunHours = 4.5f,
         maxSunHours = 12.0f,
         prefersDirectSun = true,
-        indoorHint = "Direkt auf die sonnigste Fensterbank; vergeilen sonst im Winter."
+        indoorHint = "Direkt auf die sonnigste Fensterbank; vergeilen sonst im Winter.",
+        isPetSafe = true,
+        lowMaintenance = true
     ),
     PlantProfile(
         name = "Olivenbäumchen",
@@ -189,7 +245,9 @@ val CuratedPlants = listOf(
         minSunHours = 5.5f,
         maxSunHours = 12.0f,
         prefersDirectSun = true,
-        indoorHint = "Nur für vollsonnige Südbalkone oder große unverbaute Südfenster."
+        indoorHint = "Nur für vollsonnige Südbalkone oder große unverbaute Südfenster.",
+        isPetSafe = true,
+        lowMaintenance = false
     )
 )
 
@@ -201,11 +259,20 @@ data class DeskGlareAssessment(
     val worstMonthsText: String
 )
 
+data class SolarSystemConfig(
+    val wattPeak: Int = 800,
+    val tiltDeg: Int = 30,
+    val priceEuroPerKwh: Double = 0.35
+)
+
 data class SolarHarvestAssessment(
     val estimatedKwhYear: Int,
     val yieldPercent: Int,
     val ratingLabel: String,
-    val tip: String
+    val tip: String,
+    val estimatedSavingsEuroPerYear: Int = 0,
+    val wattPeak: Int = 800,
+    val tiltDeg: Int = 30
 )
 
 data class ApartmentVerdict(
@@ -229,17 +296,57 @@ data class SpotSnapshot(
     val verdictTitle: String
 )
 
+data class SavedSpotRecord(
+    val id: String,
+    val label: String,
+    val note: String = "",
+    val azimuthDeg: Double,
+    val horizonDeg: Double,
+    val measuredLux: Float? = null,
+    val todaySunHours: Float = 0f,
+    val winterSunHours: Float = 0f,
+    val summerSunHours: Float = 0f,
+    val annualDirectHours: Int = 0,
+    val glareHoursToday: Float = 0f,
+    val verdictTitle: String = "",
+    val checkDryAndMoldFree: Boolean = false,
+    val checkPowerSocket: Boolean = false,
+    val checkQuietSurroundings: Boolean = false
+) {
+    fun toSnapshot(slotName: String): SpotSnapshot = SpotSnapshot(
+        slotName = slotName,
+        label = label,
+        azimuthDeg = azimuthDeg,
+        horizonDeg = horizonDeg,
+        measuredLux = measuredLux,
+        todaySunHours = todaySunHours,
+        winterSunHours = winterSunHours,
+        summerSunHours = summerSunHours,
+        annualDirectHours = annualDirectHours,
+        glareHoursToday = glareHoursToday,
+        verdictTitle = verdictTitle
+    )
+}
+
+data class ReportCustomization(
+    val title: String = "",
+    val address: String = "",
+    val notes: String = "",
+    val includeChecklist: Boolean = true
+)
+
 object PraxisAdvisor {
 
     fun evaluatePlants(
         annualSummary: AnnualSunSummary,
         todayAnalysis: DaySunAnalysis,
-        horizonDeg: Double
+        horizonDeg: Double,
+        customPlants: List<PlantProfile> = emptyList()
     ): List<PlantEvaluation> {
         val avgSun = (annualSummary.summerAvgHoursPerDay * 0.6f + annualSummary.winterAvgHoursPerDay * 0.4f)
         val effectiveSun = (avgSun + todayAnalysis.directSunHours) / 2f
 
-        return CuratedPlants.map { plant ->
+        return (CuratedPlants + customPlants).map { plant ->
             val fit = when {
                 plant.prefersDirectSun -> when {
                     effectiveSun >= plant.minSunHours && annualSummary.winterAvgHoursPerDay >= 0.7f -> PlantFitLevel.IDEAL
@@ -275,7 +382,8 @@ object PraxisAdvisor {
     fun evaluateDeskGlare(
         windowAzimuthDeg: Double,
         todayAnalysis: DaySunAnalysis,
-        annualSummary: AnnualSunSummary
+        annualSummary: AnnualSunSummary,
+        isSouthernHemisphere: Boolean = false
     ): DeskGlareAssessment {
         val glareHours = todayAnalysis.glareHours
         val avgGlare = annualSummary.months.map { it.glareHours }.average().toFloat()
@@ -305,15 +413,18 @@ object PraxisAdvisor {
         }
 
         val dir = SolarEngine.cardinalDirectionLabel(windowAzimuthDeg)
+        val equatorDirs = if (isSouthernHemisphere) listOf("N", "NO", "NW") else listOf("S", "SO", "SW")
+        val eastDirs = if (isSouthernHemisphere) listOf("O", "SO") else listOf("O", "NO")
+        val westDirs = if (isSouthernHemisphere) listOf("W", "SW") else listOf("W", "NW")
         val deskTip = when (dir) {
-            "S", "SO", "SW" ->
+            in equatorDirs ->
                 "Schreibtisch im 90°-Winkel seitlich zum Fenster stellen; weder mit dem Rücken noch frontal zur Scheibe."
-            "O", "NO" ->
+            in eastDirs ->
                 "Morgens zwischen 07:30 und 10:30 seitlich abschirmen; nachmittags komplett blendfrei."
-            "W", "NW" ->
+            in westDirs ->
                 "Nachmittags ab 14:30 Jalousie einplanen; vormittags ideales diffuses Licht."
             else ->
-                "Nordlicht erlaubt freie Schreibtisch-Ausrichtung ohne störende Direktreflexe."
+                "Die sonnenabgewandte Seite erlaubt freie Schreibtisch-Ausrichtung ohne störende Direktreflexe."
         }
 
         val worstText = if (worst.isEmpty()) {
@@ -334,11 +445,26 @@ object PraxisAdvisor {
     fun evaluateBalconySolar(
         windowAzimuthDeg: Double,
         horizonDeg: Double,
-        annualSummary: AnnualSunSummary
+        annualSummary: AnnualSunSummary,
+        systemConfig: SolarSystemConfig = SolarSystemConfig()
     ): SolarHarvestAssessment {
-        // 800 Wp optimal south in Germany yields ~760 kWh/year; adjust for facade vertical tilt (~72%) & shading
+        // Reference ~925 kWh/kWp/year at optimal ~32° south tilt in Central Europe; adjust for tilt & shading
+        val safeWp = systemConfig.wattPeak.coerceIn(200, 4000)
+        val safeTilt = systemConfig.tiltDeg.coerceIn(0, 90)
+        val safePrice = if (systemConfig.priceEuroPerKwh.isFinite()) systemConfig.priceEuroPerKwh.coerceIn(0.05, 1.5) else 0.35
+
+        // Smooth tilt factor peaking around 32° (~1.0), ~0.88 flat (0°), ~0.72 vertical (90°)
+        val tiltFactor = when {
+            safeTilt <= 32 -> 0.88 + (safeTilt / 32.0) * 0.12
+            else -> 1.0 - ((safeTilt - 32.0) / 58.0) * 0.28
+        }.coerceIn(0.68, 1.0)
+
         val yieldPct = annualSummary.relativeSolarYieldPercent
-        val estimatedKwh = (740.0 * 0.72 * (yieldPct / 100.0)).roundToInt().coerceAtLeast(35)
+        val baseAnnualKwhForWp = 740.0 * (safeWp / 800.0)
+        val estimatedKwh = (baseAnnualKwhForWp * tiltFactor * (yieldPct / 100.0)).roundToInt().coerceAtLeast(15)
+        // Conservative self-consumption assumption for balcony PV without battery (~70%)
+        val savingsEuro = (estimatedKwh * 0.70 * safePrice).roundToInt()
+
         val rating = when {
             yieldPct >= 75 -> "Sehr rentabel"
             yieldPct >= 50 -> "Solide Ausbeute"
@@ -361,18 +487,26 @@ object PraxisAdvisor {
             estimatedKwhYear = estimatedKwh,
             yieldPercent = yieldPct,
             ratingLabel = rating,
-            tip = tip
+            tip = tip,
+            estimatedSavingsEuroPerYear = savingsEuro,
+            wattPeak = safeWp,
+            tiltDeg = safeTilt
         )
     }
 
     fun evaluateApartment(
         windowAzimuthDeg: Double,
         horizonDeg: Double,
-        annualSummary: AnnualSunSummary
+        annualSummary: AnnualSunSummary,
+        isSouthernHemisphere: Boolean = false
     ): ApartmentVerdict {
         val winter = annualSummary.winterAvgHoursPerDay
         val summer = annualSummary.summerAvgHoursPerDay
         val dir = SolarEngine.cardinalDirectionLabel(windowAzimuthDeg)
+        val equatorDirs = if (isSouthernHemisphere) listOf("N", "NO", "NW") else listOf("S", "SO", "SW")
+        val eastDirs = if (isSouthernHemisphere) listOf("O", "SO") else listOf("O", "NO")
+        val westDirs = if (isSouthernHemisphere) listOf("W", "SW") else listOf("W", "NW")
+        val poleDir = if (isSouthernHemisphere) "S" else "N"
 
         val rawScore = (annualSummary.totalAnnualDirectHours / 16.0 +
             winter * 11.0 -
@@ -380,21 +514,21 @@ object PraxisAdvisor {
 
         val title = when {
             horizonDeg >= 40.0 -> "Innenhof- / Schattenlage"
-            dir in listOf("S", "SO", "SW") && winter >= 2.0f -> "Ganzjahres-Sonnenplatz"
-            dir in listOf("O", "NO") && summer >= 2.5f -> "Morgensonne-Perle"
-            dir in listOf("W", "NW") && summer >= 2.5f -> "Nachmittags- & Abendgold"
-            dir == "N" -> "Ruhiges Atelier-Nordlicht"
+            dir in equatorDirs && winter >= 2.0f -> "Ganzjahres-Sonnenplatz"
+            dir in eastDirs && summer >= 2.5f -> "Morgensonne-Perle"
+            dir in westDirs && summer >= 2.5f -> "Nachmittags- & Abendgold"
+            dir == poleDir -> "Ruhiges Atelier-Nordlicht"
             else -> "Ausgewogene Tageslicht-Lage"
         }
 
         val summary = when {
             horizonDeg >= 40.0 ->
                 "Gegenüberliegende Bebauung (${horizonDeg.roundToInt()}°) schirmt tiefstehende Sonne ab. Helle Wandfarben & Spiegel nutzen."
-            dir in listOf("S", "SO", "SW") ->
+            dir in equatorDirs ->
                 "Kräftige Sonnenausbeute über das Jahr — im Hochsommer Wärmeschutz/Außenrollo einplanen."
-            dir in listOf("O", "NO") ->
+            dir in eastDirs ->
                 "Wachmacher-Sonne am Morgen, angenehm kühle Räume am Spätnachmittag und Abend."
-            dir in listOf("W", "NW") ->
+            dir in westDirs ->
                 "Ideal für Berufstätige: Sonne flutet den Raum am späten Nachmittag und zum Feierabend."
             else ->
                 "Konstantes, weiches Tageslicht ohne sommerliche Überhitzung — perfekt als Arbeits- oder Schlafzimmer."
@@ -403,7 +537,7 @@ object PraxisAdvisor {
         val winterNote = when {
             winter >= 2.5f -> "Winterlicht stark (${SolarEngine.formatHours(winter)}/Tag im Ø) — wärmt & hebt die Stimmung."
             winter >= 0.8f -> "Im Winter ${SolarEngine.formatHours(winter)}/Tag direkte Sonne bei tiefem Sonnenstand."
-            else -> "Zwischen Nov und Jan kaum direkte Sonne — Tageslichtlampe für dunkle Monate empfehlenswert."
+            else -> "Im Winter kaum direkte Sonne — Tageslichtlampe für dunkle Monate empfehlenswert."
         }
 
         return ApartmentVerdict(

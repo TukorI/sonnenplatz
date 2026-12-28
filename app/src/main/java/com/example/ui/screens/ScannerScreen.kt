@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Sensors
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -46,8 +47,12 @@ import com.example.R
 import com.example.domain.SeasonPreset
 import com.example.domain.SolarEngine
 import com.example.ui.SonnenPlatzUiState
+import com.example.ui.cardinalShortRes
 import com.example.ui.components.LuxMeterCard
 import com.example.ui.components.SolarDomeCanvas
+import com.example.ui.localizedCardinalFull
+import com.example.ui.localizedCardinalShort
+import com.example.ui.localizedSeasonLabel
 import com.example.ui.theme.MonoMetricLarge
 import com.example.ui.theme.MonoMetricMedium
 import com.example.ui.theme.MonoMetricSmall
@@ -76,6 +81,7 @@ fun ScannerScreen(
     onScrubMinute: (Int) -> Unit,
     onCaptureSpot: (Boolean) -> Unit,
     onOpenCameraAr: () -> Unit,
+    onClearSkyline: () -> Unit,
     onDismissIntro: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -108,13 +114,13 @@ fun ScannerScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Fenster- & Balkon-Sonnenpeiler",
+                                text = stringResource(R.string.scanner_intro_title),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onTertiaryContainer
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "Richte die Rückseite ans Fenster oder stelle die Himmelsrichtung manuell ein — sofort siehst du Jahres-Sonne, Blendung & Pflanzenlicht.",
+                                text = stringResource(R.string.scanner_intro_body),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.9f)
                             )
@@ -125,8 +131,41 @@ fun ScannerScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Close,
-                                contentDescription = "Hinweis schließen",
+                                contentDescription = stringResource(R.string.cd_dismiss_intro),
                                 tint = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
+                        }
+                    }
+                }
+            }
+
+            AnimatedVisibility(visible = state.liveSensor.compassUnstable) {
+                Surface(
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.errorContainer
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.WarningAmber,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.scanner_compass_warn_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                            Text(
+                                text = stringResource(R.string.scanner_compass_warn_body),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.9f)
                             )
                         }
                     }
@@ -164,8 +203,10 @@ fun ScannerScreen(
                         CalibrationControlsCard(
                             azimuthDeg = state.windowAzimuthDeg,
                             horizonDeg = state.horizonDeg,
+                            skylineCount = state.skylineProfile.size,
                             onAzimuthChange = onAzimuthChange,
-                            onHorizonChange = onHorizonChange
+                            onHorizonChange = onHorizonChange,
+                            onClearSkyline = onClearSkyline
                         )
                         LuxMeterCard(
                             lux = state.effectiveLux,
@@ -188,8 +229,10 @@ fun ScannerScreen(
                 CalibrationControlsCard(
                     azimuthDeg = state.windowAzimuthDeg,
                     horizonDeg = state.horizonDeg,
+                    skylineCount = state.skylineProfile.size,
                     onAzimuthChange = onAzimuthChange,
-                    onHorizonChange = onHorizonChange
+                    onHorizonChange = onHorizonChange,
+                    onClearSkyline = onClearSkyline
                 )
                 LuxMeterCard(
                     lux = state.effectiveLux,
@@ -215,11 +258,11 @@ private fun TelemetrySummaryCard(
     onLockLiveReading: () -> Unit,
     onOpenCameraAr: () -> Unit
 ) {
-    val dirShort = SolarEngine.cardinalDirectionLabel(state.windowAzimuthDeg)
+    val dirShort = localizedCardinalShort(state.windowAzimuthDeg)
     val sunWindow = if (state.dayAnalysis.firstWindowSunMinute != null && state.dayAnalysis.lastWindowSunMinute != null) {
         "${SolarEngine.formatMinute(state.dayAnalysis.firstWindowSunMinute)}–${SolarEngine.formatMinute(state.dayAnalysis.lastWindowSunMinute)}"
     } else {
-        "Kein Direktlicht"
+        stringResource(R.string.scanner_no_direct_light)
     }
 
     Surface(
@@ -236,7 +279,7 @@ private fun TelemetrySummaryCard(
             ) {
                 Column {
                     Text(
-                        text = "Fenster-Ausrichtung",
+                        text = stringResource(R.string.scanner_window_orientation),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -248,7 +291,7 @@ private fun TelemetrySummaryCard(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "$dirShort · Horizont ${state.horizonDeg.roundToInt()}°",
+                            text = stringResource(R.string.scanner_horizon_short, dirShort, state.horizonDeg.roundToInt()),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(bottom = 2.dp)
@@ -258,7 +301,7 @@ private fun TelemetrySummaryCard(
 
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = "Sonne (${state.selectedSeason.label})",
+                        text = stringResource(R.string.scanner_sun_season, localizedSeasonLabel(state.selectedSeason)),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -285,7 +328,7 @@ private fun TelemetrySummaryCard(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Fenster: $sunWindow",
+                        text = stringResource(R.string.scanner_window_prefix, sunWindow),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -296,7 +339,7 @@ private fun TelemetrySummaryCard(
                         color = SolarGlareAlert.copy(alpha = 0.14f)
                     ) {
                         Text(
-                            text = "Blendung ${SolarEngine.formatHours(state.dayAnalysis.glareHours)}",
+                            text = stringResource(R.string.scanner_glare_badge, SolarEngine.formatHours(state.dayAnalysis.glareHours)),
                             style = MonoMetricSmall,
                             color = SolarGlareAlert,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -321,14 +364,14 @@ private fun TelemetrySummaryCard(
                     ) {
                         Icon(imageVector = Icons.Rounded.Lock, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Peilung übernehmen")
+                        Text(stringResource(R.string.scanner_lock_aim))
                     }
                     OutlinedButton(
                         onClick = onToggleLiveSensor,
                         modifier = Modifier.testTag("cancel_live_sensor_button"),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
                     ) {
-                        Text("Manuell")
+                        Text(stringResource(R.string.scanner_manual))
                     }
                 } else {
                     FilledTonalButton(
@@ -354,9 +397,9 @@ private fun TelemetrySummaryCard(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             if (state.liveSensor.hasOrientationSensor) {
-                                "Live-Sensor"
+                                stringResource(R.string.scanner_live_sensor)
                             } else {
-                                "Manuell"
+                                stringResource(R.string.scanner_manual)
                             }
                         )
                     }
@@ -369,7 +412,7 @@ private fun TelemetrySummaryCard(
                     ) {
                         Icon(imageVector = Icons.Rounded.CameraAlt, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Kamera-AR")
+                        Text(stringResource(R.string.scanner_camera_ar))
                     }
                 }
             }
@@ -395,7 +438,7 @@ private fun DomeAndSeasonBlock(
                 FilterChip(
                     selected = state.selectedSeason == preset,
                     onClick = { onSelectSeason(preset) },
-                    label = { Text(preset.label) },
+                    label = { Text(localizedSeasonLabel(preset)) },
                     modifier = Modifier.testTag("season_chip_${preset.name.lowercase()}")
                 )
             }
@@ -406,7 +449,9 @@ private fun DomeAndSeasonBlock(
             horizonDeg = state.horizonDeg,
             dayAnalysis = state.dayAnalysis,
             currentSunPosition = state.currentSunPosition,
-            scrubbedMinute = state.scrubbedMinuteOfDay
+            scrubbedMinute = state.scrubbedMinuteOfDay,
+            skylineProfile = state.skylineProfile,
+            isSouthernHemisphere = state.customLatitude < 0.0
         )
 
         // Time-of-day scrubber
@@ -422,11 +467,15 @@ private fun DomeAndSeasonBlock(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Tageszeit-Simulation",
+                        text = stringResource(R.string.scanner_time_sim),
                         style = MaterialTheme.typography.titleSmall
                     )
                     Text(
-                        text = "${SolarEngine.formatMinute(state.scrubbedMinuteOfDay)} Uhr · Höhe ${state.currentSunPosition.elevationDeg.roundToInt()}°",
+                        text = stringResource(
+                            R.string.scanner_time_elev,
+                            SolarEngine.formatMinute(state.scrubbedMinuteOfDay),
+                            state.currentSunPosition.elevationDeg.roundToInt()
+                        ),
                         style = MonoMetricSmall,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -446,8 +495,10 @@ private fun DomeAndSeasonBlock(
 private fun CalibrationControlsCard(
     azimuthDeg: Double,
     horizonDeg: Double,
+    skylineCount: Int,
     onAzimuthChange: (Double) -> Unit,
-    onHorizonChange: (Double) -> Unit
+    onHorizonChange: (Double) -> Unit,
+    onClearSkyline: () -> Unit
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -457,7 +508,7 @@ private fun CalibrationControlsCard(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Feinjustierung & Gegenüber-Bebauung",
+                text = stringResource(R.string.scanner_calibration_title),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -470,18 +521,18 @@ private fun CalibrationControlsCard(
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                CardinalPresets.forEach { (deg, label) ->
+                CardinalPresets.forEach { (deg, internalKey) ->
                     val isNear = kotlin.math.abs(SolarEngine.angleDifferenceDeg(azimuthDeg, deg)) < 22.5
                     FilterChip(
                         selected = isNear,
                         onClick = { onAzimuthChange(deg) },
                         label = {
                             Text(
-                                text = label,
+                                text = stringResource(cardinalShortRes(internalKey)),
                                 fontWeight = if (isNear) FontWeight.Bold else FontWeight.Medium
                             )
                         },
-                        modifier = Modifier.testTag("cardinal_chip_$label")
+                        modifier = Modifier.testTag("cardinal_chip_$internalKey")
                     )
                 }
             }
@@ -493,11 +544,11 @@ private fun CalibrationControlsCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Kompass-Winkel",
+                    text = stringResource(R.string.scanner_compass_angle),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
-                    text = "${azimuthDeg.roundToInt()}° (${SolarEngine.cardinalDirectionFull(azimuthDeg)})",
+                    text = "${azimuthDeg.roundToInt()}° (${localizedCardinalFull(azimuthDeg)})",
                     style = MonoMetricSmall,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -516,7 +567,7 @@ private fun CalibrationControlsCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Horizont / Dachkante gegenüber",
+                    text = stringResource(R.string.scanner_horizon_label),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
@@ -532,10 +583,39 @@ private fun CalibrationControlsCard(
                 modifier = Modifier.testTag("horizon_slider")
             )
             Text(
-                text = "0° = freies Feld · 15° = lockere Vorstadt · 35°+ = enger Innenhof",
+                text = stringResource(R.string.scanner_horizon_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            if (skylineCount > 0) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.scanner_skyline_active, skylineCount),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.weight(1f)
+                        )
+                        androidx.compose.material3.TextButton(
+                            onClick = onClearSkyline,
+                            modifier = Modifier.testTag("clear_skyline_button")
+                        ) {
+                            Text(stringResource(R.string.scanner_skyline_clear))
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -553,7 +633,7 @@ private fun SpotQuickCaptureBar(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Für Zimmer-Vergleich merken",
+                text = stringResource(R.string.scanner_quick_capture_title),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -573,7 +653,10 @@ private fun SpotQuickCaptureBar(
                         contentDescription = stringResource(R.string.cd_capture_spot_a)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(if (hasSpotA) "Spot A aktualisieren" else "Als Spot A")
+                    Text(
+                        if (hasSpotA) stringResource(R.string.scanner_spot_a_update)
+                        else stringResource(R.string.scanner_spot_a_save)
+                    )
                 }
                 FilledTonalButton(
                     onClick = { onCaptureSpot(false) },
@@ -586,7 +669,10 @@ private fun SpotQuickCaptureBar(
                         contentDescription = stringResource(R.string.cd_capture_spot_b)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(if (hasSpotB) "Spot B aktualisieren" else "Als Spot B")
+                    Text(
+                        if (hasSpotB) stringResource(R.string.scanner_spot_b_update)
+                        else stringResource(R.string.scanner_spot_b_save)
+                    )
                 }
             }
         }

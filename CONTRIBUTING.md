@@ -10,7 +10,7 @@ Vielen Dank für dein Interesse an SonnenPlatz.
 
 ## Änderungen einreichen
 
-1. Repository forkern und einen Feature-Branch erstellen.
+1. Repository forken und einen Feature-Branch erstellen.
 2. Kleine, zusammenhängende Änderungen vornehmen.
 3. Lokale Tests ausführen:
 

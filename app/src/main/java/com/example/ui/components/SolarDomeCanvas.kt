@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -32,9 +33,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.domain.DaySunAnalysis
+import com.example.domain.SkylinePoint
 import com.example.domain.SolarEngine
 import com.example.domain.SolarPosition
+import com.example.ui.localizedCardinalFull
 import com.example.ui.theme.MonoMetricSmall
 import com.example.ui.theme.SolarAmberGlow
 import com.example.ui.theme.SolarGlareAlert
@@ -64,6 +68,8 @@ fun SolarDomeCanvas(
     dayAnalysis: DaySunAnalysis,
     currentSunPosition: SolarPosition,
     scrubbedMinute: Int,
+    skylineProfile: List<SkylinePoint> = emptyList(),
+    isSouthernHemisphere: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val textMeasurer = rememberTextMeasurer()
@@ -71,6 +77,10 @@ fun SolarDomeCanvas(
     val primaryColor = MaterialTheme.colorScheme.primary
     val onSurface = MaterialTheme.colorScheme.onSurface
     val cardBg = MaterialTheme.colorScheme.surfaceContainerLow
+    val cardinalN = stringResource(R.string.cardinal_n_short)
+    val cardinalE = stringResource(R.string.cardinal_e_short)
+    val cardinalS = stringResource(R.string.cardinal_s_short)
+    val cardinalW = stringResource(R.string.cardinal_w_short)
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -85,12 +95,12 @@ fun SolarDomeCanvas(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Himmels- & Fensterkuppel",
+                        text = stringResource(R.string.dome_title),
                         style = MaterialTheme.typography.titleMedium,
                         color = onSurface
                     )
                     Text(
-                        text = "Blickrichtung oben = dein Fenster (${SolarEngine.cardinalDirectionFull(windowAzimuthDeg)})",
+                        text = stringResource(R.string.dome_subtitle, localizedCardinalFull(windowAzimuthDeg)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -191,24 +201,26 @@ fun SolarDomeCanvas(
 
                     // 6. Cardinal Labels rotated relative to windowAzimuthDeg
                     val cardinals = listOf(
-                        0.0 to "N",
-                        90.0 to "O",
-                        180.0 to "S",
-                        270.0 to "W"
+                        0.0 to cardinalN,
+                        90.0 to cardinalE,
+                        180.0 to cardinalS,
+                        270.0 to cardinalW
                     )
+                    val sunSideAz = if (isSouthernHemisphere) 0.0 else 180.0
                     cardinals.forEach { (az, label) ->
                         val relRad = Math.toRadians(az - windowAzimuthDeg - 90.0)
                         val labelDist = radius + 16.dp.toPx()
                         val lx = center.x + (cos(relRad) * labelDist).toFloat()
                         val ly = center.y + (sin(relRad) * labelDist).toFloat()
+                        val isSunSide = az == sunSideAz
                         drawCenteredText(
                             textMeasurer = textMeasurer,
                             text = label,
                             center = Offset(lx, ly),
                             style = TextStyle(
                                 fontSize = 12.sp,
-                                fontWeight = if (label == "S") FontWeight.Bold else FontWeight.SemiBold,
-                                color = if (label == "S") primaryColor else onSurface.copy(alpha = 0.78f)
+                                fontWeight = if (isSunSide) FontWeight.Bold else FontWeight.SemiBold,
+                                color = if (isSunSide) primaryColor else onSurface.copy(alpha = 0.78f)
                             )
                         )
                     }
@@ -255,7 +267,12 @@ fun SolarDomeCanvas(
                             referenceAzimuthDeg = windowAzimuthDeg
                         )
                         val azDiff = abs(SolarEngine.angleDifferenceDeg(currentSunPosition.azimuthDeg, windowAzimuthDeg))
-                        val isHitting = currentSunPosition.elevationDeg > horizonDeg && azDiff <= 75.0
+                        val effectiveHor = SolarEngine.effectiveHorizonAt(
+                            currentSunPosition.azimuthDeg,
+                            horizonDeg,
+                            skylineProfile
+                        )
+                        val isHitting = currentSunPosition.elevationDeg > kotlin.math.max(0.5, effectiveHor) && azDiff <= 75.0
                         val orbColor = if (isHitting) SolarAmberGlow else Color(0xFFB4C5D9)
 
                         drawCircle(
@@ -284,11 +301,11 @@ fun SolarDomeCanvas(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                LegendDot(color = SolarAmberGlow, label = "Direkte Sonne")
+                LegendDot(color = SolarAmberGlow, label = stringResource(R.string.dome_legend_direct))
                 Spacer(modifier = Modifier.width(12.dp))
-                LegendDot(color = SolarGlareAlert, label = "Blend-Gefahr")
+                LegendDot(color = SolarGlareAlert, label = stringResource(R.string.dome_legend_glare))
                 Spacer(modifier = Modifier.width(12.dp))
-                LegendDot(color = SolarHorizonWall, label = "Verdeckt (${horizonDeg.roundToInt()}°)")
+                LegendDot(color = SolarHorizonWall, label = stringResource(R.string.dome_legend_blocked, horizonDeg.roundToInt()))
             }
         }
     }

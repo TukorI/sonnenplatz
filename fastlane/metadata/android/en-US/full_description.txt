@@ -1,0 +1,21 @@
+SonnenPlatz helps you evaluate apartments, home-office desks, houseplants, and balcony solar potential — completely offline, with no account, no ads, and no GPS permission.
+
+Hold your phone up to any window or dial in the direction manually to see how direct sunlight, shadows, and glare behave throughout the day and across all 12 months.
+
+Features:
+• Window & Balcony Scanner: Aim with live compass and tilt sensors (with calibration tips) or dial in angles manually.
+• Worldwide Locations Without GPS: 39 city presets (DACH, Europe & worldwide) with instant search plus manual latitude and longitude sliders, including Southern Hemisphere support.
+• Sky & Window Dome: Visualize direct sun hours, horizon shading, and glare zones at a glance.
+• Live Camera Overlay: Project sun arcs (today, summer solstice, winter solstice), roofline, level guide, freeze lock, custom horizon profile, and glare windows over your live camera view. No photos or videos are saved.
+• 12-Month Sun Profile & Time Scrubber: Simulate daytime hours (04:00–22:00) and seasons from midwinter to midsummer.
+• Desk & Monitor Glare Check: Spot peak glare months and get practical desk placement advice.
+• Plant & Distance Match: Evaluates 10 popular houseplants with search, filters (pet-friendly, easy care), ideal window distances, and live lux sensor feedback.
+• Balcony Solar Estimate: Relative annual yield estimate for an 800 Wp balcony PV setup with tilt tips.
+• Apartment Verdict, Reports & Widget: Compare two windows side by side, export a PDF or PNG report, use the home-screen widget, and switch between English & German.
+
+Privacy:
+• No internet permission, no analytics, no ads
+• No GPS/location permission (choose a city preset or adjust latitude & longitude manually)
+• Optional camera permission used strictly for the local live overlay
+
+Note: All calculations are model-based estimates and do not replace professional architectural or solar yield assessments.

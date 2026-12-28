@@ -1,5 +1,6 @@
 package com.example
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -22,6 +23,7 @@ import androidx.compose.material.icons.rounded.CompareArrows
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -41,14 +43,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.AppTab
+import com.example.ui.LocaleHelper
 import com.example.ui.SonnenPlatzViewModel
 import com.example.ui.components.CityPickerSheet
+import com.example.ui.components.OnboardingDialog
+import com.example.ui.components.SettingsSheet
 import com.example.ui.components.SightingGuideSheet
 import com.example.ui.screens.CameraOverlayScreen
 import com.example.ui.screens.CompareScreen
@@ -60,12 +66,19 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: SonnenPlatzViewModel by viewModels()
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleHelper.wrapBaseContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             SonnenPlatzTheme {
-                SonnenPlatzApp(viewModel = viewModel)
+                SonnenPlatzApp(
+                    viewModel = viewModel,
+                    onRequestRecreate = { recreate() }
+                )
             }
         }
     }
@@ -73,7 +86,10 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SonnenPlatzApp(viewModel: SonnenPlatzViewModel) {
+fun SonnenPlatzApp(
+    viewModel: SonnenPlatzViewModel,
+    onRequestRecreate: () -> Unit = {}
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -92,8 +108,8 @@ fun SonnenPlatzApp(viewModel: SonnenPlatzViewModel) {
         }
     }
 
-    // Return to primary Scanner tab on system back when viewing secondary tabs
-    BackHandler(enabled = state.activeTab != AppTab.SCANNER) {
+    // Return to primary Scanner tab on system back when viewing secondary tabs (camera overlay handles its own back)
+    BackHandler(enabled = !state.showCameraOverlay && state.activeTab != AppTab.SCANNER) {
         viewModel.selectTab(AppTab.SCANNER)
     }
 
@@ -153,7 +169,11 @@ fun SonnenPlatzApp(viewModel: SonnenPlatzViewModel) {
                                     contentDescription = stringResource(R.string.cd_city_picker)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text(state.selectedCity.name)
+                                Text(
+                                    text = state.selectedCity.name,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         },
                         actions = {
@@ -173,6 +193,15 @@ fun SonnenPlatzApp(viewModel: SonnenPlatzViewModel) {
                                 Icon(
                                     imageVector = Icons.Rounded.HelpOutline,
                                     contentDescription = stringResource(R.string.cd_guide_sheet)
+                                )
+                            }
+                            IconButton(
+                                onClick = { viewModel.setShowSettingsSheet(true) },
+                                modifier = Modifier.testTag("settings_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Settings,
+                                    contentDescription = stringResource(R.string.cd_settings_sheet)
                                 )
                             }
                         },
@@ -216,6 +245,7 @@ fun SonnenPlatzApp(viewModel: SonnenPlatzViewModel) {
                         onScrubMinute = viewModel::setScrubbedMinute,
                         onCaptureSpot = { isA -> viewModel.captureSpot(isA) },
                         onOpenCameraAr = { viewModel.setShowCameraOverlay(true) },
+                        onClearSkyline = viewModel::clearSkylineProfile,
                         onDismissIntro = viewModel::dismissIntroBanner,
                         modifier = Modifier.padding(innerPadding)
                     )
@@ -223,12 +253,19 @@ fun SonnenPlatzApp(viewModel: SonnenPlatzViewModel) {
                         state = state,
                         onSelectMode = viewModel::selectPraxisMode,
                         onSelectMonth = viewModel::selectMonth,
+                        onUpdateSolarConfig = viewModel::updateSolarConfig,
+                        onAddCustomPlant = viewModel::addCustomPlant,
+                        onDeleteCustomPlant = viewModel::deleteCustomPlant,
                         modifier = Modifier.padding(innerPadding)
                     )
                     AppTab.COMPARE -> CompareScreen(
                         state = state,
                         onCaptureSpot = { isA -> viewModel.captureSpot(isA) },
                         onClearSpot = { isA -> viewModel.clearSpot(isA) },
+                        onSaveSpotToVault = viewModel::saveCurrentSpotToVault,
+                        onDeleteSavedSpot = viewModel::deleteSavedSpot,
+                        onLoadSavedSpot = viewModel::loadSavedSpotIntoComparison,
+                        onUpdateReportCustomization = viewModel::updateReportCustomization,
                         onOpenGuide = { viewModel.setShowGuideSheet(true) },
                         modifier = Modifier.padding(innerPadding)
                     )
@@ -241,8 +278,10 @@ fun SonnenPlatzApp(viewModel: SonnenPlatzViewModel) {
         CityPickerSheet(
             selectedCity = state.selectedCity,
             customLatitude = state.customLatitude,
+            customLongitude = state.customLongitude,
             onSelectCity = viewModel::selectCity,
             onLatitudeChange = viewModel::setCustomLatitude,
+            onLongitudeChange = viewModel::setCustomLongitude,
             onDismiss = { viewModel.setShowCitySheet(false) }
         )
     }
@@ -253,10 +292,38 @@ fun SonnenPlatzApp(viewModel: SonnenPlatzViewModel) {
         )
     }
 
+    if (state.showSettingsSheet) {
+        SettingsSheet(
+            appLanguage = state.appLanguage,
+            debugProPreview = state.debugProPreview,
+            onSelectLanguage = { tag ->
+                viewModel.setAppLanguage(tag)
+                if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
+                    onRequestRecreate()
+                }
+            },
+            onToggleDebugProPreview = viewModel::setDebugProPreview,
+            onReopenOnboarding = viewModel::reopenOnboarding,
+            onResetAllData = {
+                val hadCustomLang = state.appLanguage != "system"
+                viewModel.resetAllData()
+                if (hadCustomLang && android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
+                    onRequestRecreate()
+                }
+            },
+            onDismiss = { viewModel.setShowSettingsSheet(false) }
+        )
+    }
+
+    if (state.showOnboarding) {
+        OnboardingDialog(onFinish = viewModel::completeOnboarding)
+    }
+
     if (state.showCameraOverlay) {
         CameraOverlayScreen(
             state = state,
             onApplyAim = viewModel::applyCameraAim,
+            onAddSkylinePoint = viewModel::addSkylinePoint,
             onClose = { viewModel.setShowCameraOverlay(false) }
         )
     }

@@ -15,29 +15,65 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Apartment
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.LocalFlorist
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SolarPower
 import androidx.compose.material.icons.rounded.TipsAndUpdates
 import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.domain.PlantEvaluation
 import com.example.domain.PlantFitLevel
+import com.example.domain.PlantProfile
 import com.example.domain.PraxisMode
 import com.example.domain.SolarEngine
+import com.example.domain.SolarSystemConfig
 import com.example.ui.SonnenPlatzUiState
 import com.example.ui.components.YearlyHeatmapChart
+import com.example.ui.localizedApartmentSummary
+import com.example.ui.localizedApartmentTitle
+import com.example.ui.localizedApartmentWinterNote
+import com.example.ui.localizedCardinalFull
+import com.example.ui.localizedDeskAdvice
+import com.example.ui.localizedDeskRiskLabel
+import com.example.ui.localizedDeskTip
+import com.example.ui.localizedPlantBotanical
+import com.example.ui.localizedPlantFit
+import com.example.ui.localizedPlantHint
+import com.example.ui.localizedPlantName
+import com.example.ui.localizedPlantPlacement
+import com.example.ui.localizedPraxisModeShort
+import com.example.ui.localizedSolarRating
+import com.example.ui.localizedSolarTip
+import com.example.ui.localizedWorstGlareMonths
 import com.example.ui.theme.BotanicalIdeal
 import com.example.ui.theme.BotanicalWarn
 import com.example.ui.theme.MonoMetricLarge
@@ -51,6 +87,9 @@ fun PraxisScreen(
     state: SonnenPlatzUiState,
     onSelectMode: (PraxisMode) -> Unit,
     onSelectMonth: (Int) -> Unit,
+    onUpdateSolarConfig: (SolarSystemConfig) -> Unit,
+    onAddCustomPlant: (PlantProfile) -> Unit,
+    onDeleteCustomPlant: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
@@ -87,7 +126,7 @@ fun PraxisScreen(
                         selected = state.praxisMode == mode,
                         onClick = { onSelectMode(mode) },
                         leadingIcon = { Icon(imageVector = icon, contentDescription = null) },
-                        label = { Text(mode.shortTitle) },
+                        label = { Text(localizedPraxisModeShort(mode)) },
                         modifier = Modifier.testTag("praxis_mode_${mode.name.lowercase()}")
                     )
                 }
@@ -95,7 +134,13 @@ fun PraxisScreen(
 
             // Context Header Pill
             Text(
-                text = "Auswertung für ${state.windowAzimuthDeg.roundToInt()}° ${SolarEngine.cardinalDirectionFull(state.windowAzimuthDeg)} · Horizont ${state.horizonDeg.roundToInt()}° (${state.selectedCity.name})",
+                text = stringResource(
+                    R.string.praxis_context_header,
+                    state.windowAzimuthDeg.roundToInt(),
+                    localizedCardinalFull(state.windowAzimuthDeg),
+                    state.horizonDeg.roundToInt(),
+                    state.selectedCity.name
+                ),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary
             )
@@ -109,8 +154,15 @@ fun PraxisScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         when (state.praxisMode) {
                             PraxisMode.DESK_GLARE -> DeskGlareSection(state)
-                            PraxisMode.PLANTS -> PlantsSection(state.plantEvaluations)
-                            PraxisMode.BALCONY_SOLAR -> BalconySolarSection(state)
+                            PraxisMode.PLANTS -> PlantsSection(
+                                state = state,
+                                onAddCustomPlant = onAddCustomPlant,
+                                onDeleteCustomPlant = onDeleteCustomPlant
+                            )
+                            PraxisMode.BALCONY_SOLAR -> BalconySolarSection(
+                                state = state,
+                                onUpdateSolarConfig = onUpdateSolarConfig
+                            )
                             PraxisMode.APARTMENT_CHECK -> ApartmentCheckSection(state)
                         }
                     }
@@ -126,8 +178,15 @@ fun PraxisScreen(
                 // Active Praxis Deep Dive
                 when (state.praxisMode) {
                     PraxisMode.DESK_GLARE -> DeskGlareSection(state)
-                    PraxisMode.PLANTS -> PlantsSection(state.plantEvaluations)
-                    PraxisMode.BALCONY_SOLAR -> BalconySolarSection(state)
+                    PraxisMode.PLANTS -> PlantsSection(
+                        state = state,
+                        onAddCustomPlant = onAddCustomPlant,
+                        onDeleteCustomPlant = onDeleteCustomPlant
+                    )
+                    PraxisMode.BALCONY_SOLAR -> BalconySolarSection(
+                        state = state,
+                        onUpdateSolarConfig = onUpdateSolarConfig
+                    )
                     PraxisMode.APARTMENT_CHECK -> ApartmentCheckSection(state)
                 }
 
@@ -168,11 +227,11 @@ private fun DeskGlareSection(state: SonnenPlatzUiState) {
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Schreibtisch & Monitor",
+                        text = stringResource(R.string.desk_card_title),
                         style = MaterialTheme.typography.titleMedium
                     )
                     Text(
-                        text = desk.worstMonthsText,
+                        text = localizedWorstGlareMonths(state.annualSummary),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -194,7 +253,7 @@ private fun DeskGlareSection(state: SonnenPlatzUiState) {
                             Spacer(modifier = Modifier.width(4.dp))
                         }
                         Text(
-                            text = desk.riskLabel,
+                            text = localizedDeskRiskLabel(desk.riskTier),
                             style = MaterialTheme.typography.labelMedium,
                             color = badgeColor
                         )
@@ -204,7 +263,7 @@ private fun DeskGlareSection(state: SonnenPlatzUiState) {
 
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = desk.advice,
+                text = localizedDeskAdvice(desk.riskTier),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -226,7 +285,7 @@ private fun DeskGlareSection(state: SonnenPlatzUiState) {
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = desk.monitorOrientationTip,
+                        text = localizedDeskTip(state.windowAzimuthDeg, state.customLatitude < 0.0),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
@@ -237,7 +296,30 @@ private fun DeskGlareSection(state: SonnenPlatzUiState) {
 }
 
 @Composable
-private fun PlantsSection(evaluations: List<PlantEvaluation>) {
+private fun PlantsSection(
+    state: SonnenPlatzUiState,
+    onAddCustomPlant: (PlantProfile) -> Unit,
+    onDeleteCustomPlant: (String) -> Unit
+) {
+    var searchQuery by remember { mutableStateOf("") }
+    var filterPetSafe by remember { mutableStateOf(false) }
+    var filterLowCare by remember { mutableStateOf(false) }
+    var showAddPlantDialog by remember { mutableStateOf(false) }
+
+    val q = searchQuery.trim()
+    val evaluations: List<PlantEvaluation> = state.plantEvaluations.filter { item ->
+        val matchesPet = !filterPetSafe || item.plant.isPetSafe
+        val matchesCare = !filterLowCare || item.plant.lowMaintenance
+        val displayName = localizedPlantName(item.plant.name)
+        val displayBotanical = localizedPlantBotanical(item.plant.botanical)
+        val matchesQuery = q.isEmpty() ||
+            item.plant.name.contains(q, ignoreCase = true) ||
+            displayName.contains(q, ignoreCase = true) ||
+            item.plant.botanical.contains(q, ignoreCase = true) ||
+            displayBotanical.contains(q, ignoreCase = true)
+        matchesPet && matchesCare && matchesQuery
+    }
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -248,15 +330,92 @@ private fun PlantsSection(evaluations: List<PlantEvaluation>) {
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                text = "Pflanzen- & Abstands-Match",
-                style = MaterialTheme.typography.titleMedium
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.plants_card_title),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        text = stringResource(R.string.plants_card_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (state.proFeatures.customPlantProfiles) {
+                    FilledTonalButton(
+                        onClick = { showAddPlantDialog = true },
+                        modifier = Modifier.testTag("add_custom_plant_button")
+                    ) {
+                        Icon(imageVector = Icons.Rounded.Add, contentDescription = null)
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(stringResource(R.string.plants_add_custom))
+                    }
+                }
+            }
+
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text(stringResource(R.string.plants_search_hint)) },
+                leadingIcon = { Icon(imageVector = Icons.Rounded.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = stringResource(R.string.cd_clear_search)
+                            )
+                        }
+                    }
+                },
+                singleLine = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("plants_search_input")
             )
-            Text(
-                text = "Berechnet aus Sommer-/Winter-Sonnenstunden und Verschattungswinkel.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilterChip(
+                    selected = !filterPetSafe && !filterLowCare,
+                    onClick = {
+                        filterPetSafe = false
+                        filterLowCare = false
+                    },
+                    label = { Text(stringResource(R.string.plants_filter_all)) },
+                    modifier = Modifier.testTag("plants_filter_all")
+                )
+                FilterChip(
+                    selected = filterPetSafe,
+                    onClick = { filterPetSafe = !filterPetSafe },
+                    label = { Text(stringResource(R.string.plants_filter_pet_safe)) },
+                    modifier = Modifier.testTag("plants_filter_pet_safe")
+                )
+                FilterChip(
+                    selected = filterLowCare,
+                    onClick = { filterLowCare = !filterLowCare },
+                    label = { Text(stringResource(R.string.plants_filter_easy)) },
+                    modifier = Modifier.testTag("plants_filter_easy")
+                )
+            }
+
+            if (evaluations.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.plants_empty_filter),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+            }
 
             evaluations.forEach { item ->
                 val badgeColor = when (item.fit) {
@@ -278,36 +437,75 @@ private fun PlantsSection(evaluations: List<PlantEvaluation>) {
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = item.plant.name,
+                                    text = localizedPlantName(item.plant.name),
                                     style = MaterialTheme.typography.titleSmall,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = item.plant.botanical,
+                                    text = localizedPlantBotanical(item.plant.botanical),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Surface(
-                                shape = MaterialTheme.shapes.small,
-                                color = badgeColor.copy(alpha = 0.16f)
-                            ) {
-                                Text(
-                                    text = item.fit.label,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = badgeColor,
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                                )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Surface(
+                                    shape = MaterialTheme.shapes.small,
+                                    color = badgeColor.copy(alpha = 0.16f)
+                                ) {
+                                    Text(
+                                        text = localizedPlantFit(item.fit),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = badgeColor,
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                                    )
+                                }
+                                if (item.plant.isCustom && state.proFeatures.customPlantProfiles) {
+                                    IconButton(
+                                        onClick = { onDeleteCustomPlant(item.plant.id) },
+                                        modifier = Modifier.testTag("delete_custom_plant_${item.plant.id}")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.DeleteOutline,
+                                            contentDescription = stringResource(R.string.cd_delete_plant, item.plant.name)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        if (item.plant.isPetSafe || item.plant.lowMaintenance || item.plant.isCustom) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (item.plant.isPetSafe) {
+                                    Text(
+                                        text = stringResource(R.string.plants_badge_pet_safe),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = BotanicalIdeal
+                                    )
+                                }
+                                if (item.plant.lowMaintenance) {
+                                    Text(
+                                        text = stringResource(R.string.plants_badge_easy),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.secondary
+                                    )
+                                }
+                                if (item.plant.isCustom) {
+                                    Text(
+                                        text = stringResource(R.string.plants_badge_custom),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
                             }
                         }
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = item.placementAdvice,
+                            text = localizedPlantPlacement(item, state.annualSummary, state.dayAnalysis, state.horizonDeg),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = item.plant.indoorHint,
+                            text = localizedPlantHint(item.plant.name, item.plant.indoorHint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -316,11 +514,122 @@ private fun PlantsSection(evaluations: List<PlantEvaluation>) {
             }
         }
     }
+
+    if (showAddPlantDialog) {
+        AddCustomPlantDialog(
+            onSave = { plant ->
+                onAddCustomPlant(plant)
+                showAddPlantDialog = false
+            },
+            onDismiss = { showAddPlantDialog = false }
+        )
+    }
 }
 
 @Composable
-private fun BalconySolarSection(state: SonnenPlatzUiState) {
+private fun AddCustomPlantDialog(
+    onSave: (PlantProfile) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var name by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf("") }
+    var minHours by remember { mutableFloatStateOf(1f) }
+    var maxHours by remember { mutableFloatStateOf(5f) }
+    var prefersDirect by remember { mutableStateOf(false) }
+    var petSafe by remember { mutableStateOf(false) }
+    var easyCare by remember { mutableStateOf(true) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.plants_dialog_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.take(60) },
+                    label = { Text(stringResource(R.string.plants_dialog_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("custom_plant_name_input")
+                )
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it.take(160) },
+                    label = { Text(stringResource(R.string.plants_dialog_note)) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = stringResource(R.string.plants_dialog_hours, minHours.roundToInt(), maxHours.roundToInt()),
+                    style = MaterialTheme.typography.labelMedium
+                )
+                Slider(
+                    value = minHours,
+                    onValueChange = {
+                        minHours = it
+                        if (maxHours < it + 1f) maxHours = (it + 1f).coerceAtMost(12f)
+                    },
+                    valueRange = 0f..8f
+                )
+                Slider(
+                    value = maxHours,
+                    onValueChange = { maxHours = it.coerceAtLeast(minHours + 1f) },
+                    valueRange = 1f..12f
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = prefersDirect, onCheckedChange = { prefersDirect = it })
+                    Text(stringResource(R.string.plants_dialog_direct))
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = petSafe, onCheckedChange = { petSafe = it })
+                    Text(stringResource(R.string.plants_filter_pet_safe))
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = easyCare, onCheckedChange = { easyCare = it })
+                    Text(stringResource(R.string.plants_filter_easy))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    if (name.isNotBlank()) {
+                        onSave(
+                            PlantProfile(
+                                name = name,
+                                botanical = "",
+                                minSunHours = minHours,
+                                maxSunHours = maxHours,
+                                prefersDirectSun = prefersDirect,
+                                indoorHint = note,
+                                isPetSafe = petSafe,
+                                lowMaintenance = easyCare,
+                                isCustom = true
+                            )
+                        )
+                    }
+                },
+                enabled = name.isNotBlank(),
+                modifier = Modifier.testTag("custom_plant_save_button")
+            ) {
+                Text(stringResource(R.string.common_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.camera_perm_cancel))
+            }
+        }
+    )
+}
+
+@Composable
+private fun BalconySolarSection(
+    state: SonnenPlatzUiState,
+    onUpdateSolarConfig: (SolarSystemConfig) -> Unit
+) {
     val solar = state.solarHarvest
+    val cfg = state.solarConfig
+    val showProControls = state.proFeatures.customSolarCalculator
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -333,13 +642,17 @@ private fun BalconySolarSection(state: SonnenPlatzUiState) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Balkonkraftwerk (800 Wp)",
+                        text = if (showProControls) {
+                            stringResource(R.string.solar_card_title_custom, solar.wattPeak)
+                        } else {
+                            stringResource(R.string.solar_card_title)
+                        },
                         style = MaterialTheme.typography.titleMedium
                     )
                     Text(
-                        text = solar.ratingLabel,
+                        text = localizedSolarRating(solar.yieldPercent),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.secondary
                     )
@@ -351,10 +664,38 @@ private fun BalconySolarSection(state: SonnenPlatzUiState) {
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "pro Jahr (${solar.yieldPercent}% von Süd-Optimum)",
+                        text = stringResource(R.string.solar_yield_subtitle, solar.yieldPercent),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+            }
+
+            if (showProControls) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.solar_savings_label),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                        Text(
+                            text = stringResource(R.string.solar_savings_value, solar.estimatedSavingsEuroPerYear),
+                            style = MonoMetricMedium,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
                 }
             }
 
@@ -369,10 +710,65 @@ private fun BalconySolarSection(state: SonnenPlatzUiState) {
             )
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = solar.tip,
+                text = localizedSolarTip(state.windowAzimuthDeg, state.horizonDeg, solar.yieldPercent),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
+
+            if (showProControls) {
+                Spacer(modifier = Modifier.height(14.dp))
+                Text(
+                    text = stringResource(R.string.solar_wp_label),
+                    style = MaterialTheme.typography.labelLarge
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(400, 800, 1200, 2000).forEach { wp ->
+                        FilterChip(
+                            selected = cfg.wattPeak == wp,
+                            onClick = { onUpdateSolarConfig(cfg.copy(wattPeak = wp)) },
+                            label = { Text("$wp Wp") },
+                            modifier = Modifier.testTag("solar_wp_$wp")
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(stringResource(R.string.solar_tilt_label), style = MaterialTheme.typography.bodySmall)
+                    Text("${cfg.tiltDeg}°", style = MonoMetricSmall, color = MaterialTheme.colorScheme.primary)
+                }
+                Slider(
+                    value = cfg.tiltDeg.toFloat(),
+                    onValueChange = { onUpdateSolarConfig(cfg.copy(tiltDeg = it.roundToInt())) },
+                    valueRange = 0f..90f,
+                    modifier = Modifier.testTag("solar_tilt_slider")
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(stringResource(R.string.solar_price_label), style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        stringResource(R.string.solar_price_value, cfg.priceEuroPerKwh),
+                        style = MonoMetricSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                Slider(
+                    value = cfg.priceEuroPerKwh.toFloat(),
+                    onValueChange = { onUpdateSolarConfig(cfg.copy(priceEuroPerKwh = it.toDouble())) },
+                    valueRange = 0.15f..0.65f,
+                    modifier = Modifier.testTag("solar_price_slider")
+                )
+            }
         }
     }
 }
@@ -394,12 +790,18 @@ private fun ApartmentCheckSection(state: SonnenPlatzUiState) {
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Wohnungs-Lichturteil",
+                        text = stringResource(R.string.apt_card_label),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = verdict.title,
+                        text = localizedApartmentTitle(
+                            state.windowAzimuthDeg,
+                            state.horizonDeg,
+                            state.annualSummary.winterAvgHoursPerDay,
+                            state.annualSummary.summerAvgHoursPerDay,
+                            state.customLatitude < 0.0
+                        ),
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -419,7 +821,7 @@ private fun ApartmentCheckSection(state: SonnenPlatzUiState) {
 
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-                text = verdict.summary,
+                text = localizedApartmentSummary(state.windowAzimuthDeg, state.horizonDeg, state.customLatitude < 0.0),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -430,12 +832,12 @@ private fun ApartmentCheckSection(state: SonnenPlatzUiState) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 SeasonStatMini(
-                    label = "Winter-Ø / Tag",
+                    label = stringResource(R.string.apt_winter_avg),
                     value = SolarEngine.formatHours(state.annualSummary.winterAvgHoursPerDay),
                     modifier = Modifier.weight(1f)
                 )
                 SeasonStatMini(
-                    label = "Sommer-Ø / Tag",
+                    label = stringResource(R.string.apt_summer_avg),
                     value = SolarEngine.formatHours(state.annualSummary.summerAvgHoursPerDay),
                     modifier = Modifier.weight(1f)
                 )
@@ -443,7 +845,7 @@ private fun ApartmentCheckSection(state: SonnenPlatzUiState) {
 
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-                text = verdict.winterNote,
+                text = localizedApartmentWinterNote(state.annualSummary.winterAvgHoursPerDay),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

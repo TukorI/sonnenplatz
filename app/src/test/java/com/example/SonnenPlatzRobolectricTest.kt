@@ -2,13 +2,20 @@ package com.example
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.InspectionExporter
 import com.example.data.PreferencesRepository
+import com.example.domain.PlantProfile
+import com.example.domain.ProFeatures
+import com.example.domain.ReportCustomization
+import com.example.domain.SavedSpotRecord
+import com.example.domain.SkylinePoint
+import com.example.domain.SpotSnapshot
 import com.example.ui.SonnenPlatzUiState
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -32,8 +39,15 @@ class SonnenPlatzRobolectricTest {
     @Test
     fun mainNavigationAndCaptureJourneyWorks() {
         composeRule.waitForIdle()
+        // Dismiss first-launch onboarding if shown
+        if (composeRule.onAllNodesWithTag("onboarding_skip_button").fetchSemanticsNodes().isNotEmpty()) {
+            composeRule.onNodeWithTag("onboarding_skip_button").performClick()
+            composeRule.waitForIdle()
+        }
+
         composeRule.onNodeWithTag("tab_scanner").assertIsDisplayed()
         composeRule.onNodeWithTag("open_camera_ar_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("settings_button").assertIsDisplayed()
 
         // Capture Spot A on scanner screen
         composeRule.onNodeWithTag("capture_spot_a_button").performScrollTo().performClick()
@@ -67,10 +81,22 @@ class SonnenPlatzRobolectricTest {
 
         val state = SonnenPlatzUiState()
         val pngFile = File(exportDir, "test_report.png")
-        InspectionExporter.renderPngReport(pngFile, state)
+        InspectionExporter.renderPngReport(context, pngFile, state)
         assertTrue("PNG should exist and be non-empty", pngFile.exists() && pngFile.length() > 1000)
         val pngMagic = pngFile.inputStream().use { it.readNBytes(4) }
         assertArrayEquals(byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47), pngMagic)
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "en")
+    fun englishLocalizationResolvesExpectedStrings() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        assertEquals("Scanner", context.getString(R.string.tab_scanner))
+        assertEquals("Analysis", context.getString(R.string.tab_praxis))
+        assertEquals("Compare", context.getString(R.string.tab_compare))
+        assertEquals("Share as PDF", context.getString(R.string.export_pdf_button))
+        assertEquals("Live Camera Sun Arcs", context.getString(R.string.camera_header_title))
+        assertEquals("Settings", context.getString(R.string.settings_title))
     }
 
     @Test
@@ -81,5 +107,115 @@ class SonnenPlatzRobolectricTest {
         val prefs = repo.preferences.first()
         assertEquals(5.0, prefs.windowAzimuthDeg, 0.01)
         assertEquals(65.0, prefs.horizonObstructionDeg, 0.01)
+
+        repo.saveWindowGeometry(azimuthDeg = Double.NaN, horizonDeg = Double.POSITIVE_INFINITY)
+        val sanitized = repo.preferences.first()
+        assertEquals(180.0, sanitized.windowAzimuthDeg, 0.01)
+        assertEquals(14.0, sanitized.horizonObstructionDeg, 0.01)
+    }
+
+    @Test
+    fun jsonRoundtripsPersistSkylineSpotsAndCustomPlants() {
+        val skylineJson = PreferencesRepository.encodeSkyline(
+            listOf(SkylinePoint(370.0, 80.0), SkylinePoint(Double.NaN, 12.0))
+        )
+        val skyline = PreferencesRepository.decodeSkyline(skylineJson)
+        assertEquals(1, skyline.size)
+        assertEquals(10.0, skyline.first().azimuthDeg, 0.01)
+        assertEquals(65.0, skyline.first().elevationDeg, 0.01)
+
+        val spotsJson = PreferencesRepository.encodeSavedSpots(
+            listOf(
+                SavedSpotRecord(
+                    id = "s1",
+                    label = "Wohnzimmer 3. OG",
+                    note = "Südbalkon",
+                    azimuthDeg = 185.0,
+                    horizonDeg = 12.0,
+                    measuredLux = 4200f,
+                    checkDryAndMoldFree = true,
+                    checkPowerSocket = true
+                )
+            )
+        )
+        val spots = PreferencesRepository.decodeSavedSpots(spotsJson)
+        assertEquals(1, spots.size)
+        assertEquals("Wohnzimmer 3. OG", spots.first().label)
+        assertTrue(spots.first().checkDryAndMoldFree && spots.first().checkPowerSocket)
+
+        val plantsJson = PreferencesRepository.encodeCustomPlants(
+            listOf(
+                PlantProfile(
+                    id = "p1",
+                    name = "Pilea",
+                    botanical = "Pilea peperomioides",
+                    minSunHours = 1f,
+                    maxSunHours = 4f,
+                    prefersDirectSun = false,
+                    indoorHint = "Heller Platz",
+                    isPetSafe = true,
+                    lowMaintenance = true,
+                    isCustom = true
+                )
+            )
+        )
+        val plants = PreferencesRepository.decodeCustomPlants(plantsJson)
+        assertEquals(1, plants.size)
+        assertEquals("Pilea", plants.first().name)
+        assertTrue(plants.first().isPetSafe && plants.first().isCustom)
+    }
+
+    @Test
+    fun exporterHandlesSpotABComparisonAndCustomReportHeaderWithoutError() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
+        val spotA = SpotSnapshot(
+            slotName = "A",
+            label = "Spot A",
+            azimuthDeg = 180.0,
+            horizonDeg = 10.0,
+            measuredLux = 4500f,
+            todaySunHours = 6.5f,
+            winterSunHours = 2.8f,
+            summerSunHours = 7.5f,
+            annualDirectHours = 1950,
+            glareHoursToday = 1.2f,
+            verdictTitle = "Ganzjahres-Sonnenplatz"
+        )
+        val spotB = SpotSnapshot(
+            slotName = "B",
+            label = "Spot B",
+            azimuthDeg = 270.0,
+            horizonDeg = 42.0,
+            measuredLux = 320f,
+            todaySunHours = 0.5f,
+            winterSunHours = 0.2f,
+            summerSunHours = 2.6f,
+            annualDirectHours = 540,
+            glareHoursToday = 0.0f,
+            verdictTitle = "Innenhof- / Schattenlage"
+        )
+        val saved = SavedSpotRecord(
+            id = "s1",
+            label = "Wohnzimmer",
+            azimuthDeg = 180.0,
+            horizonDeg = 10.0,
+            checkDryAndMoldFree = true
+        )
+        val state = SonnenPlatzUiState(
+            spotA = spotA,
+            spotB = spotB,
+            savedSpots = listOf(saved),
+            proFeatures = ProFeatures.AllEnabled,
+            reportCustomization = ReportCustomization(
+                title = "Musterstraße 12 · Besichtigung",
+                address = "3. OG links, Berlin",
+                notes = "Sehr ruhiger Innenhof, Südseite frei",
+                includeChecklist = true
+            )
+        )
+        val pngFile = File(exportDir, "test_ab_report.png")
+        InspectionExporter.renderPngReport(context, pngFile, state)
+        assertTrue("A/B PNG should exist and be non-empty", pngFile.exists() && pngFile.length() > 1000)
     }
 }

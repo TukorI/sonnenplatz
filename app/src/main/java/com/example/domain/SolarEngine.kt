@@ -1,6 +1,7 @@
 package com.example.domain
 
 import java.util.Calendar
+import java.util.Locale
 import java.util.TimeZone
 import kotlin.math.PI
 import kotlin.math.abs
@@ -14,6 +15,11 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 data class SolarPosition(
+    val azimuthDeg: Double,
+    val elevationDeg: Double
+)
+
+data class SkylinePoint(
     val azimuthDeg: Double,
     val elevationDeg: Double
 )
@@ -96,6 +102,29 @@ object SolarEngine {
         return tz.getOffset(System.currentTimeMillis()) / 3_600_000.0
     }
 
+    /**
+     * Computes the local UTC offset (including approximate DST) for the given city/latitude and day of year,
+     * so selecting a city in another timezone (e.g. Tokyo, New York, Sydney) produces accurate local clock times
+     * rather than shifting solar noon by the device's timezone.
+     */
+    fun utcOffsetForDay(
+        baseUtcOffsetHours: Double,
+        observesDst: Boolean,
+        latitudeDeg: Double,
+        dayOfYear: Int
+    ): Double {
+        if (!observesDst || abs(latitudeDeg) < 20.0) return baseUtcOffsetHours
+        val doy = dayOfYear.coerceIn(1, 366)
+        val isDst = if (latitudeDeg < 0.0) {
+            // Southern Hemisphere DST (roughly Oct–Mar)
+            doy !in 91..273
+        } else {
+            // Northern Hemisphere DST (roughly late Mar–late Oct)
+            doy in 85..300
+        }
+        return if (isDst) baseUtcOffsetHours + 1.0 else baseUtcOffsetHours
+    }
+
     fun calculateSolarPosition(
         latitudeDeg: Double,
         longitudeDeg: Double,
@@ -152,7 +181,8 @@ object SolarEngine {
         utcOffsetHours: Double,
         windowAzimuthDeg: Double,
         horizonObstructionDeg: Double,
-        stepMinutes: Int = 15
+        stepMinutes: Int = 15,
+        horizonProfile: List<SkylinePoint> = emptyList()
     ): DaySunAnalysis {
         val slots = mutableListOf<SolarSlot>()
         var directMinutes = 0
@@ -179,7 +209,8 @@ object SolarEngine {
                 sunsetMin = min
             }
             val azDiff = abs(angleDifferenceDeg(pos.azimuthDeg, windowAzimuthDeg))
-            val clearsHorizon = pos.elevationDeg > max(0.5, horizonObstructionDeg)
+            val localHorizon = effectiveHorizonAt(pos.azimuthDeg, horizonObstructionDeg, horizonProfile)
+            val clearsHorizon = pos.elevationDeg > max(0.5, localHorizon)
             val hitsWindow = clearsHorizon && azDiff <= WINDOW_HALF_ACCEPTANCE_DEG
             val causesGlare = hitsWindow &&
                 pos.elevationDeg <= GLARE_MAX_ELEVATION_DEG &&
@@ -188,7 +219,7 @@ object SolarEngine {
             if (hitsWindow) {
                 directMinutes += stepMinutes
                 if (firstWindowMin == null) firstWindowMin = min
-                lastWindowMin = min
+                lastWindowMin = min + stepMinutes
             }
             if (causesGlare) {
                 glareMinutes += stepMinutes
@@ -225,15 +256,24 @@ object SolarEngine {
         longitudeDeg: Double,
         windowAzimuthDeg: Double,
         horizonObstructionDeg: Double,
-        baseUtcOffsetHours: Double = 1.0
+        baseUtcOffsetHours: Double = 1.0,
+        horizonProfile: List<SkylinePoint> = emptyList(),
+        observesDst: Boolean = true
     ): AnnualSunSummary {
         val months = mutableListOf<MonthlySunProfile>()
         var totalAnnualHours = 0.0
         val glareMonths = mutableListOf<String>()
+        val isSouthernHemisphere = latitudeDeg < 0.0
+
+        fun monthUtcOffset(monthIndex: Int): Double = utcOffsetForDay(
+            baseUtcOffsetHours = baseUtcOffsetHours,
+            observesDst = observesDst,
+            latitudeDeg = latitudeDeg,
+            dayOfYear = monthRepresentativeDays[monthIndex]
+        )
 
         for (i in 0 until 12) {
-            // Central European DST approximation (Apr..Oct) for clean local clock times
-            val dstOffset = if (i in 3..9) baseUtcOffsetHours + 1.0 else baseUtcOffsetHours
+            val dstOffset = monthUtcOffset(i)
             val day = analyzeWindowDay(
                 latitudeDeg = latitudeDeg,
                 longitudeDeg = longitudeDeg,
@@ -241,7 +281,8 @@ object SolarEngine {
                 utcOffsetHours = dstOffset,
                 windowAzimuthDeg = windowAzimuthDeg,
                 horizonObstructionDeg = horizonObstructionDeg,
-                stepMinutes = 15
+                stepMinutes = 15,
+                horizonProfile = horizonProfile
             )
             val sunText = if (day.firstWindowSunMinute != null && day.lastWindowSunMinute != null) {
                 "${formatMinute(day.firstWindowSunMinute)}–${formatMinute(day.lastWindowSunMinute)}"
@@ -262,32 +303,35 @@ object SolarEngine {
             )
         }
 
-        // Unshaded 180° South reference at same location for relative balcony-solar comparison
-        var referenceSouthMinutes = 0.0
+        // Unshaded equator-facing reference (180° South in North, 0° North in South) for relative yield
+        val referenceAzimuth = if (isSouthernHemisphere) 0.0 else 180.0
+        var referenceMinutes = 0.0
         var actualWeightedMinutes = 0.0
         for (i in 0 until 12) {
-            val dstOffset = if (i in 3..9) baseUtcOffsetHours + 1.0 else baseUtcOffsetHours
+            val dstOffset = monthUtcOffset(i)
             val refDay = analyzeWindowDay(
                 latitudeDeg = latitudeDeg,
                 longitudeDeg = longitudeDeg,
                 dayOfYear = monthRepresentativeDays[i],
                 utcOffsetHours = dstOffset,
-                windowAzimuthDeg = 180.0,
+                windowAzimuthDeg = referenceAzimuth,
                 horizonObstructionDeg = 5.0,
                 stepMinutes = 30
             )
-            referenceSouthMinutes += refDay.directSunMinutes * daysInMonth[i]
+            referenceMinutes += refDay.directSunMinutes * daysInMonth[i]
             actualWeightedMinutes += months[i].directHours * 60.0 * daysInMonth[i]
         }
 
-        val relativeYield = if (referenceSouthMinutes > 0) {
-            ((actualWeightedMinutes / referenceSouthMinutes) * 100.0).roundToInt().coerceIn(0, 105)
+        val relativeYield = if (referenceMinutes > 0) {
+            ((actualWeightedMinutes / referenceMinutes) * 100.0).roundToInt().coerceIn(0, 105)
         } else {
             0
         }
 
-        val winterAvg = listOf(months[11], months[0], months[1]).map { it.directHours }.average().toFloat()
-        val summerAvg = listOf(months[5], months[6], months[7]).map { it.directHours }.average().toFloat()
+        val decJanFebAvg = listOf(months[11], months[0], months[1]).map { it.directHours }.average().toFloat()
+        val junJulAugAvg = listOf(months[5], months[6], months[7]).map { it.directHours }.average().toFloat()
+        val winterAvg = if (isSouthernHemisphere) junJulAugAvg else decJanFebAvg
+        val summerAvg = if (isSouthernHemisphere) decJanFebAvg else junJulAugAvg
 
         return AnnualSunSummary(
             months = months,
@@ -297,6 +341,37 @@ object SolarEngine {
             peakGlareMonths = glareMonths,
             relativeSolarYieldPercent = relativeYield
         )
+    }
+
+    /**
+     * Returns the interpolated obstruction elevation angle at [azimuthDeg] using [profile].
+     * Uses circular angular distance so profiles spanning 355°..5° interpolate seamlessly.
+     */
+    fun effectiveHorizonAt(
+        azimuthDeg: Double,
+        fallbackHorizonDeg: Double,
+        profile: List<SkylinePoint>
+    ): Double {
+        if (profile.isEmpty()) return fallbackHorizonDeg.coerceIn(0.0, 65.0)
+        val clean = profile
+            .filter { it.azimuthDeg.isFinite() && it.elevationDeg.isFinite() }
+            .map { SkylinePoint(((it.azimuthDeg % 360.0) + 360.0) % 360.0, it.elevationDeg.coerceIn(0.0, 65.0)) }
+            .sortedBy { it.azimuthDeg }
+        if (clean.isEmpty()) return fallbackHorizonDeg.coerceIn(0.0, 65.0)
+        if (clean.size == 1) return clean.first().elevationDeg
+
+        val target = ((azimuthDeg % 360.0) + 360.0) % 360.0
+        for (i in clean.indices) {
+            val a = clean[i]
+            val b = clean[(i + 1) % clean.size]
+            val span = if (i == clean.lastIndex) (b.azimuthDeg + 360.0 - a.azimuthDeg) else (b.azimuthDeg - a.azimuthDeg)
+            val dist = if (target >= a.azimuthDeg) target - a.azimuthDeg else (target + 360.0 - a.azimuthDeg)
+            if (span > 1e-6 && dist <= span + 1e-6) {
+                val t = (dist / span).coerceIn(0.0, 1.0)
+                return (a.elevationDeg + (b.elevationDeg - a.elevationDeg) * t).coerceIn(0.0, 65.0)
+            }
+        }
+        return fallbackHorizonDeg.coerceIn(0.0, 65.0)
     }
 
     fun angleDifferenceDeg(a: Double, b: Double): Double {
@@ -336,7 +411,7 @@ object SolarEngine {
         val clamped = ((minute % 1440) + 1440) % 1440
         val h = clamped / 60
         val m = clamped % 60
-        return "%02d:%02d".format(h, m)
+        return "%02d:%02d".format(Locale.ROOT, h, m)
     }
 
     fun formatHours(hours: Float): String {

@@ -55,4 +55,155 @@ class SolarEngineTest {
         val verdict = PraxisAdvisor.evaluateApartment(180.0, 42.0, courtyardSouth)
         assertTrue(verdict.title.contains("Schatten", ignoreCase = true))
     }
+
+    @Test
+    fun formatMinuteWrapsAndUsesAsciiDigits() {
+        assertEquals("00:00", SolarEngine.formatMinute(0))
+        assertEquals("00:00", SolarEngine.formatMinute(1440))
+        assertEquals("23:45", SolarEngine.formatMinute(-15))
+        assertEquals("13:05", SolarEngine.formatMinute(13 * 60 + 5))
+    }
+
+    @Test
+    fun skylineProfileInterpolatesAcrossNorthWrap() {
+        val profile = listOf(
+            com.example.domain.SkylinePoint(350.0, 20.0),
+            com.example.domain.SkylinePoint(10.0, 40.0)
+        )
+        val atZero = SolarEngine.effectiveHorizonAt(0.0, 10.0, profile)
+        assertEquals(30.0, atZero, 0.01)
+
+        val atTen = SolarEngine.effectiveHorizonAt(10.0, 10.0, profile)
+        assertEquals(40.0, atTen, 0.01)
+    }
+
+    @Test
+    fun extremeLatitudesRemainFiniteAndSane() {
+        val equator = SolarEngine.calculateSolarPosition(0.0, 0.0, 80, 12 * 60, 0.0)
+        assertTrue(equator.elevationDeg.isFinite() && equator.azimuthDeg.isFinite())
+        assertTrue("Equinox solar noon at equator should be near zenith", equator.elevationDeg > 80.0)
+
+        val arcticSummer = SolarEngine.analyzeWindowDay(
+            latitudeDeg = 68.5,
+            longitudeDeg = 18.0,
+            dayOfYear = 172,
+            utcOffsetHours = 2.0,
+            windowAzimuthDeg = 180.0,
+            horizonObstructionDeg = 0.0
+        )
+        assertTrue(arcticSummer.peakElevationDeg > 40.0)
+        assertTrue(arcticSummer.directSunMinutes > 0)
+    }
+
+    @Test
+    fun proFeatureFlagsStayHiddenInReleaseByDefault() {
+        val releaseDefault = com.example.domain.ProFeatures.resolve(
+            buildFlagEnabled = false,
+            isDebugBuild = false,
+            debugPreviewEnabled = true
+        )
+        assertTrue(!releaseDefault.anyEnabled)
+
+        val debugEnabled = com.example.domain.ProFeatures.resolve(
+            buildFlagEnabled = false,
+            isDebugBuild = true,
+            debugPreviewEnabled = true
+        )
+        assertTrue(debugEnabled.anyEnabled)
+        assertTrue(debugEnabled.customSolarCalculator && debugEnabled.customReportHeader)
+
+        val releaseWithFlag = com.example.domain.ProFeatures.resolve(
+            buildFlagEnabled = true,
+            isDebugBuild = false,
+            debugPreviewEnabled = false
+        )
+        assertTrue(releaseWithFlag.anyEnabled)
+    }
+
+    @Test
+    fun balconySolarScalesWithWattageTiltAndPrice() {
+        val annual = SolarEngine.analyzeFullYear(52.52, 13.40, 180.0, 10.0)
+        val base = PraxisAdvisor.evaluateBalconySolar(
+            180.0,
+            10.0,
+            annual,
+            com.example.domain.SolarSystemConfig(wattPeak = 800, tiltDeg = 32, priceEuroPerKwh = 0.35)
+        )
+        val doubled = PraxisAdvisor.evaluateBalconySolar(
+            180.0,
+            10.0,
+            annual,
+            com.example.domain.SolarSystemConfig(wattPeak = 1600, tiltDeg = 32, priceEuroPerKwh = 0.35)
+        )
+        assertTrue("1600 Wp should roughly double 800 Wp yield", doubled.estimatedKwhYear > base.estimatedKwhYear * 1.8)
+        assertTrue(doubled.estimatedSavingsEuroPerYear > base.estimatedSavingsEuroPerYear)
+    }
+
+    @Test
+    fun southernHemisphereNorthWindowBeatsSouthAndSeasonsInvert() {
+        val north = SolarEngine.analyzeFullYear(
+            latitudeDeg = -33.87,
+            longitudeDeg = 151.21,
+            windowAzimuthDeg = 0.0,
+            horizonObstructionDeg = 10.0,
+            baseUtcOffsetHours = 10.0,
+            observesDst = true
+        )
+        val south = SolarEngine.analyzeFullYear(
+            latitudeDeg = -33.87,
+            longitudeDeg = 151.21,
+            windowAzimuthDeg = 180.0,
+            horizonObstructionDeg = 10.0,
+            baseUtcOffsetHours = 10.0,
+            observesDst = true
+        )
+        assertTrue(
+            "In Sydney, North window (${north.totalAnnualDirectHours}h) should beat South (${south.totalAnnualDirectHours}h)",
+            north.totalAnnualDirectHours > south.totalAnnualDirectHours + 500
+        )
+        assertTrue(
+            "In Sydney, Dec peak elevation (${north.months[11].peakElevationDeg}) should exceed Jun (${north.months[5].peakElevationDeg})",
+            north.months[11].peakElevationDeg > north.months[5].peakElevationDeg + 30.0
+        )
+        val verdict = PraxisAdvisor.evaluateApartment(0.0, 10.0, north, isSouthernHemisphere = true)
+        assertEquals("Ganzjahres-Sonnenplatz", verdict.title)
+    }
+
+    @Test
+    fun longitudeShiftsSolarNoonAndWindowEndExceedsStart() {
+        val berlin = SolarEngine.analyzeWindowDay(
+            latitudeDeg = 51.5,
+            longitudeDeg = 13.40,
+            dayOfYear = 80,
+            utcOffsetHours = 1.0,
+            windowAzimuthDeg = 180.0,
+            horizonObstructionDeg = 10.0
+        )
+        val cologne = SolarEngine.analyzeWindowDay(
+            latitudeDeg = 51.5,
+            longitudeDeg = 6.96,
+            dayOfYear = 80,
+            utcOffsetHours = 1.0,
+            windowAzimuthDeg = 180.0,
+            horizonObstructionDeg = 10.0
+        )
+        val berlinFirst = requireNotNull(berlin.firstWindowSunMinute)
+        val berlinLast = requireNotNull(berlin.lastWindowSunMinute)
+        val cologneFirst = requireNotNull(cologne.firstWindowSunMinute)
+        val cologneLast = requireNotNull(cologne.lastWindowSunMinute)
+        val berlinMid = (berlinFirst + berlinLast) / 2
+        val cologneMid = (cologneFirst + cologneLast) / 2
+        val shiftMin = cologneMid - berlinMid
+        assertTrue("Expected ~26 min later solar noon in Cologne vs Berlin, got $shiftMin min", shiftMin in 15..40)
+        assertTrue("End minute should always exceed start minute when direct sun > 0", berlinLast > berlinFirst)
+    }
+
+    @Test
+    fun utcOffsetForDayRespectsHemisphereAndDstFlag() {
+        assertEquals(2.0, SolarEngine.utcOffsetForDay(1.0, true, 52.52, 172), 0.01) // Berlin Jun (CEST)
+        assertEquals(1.0, SolarEngine.utcOffsetForDay(1.0, true, 52.52, 355), 0.01) // Berlin Dec (CET)
+        assertEquals(10.0, SolarEngine.utcOffsetForDay(10.0, true, -33.87, 172), 0.01) // Sydney Jun (AEST)
+        assertEquals(11.0, SolarEngine.utcOffsetForDay(10.0, true, -33.87, 355), 0.01) // Sydney Dec (AEDT)
+        assertEquals(9.0, SolarEngine.utcOffsetForDay(9.0, false, 35.68, 172), 0.01) // Tokyo Jun (no DST)
+    }
 }

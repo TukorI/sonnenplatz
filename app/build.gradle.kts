@@ -9,11 +9,14 @@ android {
   compileSdk { version = release(37) { minorApiLevel = 0 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.sonnenplatz.vkwmrx"
+    applicationId = "app.sonnenplatz"
     minSdk = 24
     targetSdk = 37
     versionCode = 1
     versionName = "1.0"
+
+    val proFeaturesEnabled = (project.findProperty("proFeatures") as? String)?.toBooleanStrictOrNull() ?: false
+    buildConfigField("boolean", "PRO_FEATURES_ENABLED", proFeaturesEnabled.toString())
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -59,6 +62,11 @@ android {
     includeInApk = false
     includeInBundle = true
   }
+  bundle {
+    language {
+      enableSplit = false
+    }
+  }
 }
 
 // Some unused dependencies are commented out below instead of being removed.
@@ -79,7 +87,6 @@ dependencies {
   implementation(libs.androidx.compose.ui.graphics)
   implementation(libs.androidx.compose.ui.tooling.preview)
   implementation(libs.androidx.core.ktx)
-  // implementation(libs.androidx.datastore.preferences)
   implementation(libs.androidx.datastore.preferences)
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.lifecycle.runtime.ktx)

@@ -30,13 +30,37 @@ jobs:
       - name: Grant execute permission
         run: chmod +x gradlew
 
-      - name: Build debug APK
-        run: ./gradlew assembleDebug
+      - name: Build APK (signed release when secrets are configured, debug fallback otherwise)
+        id: build
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "${KEYSTORE_BASE64}" ] && [ -n "${STORE_PASSWORD}" ] && [ -n "${KEY_PASSWORD}" ]; then
+            echo "Signing secrets detected — building signed release APK."
+            KEYSTORE_FILE="${RUNNER_TEMP}/upload.jks"
+            printf '%s' "${KEYSTORE_BASE64}" | base64 --decode > "${KEYSTORE_FILE}"
+            export KEYSTORE_PATH="${KEYSTORE_FILE}"
+            export KEY_ALIAS="${KEY_ALIAS:-upload}"
+            ./gradlew assembleRelease
+            APK_NAME="SonnenPlatz-${GITHUB_REF_NAME}.apk"
+            cp app/build/outputs/apk/release/app-release.apk "${APK_NAME}"
+            echo "apk_path=${APK_NAME}" >> "${GITHUB_OUTPUT}"
+          else
+            echo "::notice::Release signing secrets not configured; falling back to debug APK."
+            ./gradlew assembleDebug
+            APK_NAME="SonnenPlatz-${GITHUB_REF_NAME}-debug.apk"
+            cp app/build/outputs/apk/debug/app-debug.apk "${APK_NAME}"
+            echo "apk_path=${APK_NAME}" >> "${GITHUB_OUTPUT}"
+          fi
 
-      - name: Name APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk "SonnenPlatz-${GITHUB_REF_NAME}.apk"
+      - name: Remove temporary keystore
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/upload.jks"
 
       - name: Attach APK to existing release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${GITHUB_REF_NAME}" "SonnenPlatz-${GITHUB_REF_NAME}.apk" --clobber --repo "${GITHUB_REPOSITORY}"
+        run: gh release upload "${GITHUB_REF_NAME}" "${{ steps.build.outputs.apk_path }}" --clobber --repo "${GITHUB_REPOSITORY}"

@@ -28,11 +28,19 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.domain.AnnualSunSummary
 import com.example.domain.LuxCategory
 import com.example.domain.SolarEngine
+import com.example.ui.localizedLuxDescription
+import com.example.ui.localizedLuxLabel
+import com.example.ui.localizedMonthShort
+import com.example.ui.localizedSunWindowText
 import com.example.ui.theme.BotanicalIdeal
 import com.example.ui.theme.MonoMetricMedium
 import com.example.ui.theme.MonoMetricSmall
@@ -67,12 +75,12 @@ fun YearlyHeatmapChart(
             ) {
                 Column {
                     Text(
-                        text = "12-Monats-Sonnenprofil",
+                        text = stringResource(R.string.heatmap_title),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Monat antippen für genaues Zeitfenster",
+                        text = stringResource(R.string.heatmap_subtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -82,7 +90,7 @@ fun YearlyHeatmapChart(
                     color = MaterialTheme.colorScheme.secondaryContainer
                 ) {
                     Text(
-                        text = "${annualSummary.totalAnnualDirectHours} h/Jahr",
+                        text = stringResource(R.string.heatmap_annual_badge, annualSummary.totalAnnualDirectHours),
                         style = MonoMetricSmall,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
@@ -104,11 +112,19 @@ fun YearlyHeatmapChart(
                         (month.glareHours / maxHours).coerceIn(0f, barHeightRatio)
                     } else 0f
 
+                    val monthShort = localizedMonthShort(month.monthIndex)
+                    val monthCd = stringResource(
+                        R.string.cd_heatmap_month,
+                        monthShort,
+                        SolarEngine.formatHours(month.directHours),
+                        SolarEngine.formatHours(month.glareHours)
+                    )
                     Column(
                         modifier = Modifier
                             .weight(1f)
                             .minimumInteractiveComponentSize()
                             .clip(RoundedCornerShape(8.dp))
+                            .semantics(mergeDescendants = true) { contentDescription = monthCd }
                             .clickable { onSelectMonth(month.monthIndex) }
                             .padding(vertical = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -159,7 +175,7 @@ fun YearlyHeatmapChart(
                         Spacer(modifier = Modifier.height(6.dp))
 
                         Text(
-                            text = month.monthShort,
+                            text = localizedMonthShort(month.monthIndex),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                             ),
@@ -190,12 +206,12 @@ fun YearlyHeatmapChart(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "${selectedMonth.monthShort} · Sonnenfenster",
+                            text = stringResource(R.string.heatmap_month_window, localizedMonthShort(selectedMonth.monthIndex)),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = selectedMonth.sunWindowText,
+                            text = localizedSunWindowText(selectedMonth.sunWindowText),
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -207,7 +223,7 @@ fun YearlyHeatmapChart(
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "Blendung: ${SolarEngine.formatHours(selectedMonth.glareHours)}",
+                            text = stringResource(R.string.heatmap_glare_value, SolarEngine.formatHours(selectedMonth.glareHours)),
                             style = MaterialTheme.typography.labelSmall,
                             color = if (selectedMonth.glareHours >= 1.5f) SolarGlareAlert else MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -246,12 +262,18 @@ fun LuxMeterCard(
                     Spacer(modifier = Modifier.width(8.dp))
                     Column {
                         Text(
-                            text = "Live-Lichtsensor",
+                            text = stringResource(R.string.lux_title),
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = luxCategory?.label ?: if (hasSensor) "Warte auf Messwert…" else "Kein Hardware-Luxmeter",
+                            text = if (luxCategory != null) {
+                                localizedLuxLabel(luxCategory)
+                            } else if (hasSensor) {
+                                stringResource(R.string.lux_waiting)
+                            } else {
+                                stringResource(R.string.lux_no_sensor)
+                            },
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.secondary
                         )
@@ -259,7 +281,11 @@ fun LuxMeterCard(
                 }
 
                 Text(
-                    text = if (lux != null) "${lux.roundToInt()} lx" else "— lx",
+                    text = if (lux != null) {
+                        stringResource(R.string.lux_value, lux.roundToInt())
+                    } else {
+                        stringResource(R.string.lux_placeholder)
+                    },
                     style = MonoMetricMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -303,8 +329,11 @@ fun LuxMeterCard(
 
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = luxCategory?.description
-                    ?: "Halte die Geräte-Oberseite zum Raum oder Fenster, um die aktuelle Beleuchtungsstärke zu prüfen.",
+                text = if (luxCategory != null) {
+                    localizedLuxDescription(luxCategory)
+                } else {
+                    stringResource(R.string.lux_hint_default)
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
