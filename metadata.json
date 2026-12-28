@@ -1,0 +1,6 @@
+{
+  "name": "SonnenPlatz",
+  "description": "Indoor sun-path, monitor glare, and plant light analyzer using device orientation and ambient light sensors.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

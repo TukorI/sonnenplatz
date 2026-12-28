@@ -1,0 +1,263 @@
+package com.example
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.CompareArrows
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.CompareArrows
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.HelpOutline
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.ui.AppTab
+import com.example.ui.SonnenPlatzViewModel
+import com.example.ui.components.CityPickerSheet
+import com.example.ui.components.SightingGuideSheet
+import com.example.ui.screens.CameraOverlayScreen
+import com.example.ui.screens.CompareScreen
+import com.example.ui.screens.PraxisScreen
+import com.example.ui.screens.ScannerScreen
+import com.example.ui.theme.SonnenPlatzTheme
+
+class MainActivity : ComponentActivity() {
+
+    private val viewModel: SonnenPlatzViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            SonnenPlatzTheme {
+                SonnenPlatzApp(viewModel = viewModel)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SonnenPlatzApp(viewModel: SonnenPlatzViewModel) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> viewModel.startSensors()
+                Lifecycle.Event.ON_PAUSE -> viewModel.stopSensors()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            viewModel.stopSensors()
+        }
+    }
+
+    // Return to primary Scanner tab on system back when viewing secondary tabs
+    BackHandler(enabled = state.activeTab != AppTab.SCANNER) {
+        viewModel.selectTab(AppTab.SCANNER)
+    }
+
+    val navItems = listOf(
+        Triple(AppTab.SCANNER, stringResource(R.string.tab_scanner), Pair(Icons.Rounded.Explore, Icons.Outlined.Explore)),
+        Triple(AppTab.PRAXIS, stringResource(R.string.tab_praxis), Pair(Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome)),
+        Triple(AppTab.COMPARE, stringResource(R.string.tab_compare), Pair(Icons.Rounded.CompareArrows, Icons.Outlined.CompareArrows))
+    )
+
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val useNavigationRail = maxWidth >= 600.dp
+
+        Row(modifier = Modifier.fillMaxSize()) {
+            if (useNavigationRail) {
+                NavigationRail(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                ) {
+                    Spacer(modifier = Modifier.weight(1f))
+                    navItems.forEach { (tab, label, icons) ->
+                        val selected = state.activeTab == tab
+                        NavigationRailItem(
+                            selected = selected,
+                            onClick = { viewModel.selectTab(tab) },
+                            icon = {
+                                Icon(
+                                    imageVector = if (selected) icons.first else icons.second,
+                                    contentDescription = label
+                                )
+                            },
+                            label = { Text(label) },
+                            modifier = Modifier.testTag("tab_${tab.name.lowercase()}")
+                        )
+                    }
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+
+            Scaffold(
+                modifier = Modifier.weight(1f),
+                topBar = {
+                    CenterAlignedTopAppBar(
+                        title = {
+                            Text(
+                                text = stringResource(R.string.app_name),
+                                style = MaterialTheme.typography.titleLarge
+                            )
+                        },
+                        navigationIcon = {
+                            FilledTonalButton(
+                                onClick = { viewModel.setShowCitySheet(true) },
+                                modifier = Modifier
+                                    .padding(start = 8.dp)
+                                    .testTag("city_picker_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.LocationOn,
+                                    contentDescription = stringResource(R.string.cd_city_picker)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(state.selectedCity.name)
+                            }
+                        },
+                        actions = {
+                            IconButton(
+                                onClick = { viewModel.setShowCameraOverlay(true) },
+                                modifier = Modifier.testTag("topbar_camera_ar_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CameraAlt,
+                                    contentDescription = stringResource(R.string.cd_camera_ar_open)
+                                )
+                            }
+                            IconButton(
+                                onClick = { viewModel.setShowGuideSheet(true) },
+                                modifier = Modifier.testTag("guide_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.HelpOutline,
+                                    contentDescription = stringResource(R.string.cd_guide_sheet)
+                                )
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.surface
+                        )
+                    )
+                },
+                bottomBar = {
+                    if (!useNavigationRail) {
+                        NavigationBar(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                        ) {
+                            navItems.forEach { (tab, label, icons) ->
+                                val selected = state.activeTab == tab
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { viewModel.selectTab(tab) },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) icons.first else icons.second,
+                                            contentDescription = label
+                                        )
+                                    },
+                                    label = { Text(label) },
+                                    modifier = Modifier.testTag("tab_${tab.name.lowercase()}")
+                                )
+                            }
+                        }
+                    }
+                }
+            ) { innerPadding ->
+                when (state.activeTab) {
+                    AppTab.SCANNER -> ScannerScreen(
+                        state = state,
+                        onToggleLiveSensor = viewModel::toggleLiveSensorFollowing,
+                        onLockLiveReading = viewModel::lockLiveReadingNow,
+                        onAzimuthChange = viewModel::setManualAzimuth,
+                        onHorizonChange = viewModel::setManualHorizon,
+                        onSelectSeason = viewModel::selectSeason,
+                        onScrubMinute = viewModel::setScrubbedMinute,
+                        onCaptureSpot = { isA -> viewModel.captureSpot(isA) },
+                        onOpenCameraAr = { viewModel.setShowCameraOverlay(true) },
+                        onDismissIntro = viewModel::dismissIntroBanner,
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                    AppTab.PRAXIS -> PraxisScreen(
+                        state = state,
+                        onSelectMode = viewModel::selectPraxisMode,
+                        onSelectMonth = viewModel::selectMonth,
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                    AppTab.COMPARE -> CompareScreen(
+                        state = state,
+                        onCaptureSpot = { isA -> viewModel.captureSpot(isA) },
+                        onClearSpot = { isA -> viewModel.clearSpot(isA) },
+                        onOpenGuide = { viewModel.setShowGuideSheet(true) },
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                }
+            }
+        }
+    }
+
+    if (state.showCitySheet) {
+        CityPickerSheet(
+            selectedCity = state.selectedCity,
+            customLatitude = state.customLatitude,
+            onSelectCity = viewModel::selectCity,
+            onLatitudeChange = viewModel::setCustomLatitude,
+            onDismiss = { viewModel.setShowCitySheet(false) }
+        )
+    }
+
+    if (state.showGuideSheet) {
+        SightingGuideSheet(
+            onDismiss = { viewModel.setShowGuideSheet(false) }
+        )
+    }
+
+    if (state.showCameraOverlay) {
+        CameraOverlayScreen(
+            state = state,
+            onApplyAim = viewModel::applyCameraAim,
+            onClose = { viewModel.setShowCameraOverlay(false) }
+        )
+    }
+}

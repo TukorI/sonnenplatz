@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">SonnenPlatz</string>
+    <string name="tab_scanner">Peiler</string>
+    <string name="tab_praxis">Praxis</string>
+    <string name="tab_compare">Vergleich</string>
+    <string name="cd_city_picker">Standort und Breitengrad wählen</string>
+    <string name="cd_guide_sheet">Anleitung zur Fenster-Peilung öffnen</string>
+    <string name="cd_capture_spot_a">Messung als Spot A speichern</string>
+    <string name="cd_capture_spot_b">Messung als Spot B speichern</string>
+    <string name="cd_hero_illustration">Sonnendurchfluteter Wohnraum mit Schreibtisch und Monstera-Pflanze</string>
+    <string name="cd_camera_ar_open">Live-Kamera-Sonnenbogen öffnen</string>
+    <string name="cd_camera_ar_close">Kamera-Overlay schließen</string>
+    <string name="cd_export_pdf">Besichtigungs-Bericht als PDF teilen</string>
+    <string name="cd_export_image">Besichtigungs-Vergleich als Bild teilen</string>
+</resources>

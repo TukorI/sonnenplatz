@@ -1,0 +1,594 @@
+package com.example.ui.screens
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BookmarkAdd
+import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Sensors
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.R
+import com.example.domain.SeasonPreset
+import com.example.domain.SolarEngine
+import com.example.ui.SonnenPlatzUiState
+import com.example.ui.components.LuxMeterCard
+import com.example.ui.components.SolarDomeCanvas
+import com.example.ui.theme.MonoMetricLarge
+import com.example.ui.theme.MonoMetricMedium
+import com.example.ui.theme.MonoMetricSmall
+import com.example.ui.theme.SolarGlareAlert
+import kotlin.math.roundToInt
+
+private val CardinalPresets = listOf(
+    0.0 to "N",
+    45.0 to "NO",
+    90.0 to "O",
+    135.0 to "SO",
+    180.0 to "S",
+    225.0 to "SW",
+    270.0 to "W",
+    315.0 to "NW"
+)
+
+@Composable
+fun ScannerScreen(
+    state: SonnenPlatzUiState,
+    onToggleLiveSensor: () -> Unit,
+    onLockLiveReading: () -> Unit,
+    onAzimuthChange: (Double) -> Unit,
+    onHorizonChange: (Double) -> Unit,
+    onSelectSeason: (SeasonPreset) -> Unit,
+    onScrubMinute: (Int) -> Unit,
+    onCaptureSpot: (Boolean) -> Unit,
+    onOpenCameraAr: () -> Unit,
+    onDismissIntro: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val scrollState = rememberScrollState()
+
+    BoxWithConstraints(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        val isWide = maxWidth >= 760.dp
+
+        Column(
+            modifier = Modifier
+                .widthIn(max = 960.dp)
+                .fillMaxWidth()
+                .verticalScroll(scrollState)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            AnimatedVisibility(visible = !state.hideIntroBanner) {
+                Surface(
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.tertiaryContainer
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Fenster- & Balkon-Sonnenpeiler",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = "Richte die Rückseite ans Fenster oder stelle die Himmelsrichtung manuell ein — sofort siehst du Jahres-Sonne, Blendung & Pflanzenlicht.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.9f)
+                            )
+                        }
+                        IconButton(
+                            onClick = onDismissIntro,
+                            modifier = Modifier.testTag("dismiss_intro_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Hinweis schließen",
+                                tint = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Hero Telemetry Summary Strip
+            TelemetrySummaryCard(
+                state = state,
+                onToggleLiveSensor = onToggleLiveSensor,
+                onLockLiveReading = onLockLiveReading,
+                onOpenCameraAr = onOpenCameraAr
+            )
+
+            if (isWide) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        DomeAndSeasonBlock(
+                            state = state,
+                            onSelectSeason = onSelectSeason,
+                            onScrubMinute = onScrubMinute
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        CalibrationControlsCard(
+                            azimuthDeg = state.windowAzimuthDeg,
+                            horizonDeg = state.horizonDeg,
+                            onAzimuthChange = onAzimuthChange,
+                            onHorizonChange = onHorizonChange
+                        )
+                        LuxMeterCard(
+                            lux = state.effectiveLux,
+                            hasSensor = state.liveSensor.hasLightSensor,
+                            luxCategory = state.luxCategory
+                        )
+                        SpotQuickCaptureBar(
+                            hasSpotA = state.spotA != null,
+                            hasSpotB = state.spotB != null,
+                            onCaptureSpot = onCaptureSpot
+                        )
+                    }
+                }
+            } else {
+                DomeAndSeasonBlock(
+                    state = state,
+                    onSelectSeason = onSelectSeason,
+                    onScrubMinute = onScrubMinute
+                )
+                CalibrationControlsCard(
+                    azimuthDeg = state.windowAzimuthDeg,
+                    horizonDeg = state.horizonDeg,
+                    onAzimuthChange = onAzimuthChange,
+                    onHorizonChange = onHorizonChange
+                )
+                LuxMeterCard(
+                    lux = state.effectiveLux,
+                    hasSensor = state.liveSensor.hasLightSensor,
+                    luxCategory = state.luxCategory
+                )
+                SpotQuickCaptureBar(
+                    hasSpotA = state.spotA != null,
+                    hasSpotB = state.spotB != null,
+                    onCaptureSpot = onCaptureSpot
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+    }
+}
+
+@Composable
+private fun TelemetrySummaryCard(
+    state: SonnenPlatzUiState,
+    onToggleLiveSensor: () -> Unit,
+    onLockLiveReading: () -> Unit,
+    onOpenCameraAr: () -> Unit
+) {
+    val dirShort = SolarEngine.cardinalDirectionLabel(state.windowAzimuthDeg)
+    val sunWindow = if (state.dayAnalysis.firstWindowSunMinute != null && state.dayAnalysis.lastWindowSunMinute != null) {
+        "${SolarEngine.formatMinute(state.dayAnalysis.firstWindowSunMinute)}–${SolarEngine.formatMinute(state.dayAnalysis.lastWindowSunMinute)}"
+    } else {
+        "Kein Direktlicht"
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        tonalElevation = 2.dp
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "Fenster-Ausrichtung",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(
+                            text = "${state.windowAzimuthDeg.roundToInt()}°",
+                            style = MonoMetricLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "$dirShort · Horizont ${state.horizonDeg.roundToInt()}°",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(bottom = 2.dp)
+                        )
+                    }
+                }
+
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = "Sonne (${state.selectedSeason.label})",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = SolarEngine.formatHours(state.dayAnalysis.directSunHours),
+                        style = MonoMetricLarge,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Rounded.WbSunny,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Fenster: $sunWindow",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                if (state.dayAnalysis.glareHours > 0.25f) {
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = SolarGlareAlert.copy(alpha = 0.14f)
+                    ) {
+                        Text(
+                            text = "Blendung ${SolarEngine.formatHours(state.dayAnalysis.glareHours)}",
+                            style = MonoMetricSmall,
+                            color = SolarGlareAlert,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (state.isLiveSensorFollowing) {
+                    Button(
+                        onClick = onLockLiveReading,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("lock_sensor_button"),
+                        contentPadding = PaddingValues(vertical = 12.dp)
+                    ) {
+                        Icon(imageVector = Icons.Rounded.Lock, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Peilung übernehmen")
+                    }
+                    OutlinedButton(
+                        onClick = onToggleLiveSensor,
+                        modifier = Modifier.testTag("cancel_live_sensor_button"),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+                    ) {
+                        Text("Manuell")
+                    }
+                } else {
+                    FilledTonalButton(
+                        onClick = onToggleLiveSensor,
+                        enabled = state.liveSensor.hasOrientationSensor,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("lock_sensor_button"),
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        ),
+                        contentPadding = PaddingValues(vertical = 12.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (state.liveSensor.hasOrientationSensor) {
+                                Icons.Rounded.Sensors
+                            } else {
+                                Icons.Rounded.Explore
+                            },
+                            contentDescription = null
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            if (state.liveSensor.hasOrientationSensor) {
+                                "Live-Sensor"
+                            } else {
+                                "Manuell"
+                            }
+                        )
+                    }
+                    Button(
+                        onClick = onOpenCameraAr,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("open_camera_ar_button"),
+                        contentPadding = PaddingValues(vertical = 12.dp)
+                    ) {
+                        Icon(imageVector = Icons.Rounded.CameraAlt, contentDescription = null)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Kamera-AR")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DomeAndSeasonBlock(
+    state: SonnenPlatzUiState,
+    onSelectSeason: (SeasonPreset) -> Unit,
+    onScrubMinute: (Int) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Season selector chips
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            SeasonPreset.entries.forEach { preset ->
+                FilterChip(
+                    selected = state.selectedSeason == preset,
+                    onClick = { onSelectSeason(preset) },
+                    label = { Text(preset.label) },
+                    modifier = Modifier.testTag("season_chip_${preset.name.lowercase()}")
+                )
+            }
+        }
+
+        SolarDomeCanvas(
+            windowAzimuthDeg = state.windowAzimuthDeg,
+            horizonDeg = state.horizonDeg,
+            dayAnalysis = state.dayAnalysis,
+            currentSunPosition = state.currentSunPosition,
+            scrubbedMinute = state.scrubbedMinuteOfDay
+        )
+
+        // Time-of-day scrubber
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerLow
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Tageszeit-Simulation",
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    Text(
+                        text = "${SolarEngine.formatMinute(state.scrubbedMinuteOfDay)} Uhr · Höhe ${state.currentSunPosition.elevationDeg.roundToInt()}°",
+                        style = MonoMetricSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                Slider(
+                    value = state.scrubbedMinuteOfDay.toFloat(),
+                    onValueChange = { onScrubMinute(it.roundToInt()) },
+                    valueRange = 240f..1320f,
+                    modifier = Modifier.testTag("time_scrubber_slider")
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CalibrationControlsCard(
+    azimuthDeg: Double,
+    horizonDeg: Double,
+    onAzimuthChange: (Double) -> Unit,
+    onHorizonChange: (Double) -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        tonalElevation = 1.dp
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "Feinjustierung & Gegenüber-Bebauung",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Quick Cardinal chips
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                CardinalPresets.forEach { (deg, label) ->
+                    val isNear = kotlin.math.abs(SolarEngine.angleDifferenceDeg(azimuthDeg, deg)) < 22.5
+                    FilterChip(
+                        selected = isNear,
+                        onClick = { onAzimuthChange(deg) },
+                        label = {
+                            Text(
+                                text = label,
+                                fontWeight = if (isNear) FontWeight.Bold else FontWeight.Medium
+                            )
+                        },
+                        modifier = Modifier.testTag("cardinal_chip_$label")
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Kompass-Winkel",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Text(
+                    text = "${azimuthDeg.roundToInt()}° (${SolarEngine.cardinalDirectionFull(azimuthDeg)})",
+                    style = MonoMetricSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            Slider(
+                value = azimuthDeg.toFloat(),
+                onValueChange = { onAzimuthChange(it.toDouble()) },
+                valueRange = 0f..359f,
+                modifier = Modifier.testTag("azimuth_slider")
+            )
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Horizont / Dachkante gegenüber",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Text(
+                    text = "${horizonDeg.roundToInt()}°",
+                    style = MonoMetricMedium,
+                    color = MaterialTheme.colorScheme.tertiary
+                )
+            }
+            Slider(
+                value = horizonDeg.toFloat(),
+                onValueChange = { onHorizonChange(it.toDouble()) },
+                valueRange = 0f..65f,
+                modifier = Modifier.testTag("horizon_slider")
+            )
+            Text(
+                text = "0° = freies Feld · 15° = lockere Vorstadt · 35°+ = enger Innenhof",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun SpotQuickCaptureBar(
+    hasSpotA: Boolean,
+    hasSpotB: Boolean,
+    onCaptureSpot: (Boolean) -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "Für Zimmer-Vergleich merken",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                FilledTonalButton(
+                    onClick = { onCaptureSpot(true) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("capture_spot_a_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.BookmarkAdd,
+                        contentDescription = stringResource(R.string.cd_capture_spot_a)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(if (hasSpotA) "Spot A aktualisieren" else "Als Spot A")
+                }
+                FilledTonalButton(
+                    onClick = { onCaptureSpot(false) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("capture_spot_b_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.BookmarkAdd,
+                        contentDescription = stringResource(R.string.cd_capture_spot_b)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(if (hasSpotB) "Spot B aktualisieren" else "Als Spot B")
+                }
+            }
+        }
+    }
+}
