@@ -229,13 +229,19 @@ fun localizedSolarRating(yieldPercent: Int): String = stringResource(
 )
 
 @Composable
-fun localizedSolarTip(windowAzimuthDeg: Double, horizonDeg: Double, yieldPercent: Int): String {
+fun localizedSolarTip(
+    windowAzimuthDeg: Double,
+    horizonDeg: Double,
+    yieldPercent: Int,
+    isSouthernHemisphere: Boolean = false
+): String {
     val dir = localizedCardinalFull(windowAzimuthDeg)
+    val equatorDir = stringResource(if (isSouthernHemisphere) R.string.cardinal_n_full else R.string.cardinal_s_full)
     return when {
         horizonDeg > 35.0 -> stringResource(R.string.solar_tip_blocked, horizonDeg.roundToInt())
         yieldPercent >= 70 -> stringResource(R.string.solar_tip_south, dir)
         yieldPercent >= 40 -> stringResource(R.string.solar_tip_ew)
-        else -> stringResource(R.string.solar_tip_low, dir)
+        else -> stringResource(R.string.solar_tip_low, dir, equatorDir)
     }
 }
 

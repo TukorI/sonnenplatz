@@ -1,5 +1,6 @@
 package com.example.data
 
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -71,6 +72,7 @@ object InspectionExporter {
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = mimeType
             putExtra(Intent.EXTRA_STREAM, uri)
+            clipData = ClipData.newRawUri("", uri)
             putExtra(
                 Intent.EXTRA_SUBJECT,
                 context.getString(R.string.export_share_subject, state.selectedCity.name)
@@ -309,7 +311,7 @@ object InspectionExporter {
             val verdictRect = RectF(margin, cursorY, pageW - margin, cursorY + 86f)
             val verdictBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = "#CBEFE0".toColorInt() }
             canvas.drawRoundRect(verdictRect, 12f, 12f, verdictBg)
-            canvas.drawText(context.getString(R.string.compare_verdict_title), margin + 14f, cursorY + 24f, sectionPaint)
+            drawTextFitted(canvas, context.getString(R.string.compare_verdict_title), margin + 14f, cursorY + 24f, sectionPaint, contentW - 28f)
 
             val diff = spotA.annualDirectHours - spotB.annualDirectHours
             val line1 = when {
@@ -327,8 +329,8 @@ object InspectionExporter {
             drawTextFitted(canvas, line2, margin + 14f, cursorY + 64f, bodyPaint, verdictWidth)
             cursorY += 108f
         } else {
-            drawSpotBox(context, canvas, margin, cursorY, contentW, 160f, context.getString(R.string.export_badge_single), spotA, isSouthern, cardPaint, borderPaint, sectionPaint, accentPaint, bodyPaint)
-            cursorY += 182f
+            drawSpotBox(context, canvas, margin, cursorY, contentW, 176f, context.getString(R.string.export_badge_single), spotA, isSouthern, cardPaint, borderPaint, sectionPaint, accentPaint, bodyPaint)
+            cursorY += 196f
         }
 
         if (custom?.includeChecklist == true && state.savedSpots.isNotEmpty()) {
@@ -349,10 +351,10 @@ object InspectionExporter {
         }
 
         // 12-Month Chart Section
-        canvas.drawText(context.getString(R.string.export_chart_title), margin, cursorY + 12f, sectionPaint)
+        drawTextFitted(canvas, context.getString(R.string.export_chart_title), margin, cursorY + 12f, sectionPaint, contentW)
         cursorY += 26f
 
-        val chartRect = RectF(margin, cursorY, pageW - margin, cursorY + 260f)
+        val chartRect = RectF(margin, cursorY, pageW - margin, cursorY + 272f)
         canvas.drawRoundRect(chartRect, 14f, 14f, cardPaint)
         canvas.drawRoundRect(chartRect, 14f, 14f, borderPaint)
 
@@ -384,46 +386,52 @@ object InspectionExporter {
         drawMonthlyChart(
             context = context,
             canvas = canvas,
-            area = RectF(margin + 24f, cursorY + 28f, pageW - margin - 20f, cursorY + 220f),
+            area = RectF(margin + 24f, cursorY + 24f, pageW - margin - 20f, cursorY + 214f),
             monthsA = spotAMonths,
             monthsB = spotBMonths
         )
 
         // Legend under chart
-        val legendY = cursorY + 244f
+        val legendY = cursorY + 254f
         val barAPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = "#E87A14".toColorInt() }
         val barBPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = "#236B52".toColorInt() }
         val glarePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = "#D94F30".toColorInt() }
 
         canvas.drawCircle(margin + 24f, legendY - 4f, 5f, barAPaint)
-        canvas.drawText(
+        drawTextFitted(
+            canvas,
             if (spotB != null) context.getString(R.string.export_legend_spot_a)
             else context.getString(R.string.export_legend_single),
             margin + 34f,
             legendY,
-            bodyPaint
+            bodyPaint,
+            132f
         )
 
         if (spotB != null) {
             canvas.drawCircle(margin + 175f, legendY - 4f, 5f, barBPaint)
-            canvas.drawText(context.getString(R.string.export_legend_spot_b), margin + 185f, legendY, bodyPaint)
+            drawTextFitted(canvas, context.getString(R.string.export_legend_spot_b), margin + 185f, legendY, bodyPaint, contentW - 185f)
         } else {
             canvas.drawCircle(margin + 175f, legendY - 4f, 5f, glarePaint)
-            canvas.drawText(context.getString(R.string.export_legend_glare), margin + 185f, legendY, bodyPaint)
+            drawTextFitted(canvas, context.getString(R.string.export_legend_glare), margin + 185f, legendY, bodyPaint, contentW - 185f)
         }
 
         // Footer
-        canvas.drawText(
+        drawTextFitted(
+            canvas,
             context.getString(R.string.export_footer_disclaimer),
             margin,
             pageH - 44f,
-            subtitlePaint
+            subtitlePaint,
+            contentW
         )
-        canvas.drawText(
+        drawTextFitted(
+            canvas,
             context.getString(R.string.export_footer_brand),
             margin,
             pageH - 28f,
-            subtitlePaint
+            subtitlePaint,
+            contentW
         )
     }
 
@@ -720,22 +728,26 @@ object InspectionExporter {
         monthsA.forEachIndexed { idx, mA ->
             val centerX = area.left + slotW * idx + slotW / 2f
             if (monthsB != null) {
-                val mB = monthsB[idx]
+                val mB = monthsB.getOrNull(idx)
                 val barW = slotW * 0.32f
-                val hA = (mA.directHours / maxVal).coerceIn(0.02f, 1f) * area.height()
-                val hB = (mB.directHours / maxVal).coerceIn(0.02f, 1f) * area.height()
+                val hA = (mA.directHours.takeIf { it.isFinite() } ?: 0f) / maxVal
+                val hAPx = hA.coerceIn(0.02f, 1f) * area.height()
                 canvas.drawRoundRect(
-                    RectF(centerX - barW - 1.5f, area.bottom - hA, centerX - 1.5f, area.bottom),
+                    RectF(centerX - barW - 1.5f, area.bottom - hAPx, centerX - 1.5f, area.bottom),
                     4f,
                     4f,
                     barAPaint
                 )
-                canvas.drawRoundRect(
-                    RectF(centerX + 1.5f, area.bottom - hB, centerX + barW + 1.5f, area.bottom),
-                    4f,
-                    4f,
-                    barBPaint
-                )
+                if (mB != null) {
+                    val hB = (mB.directHours.takeIf { it.isFinite() } ?: 0f) / maxVal
+                    val hBPx = hB.coerceIn(0.02f, 1f) * area.height()
+                    canvas.drawRoundRect(
+                        RectF(centerX + 1.5f, area.bottom - hBPx, centerX + barW + 1.5f, area.bottom),
+                        4f,
+                        4f,
+                        barBPaint
+                    )
+                }
             } else {
                 val barW = slotW * 0.52f
                 val hA = (mA.directHours / maxVal).coerceIn(0.02f, 1f) * area.height()

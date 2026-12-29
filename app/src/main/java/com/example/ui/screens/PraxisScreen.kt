@@ -54,6 +54,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.PreferencesRepository
 import com.example.domain.PendingProAction
 import com.example.domain.PlantEvaluation
 import com.example.domain.PlantFitLevel
@@ -370,8 +371,11 @@ private fun PlantsSection(
                     )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
+                val atCustomPlantLimit = state.proFeatures.customPlantProfiles &&
+                    state.customPlants.size >= PreferencesRepository.MAX_CUSTOM_PLANTS
                 FilledTonalButton(
                     onClick = onRequestAddCustomPlant,
+                    enabled = !atCustomPlantLimit,
                     modifier = Modifier.testTag("add_custom_plant_button")
                 ) {
                     Icon(
@@ -463,12 +467,12 @@ private fun PlantsSection(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = localizedPlantName(item.plant.name),
+                                    text = if (item.plant.isCustom) item.plant.name else localizedPlantName(item.plant.name),
                                     style = MaterialTheme.typography.titleSmall,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = localizedPlantBotanical(item.plant.botanical),
+                                    text = if (item.plant.isCustom) item.plant.botanical else localizedPlantBotanical(item.plant.botanical),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -531,7 +535,7 @@ private fun PlantsSection(
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = localizedPlantHint(item.plant.name, item.plant.indoorHint),
+                            text = if (item.plant.isCustom) item.plant.indoorHint else localizedPlantHint(item.plant.name, item.plant.indoorHint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -570,7 +574,10 @@ private fun AddCustomPlantDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.plants_dialog_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it.take(60) },
@@ -738,7 +745,12 @@ private fun BalconySolarSection(
             )
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = localizedSolarTip(state.windowAzimuthDeg, state.horizonDeg, solar.yieldPercent),
+                text = localizedSolarTip(
+                    state.windowAzimuthDeg,
+                    state.horizonDeg,
+                    solar.yieldPercent,
+                    isSouthernHemisphere = state.customLatitude < 0.0
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -774,7 +786,7 @@ private fun BalconySolarSection(
                     Text("${cfg.tiltDeg}°", style = MonoMetricSmall, color = MaterialTheme.colorScheme.primary)
                 }
                 Slider(
-                    value = cfg.tiltDeg.toFloat(),
+                    value = cfg.tiltDeg.toFloat().coerceIn(0f, 90f),
                     onValueChange = { onUpdateSolarConfig(cfg.copy(tiltDeg = it.roundToInt())) },
                     valueRange = 0f..90f,
                     modifier = Modifier.testTag("solar_tilt_slider")
@@ -791,7 +803,7 @@ private fun BalconySolarSection(
                     )
                 }
                 Slider(
-                    value = cfg.priceEuroPerKwh.toFloat(),
+                    value = cfg.priceEuroPerKwh.toFloat().coerceIn(0.15f, 0.65f),
                     onValueChange = { onUpdateSolarConfig(cfg.copy(priceEuroPerKwh = it.toDouble())) },
                     valueRange = 0.15f..0.65f,
                     modifier = Modifier.testTag("solar_price_slider")

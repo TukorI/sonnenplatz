@@ -1,8 +1,11 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,6 +64,7 @@ import kotlin.math.sin
  * - Today's sun path colored by direct sun vs. glare vs. obstructed/behind window
  * - Glowing current sun orb at the scrubbed minute of day
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SolarDomeCanvas(
     windowAzimuthDeg: Double,
@@ -129,6 +133,7 @@ fun SolarDomeCanvas(
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val radius = min(size.width, size.height) * 0.43f
+                    if (radius <= 1f) return@Canvas
                     val center = Offset(size.width / 2f, size.height / 2f)
 
                     // 1. Night/Day sky dome gradient circle
@@ -190,6 +195,40 @@ fun SolarDomeCanvas(
                             center = center,
                             style = Stroke(width = 1.2.dp.toPx())
                         )
+                    }
+
+                    // 4a. Custom measured skyline contour (matches effectiveHorizonAt math)
+                    if (skylineProfile.isNotEmpty()) {
+                        val sortedSky = skylineProfile.sortedBy { it.azimuthDeg }
+                        val skyPath = Path()
+                        var started = false
+                        sortedSky.forEach { pt ->
+                            val projected = projectPolar(center, radius, pt.azimuthDeg, pt.elevationDeg, windowAzimuthDeg)
+                            if (!started) {
+                                skyPath.moveTo(projected.x, projected.y)
+                                started = true
+                            } else {
+                                skyPath.lineTo(projected.x, projected.y)
+                            }
+                        }
+                        if (sortedSky.size >= 3) {
+                            skyPath.close()
+                        }
+                        if (sortedSky.size >= 2) {
+                            drawPath(
+                                path = skyPath,
+                                color = Color(0xFF7BE0AD),
+                                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+                            )
+                        }
+                        sortedSky.forEach { pt ->
+                            val projected = projectPolar(center, radius, pt.azimuthDeg, pt.elevationDeg, windowAzimuthDeg)
+                            drawCircle(
+                                color = Color(0xFF7BE0AD),
+                                radius = 3.5.dp.toPx(),
+                                center = projected
+                            )
+                        }
                     }
 
                     // 4b. Upper balcony / loggia overhang shading near zenith (inner center circle)
@@ -320,14 +359,13 @@ fun SolarDomeCanvas(
             Spacer(modifier = Modifier.height(10.dp))
 
             // Legend row
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 LegendDot(color = SolarAmberGlow, label = stringResource(R.string.dome_legend_direct))
-                Spacer(modifier = Modifier.width(10.dp))
                 LegendDot(color = SolarGlareAlert, label = stringResource(R.string.dome_legend_glare))
-                Spacer(modifier = Modifier.width(10.dp))
                 LegendDot(
                     color = SolarHorizonWall,
                     label = if (overhangDeg < 89.5) {

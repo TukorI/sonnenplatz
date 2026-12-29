@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -44,13 +45,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.ExportFormat
 import com.example.data.InspectionExporter
@@ -85,11 +85,6 @@ fun CompareScreen(
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
-    val previewPainter = if (LocalInspectionMode.current) {
-        painterResource(R.drawable.img_sun_hero)
-    } else {
-        null
-    }
 
     BoxWithConstraints(
         modifier = modifier.fillMaxSize(),
@@ -113,11 +108,9 @@ fun CompareScreen(
                 tonalElevation = 1.dp
             ) {
                 Column {
-                    AsyncImage(
-                        model = R.drawable.img_sun_hero,
+                    Image(
+                        painter = painterResource(R.drawable.img_sun_hero),
                         contentDescription = stringResource(R.string.cd_hero_illustration),
-                        placeholder = previewPainter,
-                        error = previewPainter,
                         modifier = Modifier
                             .fillMaxWidth()
                             .aspectRatio(16f / 9f)
@@ -376,12 +369,16 @@ private fun MetricBox(label: String, value: String, modifier: Modifier = Modifie
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = value,
                 style = MonoMetricSmall,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

@@ -1,6 +1,6 @@
-Version 1.1 – Precision, Overhangs & Multi-Room:
-• Balcony overhang / loggia shading angle (40°–90°) blocks high summer midday sun
-• Camera AR: Dynamic field of view (FOV) read directly from camera lens characteristics
-• Horizon profile: Edit, add, or delete individual horizon points outside camera view
-• Apartment grouping: Group saved rooms by apartment & include summary in PDF/PNG reports
-• Exact IANA timezones (DST), R8 shrinking & code polish
+Version 1.1.0 – Precision, Overhangs & F-Droid Launch:
+• Balcony overhang / loggia shading (40°–90°) & dynamic Camera2 lens FOV
+• Offline true-north geomagnetic declination correction (GeomagneticField)
+• Sunrise/sunset & peak sun elevation in Scanner plus compact 360dp top bar
+• Edit horizon points outside camera view; apartment grouping & multi-page PDF
+• Lean FOSS build without OkHttp/Coil or INTERNET permission; early-launch state fix

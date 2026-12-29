@@ -260,22 +260,31 @@ class PreferencesRepository(private val context: Context) {
             if (json.isNullOrBlank()) return emptyList()
             return runCatching {
                 val arr = JSONArray(json)
-                buildList {
-                    for (i in 0 until arr.length().coerceAtMost(MAX_SKYLINE_POINTS)) {
-                        val obj = arr.optJSONObject(i) ?: continue
-                        val az = obj.optDouble("az", Double.NaN)
-                        val el = obj.optDouble("el", Double.NaN)
-                        if (az.isFinite() && el.isFinite()) {
-                            add(SkylinePoint(((az % 360.0) + 360.0) % 360.0, el.coerceIn(0.0, 65.0)))
+                val result = mutableListOf<SkylinePoint>()
+                for (i in 0 until arr.length().coerceAtMost(MAX_SKYLINE_POINTS)) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val az = obj.optDouble("az", Double.NaN)
+                    val el = obj.optDouble("el", Double.NaN)
+                    if (az.isFinite() && el.isFinite()) {
+                        val normAz = ((az % 360.0) + 360.0) % 360.0
+                        if (result.none { kotlin.math.abs(com.example.domain.SolarEngine.angleDifferenceDeg(it.azimuthDeg, normAz)) < 0.5 }) {
+                            result += SkylinePoint(normAz, el.coerceIn(0.0, 65.0))
                         }
                     }
                 }
+                result
             }.getOrDefault(emptyList())
         }
 
+        private fun finiteNonNegative(value: Float, fallback: Float = 0f): Float =
+            if (value.isFinite()) value.coerceAtLeast(0f) else fallback
+
+        private fun finiteNonNegativeDouble(value: Double, fallback: Double = 0.0): Double =
+            if (value.isFinite()) value.coerceAtLeast(0.0) else fallback
+
         internal fun encodeSavedSpots(spots: List<SavedSpotRecord>): String {
             val arr = JSONArray()
-            spots.take(MAX_SAVED_SPOTS).forEach { spot ->
+            spots.distinctBy { it.id }.take(MAX_SAVED_SPOTS).forEach { spot ->
                 val obj = JSONObject()
                     .put("id", spot.id.take(48))
                     .put("label", spot.label.trim().take(80))
@@ -284,11 +293,11 @@ class PreferencesRepository(private val context: Context) {
                     .put("az", if (spot.azimuthDeg.isFinite()) ((spot.azimuthDeg % 360.0) + 360.0) % 360.0 else 180.0)
                     .put("hor", if (spot.horizonDeg.isFinite()) spot.horizonDeg.coerceIn(0.0, 65.0) else 14.0)
                     .put("overhang", if (spot.overhangDeg.isFinite()) spot.overhangDeg.coerceIn(40.0, 90.0) else 90.0)
-                    .put("today", spot.todaySunHours.toDouble())
-                    .put("winter", spot.winterSunHours.toDouble())
-                    .put("summer", spot.summerSunHours.toDouble())
-                    .put("annual", spot.annualDirectHours)
-                    .put("glare", spot.glareHoursToday.toDouble())
+                    .put("today", finiteNonNegative(spot.todaySunHours).toDouble())
+                    .put("winter", finiteNonNegative(spot.winterSunHours).toDouble())
+                    .put("summer", finiteNonNegative(spot.summerSunHours).toDouble())
+                    .put("annual", spot.annualDirectHours.coerceAtLeast(0))
+                    .put("glare", finiteNonNegative(spot.glareHoursToday).toDouble())
                     .put("verdict", spot.verdictTitle.take(80))
                     .put("cDry", spot.checkDryAndMoldFree)
                     .put("cPower", spot.checkPowerSocket)
@@ -306,9 +315,11 @@ class PreferencesRepository(private val context: Context) {
             return runCatching {
                 val arr = JSONArray(json)
                 buildList {
+                    val seenIds = mutableSetOf<String>()
                     for (i in 0 until arr.length().coerceAtMost(MAX_SAVED_SPOTS)) {
                         val obj = arr.optJSONObject(i) ?: continue
-                        val id = obj.optString("id").takeIf { it.isNotBlank() } ?: continue
+                        val id = obj.optString("id").takeIf { it.isNotBlank() }?.take(48) ?: continue
+                        if (!seenIds.add(id)) continue
                         val az = obj.optDouble("az", 180.0)
                         val hor = obj.optDouble("hor", 14.0)
                         val overhang = obj.optDouble("overhang", 90.0)
@@ -325,11 +336,11 @@ class PreferencesRepository(private val context: Context) {
                                 horizonDeg = if (hor.isFinite()) hor.coerceIn(0.0, 65.0) else 14.0,
                                 overhangDeg = if (overhang.isFinite()) overhang.coerceIn(40.0, 90.0) else 90.0,
                                 measuredLux = lux,
-                                todaySunHours = obj.optDouble("today", 0.0).toFloat().coerceAtLeast(0f),
-                                winterSunHours = obj.optDouble("winter", 0.0).toFloat().coerceAtLeast(0f),
-                                summerSunHours = obj.optDouble("summer", 0.0).toFloat().coerceAtLeast(0f),
+                                todaySunHours = finiteNonNegativeDouble(obj.optDouble("today", 0.0)).toFloat(),
+                                winterSunHours = finiteNonNegativeDouble(obj.optDouble("winter", 0.0)).toFloat(),
+                                summerSunHours = finiteNonNegativeDouble(obj.optDouble("summer", 0.0)).toFloat(),
                                 annualDirectHours = obj.optInt("annual", 0).coerceAtLeast(0),
-                                glareHoursToday = obj.optDouble("glare", 0.0).toFloat().coerceAtLeast(0f),
+                                glareHoursToday = finiteNonNegativeDouble(obj.optDouble("glare", 0.0)).toFloat(),
                                 verdictTitle = obj.optString("verdict").take(80),
                                 checkDryAndMoldFree = obj.optBoolean("cDry", false),
                                 checkPowerSocket = obj.optBoolean("cPower", false),
@@ -343,14 +354,16 @@ class PreferencesRepository(private val context: Context) {
 
         internal fun encodeCustomPlants(plants: List<PlantProfile>): String {
             val arr = JSONArray()
-            plants.take(MAX_CUSTOM_PLANTS).forEach { plant ->
+            plants.distinctBy { it.id }.take(MAX_CUSTOM_PLANTS).forEach { plant ->
+                val safeMin = if (plant.minSunHours.isFinite()) plant.minSunHours.coerceIn(0f, 12f) else 1f
+                val safeMax = if (plant.maxSunHours.isFinite()) plant.maxSunHours.coerceIn(safeMin + 0.5f, 16f) else (safeMin + 4f).coerceAtMost(16f)
                 arr.put(
                     JSONObject()
                         .put("id", plant.id.take(48))
                         .put("name", plant.name.trim().take(60))
                         .put("botanical", plant.botanical.trim().take(60))
-                        .put("min", plant.minSunHours.coerceIn(0f, 12f).toDouble())
-                        .put("max", plant.maxSunHours.coerceIn(0.5f, 16f).toDouble())
+                        .put("min", safeMin.toDouble())
+                        .put("max", safeMax.toDouble())
                         .put("direct", plant.prefersDirectSun)
                         .put("hint", plant.indoorHint.trim().take(160))
                         .put("pet", plant.isPetSafe)
@@ -365,15 +378,23 @@ class PreferencesRepository(private val context: Context) {
             return runCatching {
                 val arr = JSONArray(json)
                 buildList {
+                    val seenIds = mutableSetOf<String>()
                     for (i in 0 until arr.length().coerceAtMost(MAX_CUSTOM_PLANTS)) {
                         val obj = arr.optJSONObject(i) ?: continue
                         val name = obj.optString("name").trim().take(60)
                         if (name.isBlank()) continue
-                        val minH = obj.optDouble("min", 1.0).toFloat().coerceIn(0f, 12f)
-                        val maxH = obj.optDouble("max", 6.0).toFloat().coerceIn(minH + 0.5f, 16f)
+                        var id = obj.optString("id").trim().take(48).ifBlank { "custom_$i" }
+                        if (!seenIds.add(id)) {
+                            id = "${id.take(40)}_$i"
+                            if (!seenIds.add(id)) continue
+                        }
+                        val rawMin = obj.optDouble("min", 1.0)
+                        val minH = (if (rawMin.isFinite()) rawMin else 1.0).toFloat().coerceIn(0f, 12f)
+                        val rawMax = obj.optDouble("max", 6.0)
+                        val maxH = (if (rawMax.isFinite()) rawMax else 6.0).toFloat().coerceIn(minH + 0.5f, 16f)
                         add(
                             PlantProfile(
-                                id = obj.optString("id").ifBlank { "custom_$i" },
+                                id = id,
                                 name = name,
                                 botanical = obj.optString("botanical").trim().take(60),
                                 minSunHours = minH,

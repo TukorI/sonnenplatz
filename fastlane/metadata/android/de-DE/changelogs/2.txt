@@ -1,6 +1,6 @@
-Version 1.1 – Präzision, Loggia & Multi-Raum:
-• Balkon-Überhang / Loggia: Oberen Verschattungswinkel (40°–90°) einstellen
-• Kamera-AR: Dynamisches Sichtfeld (FOV) direkt aus den Kamera-Linsendaten
-• Horizontprofil: Punkte jetzt auch außerhalb der Kamera bearbeiten & löschen
-• Wohnungs-Gruppierung: Gespeicherte Orte nach Wohnung ordnen & im PDF/PNG bündeln
-• Exakte IANA-Zeitzonen (inkl. Sommerzeit), R8-Optimierung & Feinschliff
+Version 1.1.0 – Präzision, Loggia & F-Droid-Start:
+• Balkon-Überhang / Loggia (40°–90°) & dynamisches Kamera-Sichtfeld (FOV)
+• Echter geografischer Norden via Offline-Deklination (GeomagneticField)
+• Sonnenauf-/-untergang & Maximalhöhe im Scanner sowie schmaler 360dp-Header
+• Horizontprofil auch außerhalb der Kamera bearbeiten; Wohnungs-Gruppierung & mehrseitiges PDF
+• FOSS-Build ohne OkHttp/Coil & ohne INTERNET-Berechtigung, inkl. Race-Condition-Fix

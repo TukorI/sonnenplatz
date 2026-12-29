@@ -59,7 +59,9 @@ fun YearlyHeatmapChart(
     modifier: Modifier = Modifier
 ) {
     val maxHours = max(8f, annualSummary.months.maxOfOrNull { it.directHours } ?: 8f)
-    val selectedMonth = annualSummary.months.getOrNull(selectedMonthIndex) ?: annualSummary.months.first()
+    val selectedMonth = annualSummary.months.getOrNull(selectedMonthIndex)
+        ?: annualSummary.months.firstOrNull()
+        ?: return
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -73,7 +75,7 @@ fun YearlyHeatmapChart(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.heatmap_title),
                         style = MaterialTheme.typography.titleMedium,
@@ -85,6 +87,7 @@ fun YearlyHeatmapChart(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                Spacer(modifier = Modifier.width(8.dp))
                 Surface(
                     shape = MaterialTheme.shapes.small,
                     color = MaterialTheme.colorScheme.secondaryContainer
@@ -179,6 +182,8 @@ fun YearlyHeatmapChart(
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                             ),
+                            maxLines = 1,
+                            softWrap = false,
                             color = if (isSelected) {
                                 MaterialTheme.colorScheme.primary
                             } else {
@@ -281,7 +286,7 @@ fun LuxMeterCard(
                 }
 
                 Text(
-                    text = if (lux != null) {
+                    text = if (lux != null && lux.isFinite() && lux >= 0f) {
                         stringResource(R.string.lux_value, lux.roundToInt())
                     } else {
                         stringResource(R.string.lux_placeholder)

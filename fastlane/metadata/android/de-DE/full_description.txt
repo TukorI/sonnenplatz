@@ -2,24 +2,25 @@ SonnenPlatz hilft dir bei Wohnungsbesichtigung, Homeoffice, Pflanzenpflege und B
 
 Halte dein Smartphone einfach ans Fenster oder stelle die Himmelsrichtung manuell ein und erkenne sofort, wie sich die Sonne im Tages- und Jahresverlauf verhält.
 
-Kostenlos enthalten:
-• Fenster- & Balkon-Peiler: Kompass- und Dachkanten-Winkel per Live-Sensor (inkl. Kalibrierungshinweis) oder manuell einstellen.
-• Weltweite Standorte ohne GPS: 39 Städte (DACH, Europa & weltweit) mit Suche sowie manuelle Breiten- und Längengrad-Regler inkl. Südhalbkugel-Unterstützung.
-• Himmels- & Fensterkuppel: Zeigt direkte Sonnenstunden, Gegenüber-Verschattung und Blend-Gefahr auf einen Blick.
-• Live-Kamera-Overlay: Projiziert Sonnenbögen (Heute, 21. Juni, 21. Dezember), Horizontlinie, Wasserwaage, Einfrieren-Funktion, eigenes Horizontprofil und Blend-Zeiten direkt über das Kamerabild. Es werden keine Aufnahmen gespeichert.
+Funktionen:
+• Fenster- & Balkon-Peiler: Kompass- und Dachkanten-Winkel per Live-Sensor (inkl. automatischer Nord-Deklinationskorrektur & Kalibrierungshinweis) oder manuell einstellen, samt Sonnenauf-/-untergang und Maximalhöhe.
+• Loggia & Balkon-Überhang (40°–90°): Berücksichtigt obere Überdachungen, die steile Sommer-Mittagssonne abschirmen — direkt in Himmelskuppel und Kamera-Overlay sichtbar.
+• Weltweite Standorte ohne GPS: 39 Städte (DACH, Europa & weltweit) mit Suche, exakten IANA-Zeitzonen (inkl. Sommerzeit) sowie manuellen Breiten- und Längengrad-Reglern inkl. Südhalbkugel.
+• Live-Kamera-Overlay: Projiziert Sonnenbögen (Heute, 21. Juni, 21. Dezember), dynamisches Kamera-Sichtfeld (FOV), Horizontlinie, Wasserwaage, Einfrieren-Funktion und Blend-Zeiten live über das Kamerabild. Es werden keine Aufnahmen gespeichert.
+• Individueller Horizont-Editor: Mehrpunkt-Horizontprofil im Kamera-Overlay oder direkt im Scanner bearbeiten, ergänzen und zurücksetzen.
 • 12-Monats-Sonnenprofil & Zeitreise: Simuliere Uhrzeiten (04:00–22:00 Uhr) und Jahreszeiten vom tiefsten Winter bis zum Hochsommer.
 • Schreibtisch & Monitor-Blendung: Erkennt kritische Blend-Monate und gibt konkrete Tipps zur Tisch-Ausrichtung.
 • Zimmerpflanzen- & Abstands-Match: Bewertet 10 gängige Pflanzen inkl. Suche, Filtern (Haustierfreundlich, Pflegeleicht), Fensterabstand und Live-Lichtsensor (Lux).
-• Balkon-Solar-Basis & Vergleich: Relatives Jahrespotenzial für ein 800-Wp-Balkonkraftwerk, zwei Fenster direkt vergleichen (Spot A vs. B), bis zu 2 Orte speichern sowie Home-Screen-Widget und Sprachwahl (DE/EN).
+• Balkon-Solar & Wohnungs-Check: Jahrespotenzial für ein 800-Wp-Balkonkraftwerk (optional frei anpassbar), zwei Fenster direkt vergleichen (Spot A vs. B) und Räume nach Wohnung gruppieren.
+• Berichtsexport & Widget: Mehrseitige Besichtigungs-Berichte inkl. 12-Monats-Grafik, Wohnungs-Gruppierung und eigenem Berichtskopf als PDF oder PNG teilen; plus Home-Screen-Widget und Sprachwahl (DE/EN).
 
-Optional mit SonnenPlatz Pro (Monats- oder Jahresabo über Google Play):
-• Unbegrenzt viele Orte mit Checkliste & Notizen speichern
-• Besichtigungs-Berichte inkl. 12-Monats-Grafik und eigenem Berichtskopf als PDF oder PNG exportieren
-• Erweiterter Balkon-PV-Rechner (€/Jahr, Wp, Neigung, Strompreis) & eigene Pflanzenprofile
+F-Droid / IzzyOnDroid Edition (100 % FOSS & Offline):
+• Komplett ohne Google Play Billing, ohne RevenueCat, ohne OkHttp/Coil und ohne INTERNET-Berechtigung.
+• Erweiterte Werkzeuge (unbegrenzte Orte, PDF-/PNG-Export, eigener PV-Rechner & eigene Pflanzen) lassen sich in der FOSS-Ausgabe dauerhaft kostenlos offline freischalten.
 
 Datenschutz:
 • Keine Standort-/GPS-Berechtigung (Stadt sowie Breiten- & Längengrad frei wählbar)
 • Kein Konto/Login, kein Tracking, keine Werbung
-• Kamera nur optional für die lokale Live-Ansicht; Netzwerkzugriff nur für optionale Google-Play-Abo-Prüfung
+• Kamera nur optional für die lokale Live-Ansicht; es werden keine Bilder gespeichert oder übertragen
 
 Hinweis: Alle Werte sind orientierende Modellrechnungen und ersetzen keine bautechnische oder energiewirtschaftliche Fachprüfung.

@@ -13,7 +13,17 @@ SonnenPlatz ist eine datensparsame Android-App aus Kotlin und Jetpack Compose. S
 
 ## Screenshots
 
-Die Screenshot-Galerie wird in [docs/screenshots](docs/screenshots) gesammelt.
+| Peiler | Schreibtisch & 12-Monats-Profil | Pflanzen-Match |
+| :---: | :---: | :---: |
+| ![Peiler](docs/screenshots/01-scanner.png) | ![Blend-Check](docs/screenshots/02-desk-glare-heatmap.png) | ![Pflanzen](docs/screenshots/03-houseplants.png) |
+
+| Balkon-Solar | Spot A vs. Spot B | Berichtsexport (PDF/PNG) |
+| :---: | :---: | :---: |
+| ![Balkon-Solar](docs/screenshots/04-balcony-solar.png) | ![Vergleich](docs/screenshots/05-spot-compare.png) | ![Bericht](docs/screenshots/06-export-report.png) |
+
+![Kamera-Overlay](docs/screenshots/07-camera-overlay.png)
+
+Weitere Store-Grafiken (`icon.png`, `featureGraphic.png` sowie DE/EN-Screenshots) liegen in [docs/screenshots](docs/screenshots) und `fastlane/metadata/android/`.
 
 > Die App liefert orientierende Modellwerte. Die Sonnen-, Pflanzen-, Wohnungs- und Balkon-Solarberechnungen ersetzen keine bautechnische oder fachliche Einzelfallprüfung. Details stehen in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 
@@ -42,7 +52,7 @@ Die Screenshot-Galerie wird in [docs/screenshots](docs/screenshots) gesammelt.
 - Android SDK Platform 37
 - Ein Android-Gerät oder Emulator mit mindestens API 24
 - Kameraberechtigung (optional) für die Live-Kameraansicht
-- `INTERNET`-Berechtigung ausschließlich für Google Play Billing / RevenueCat Abo-Prüfung
+- `INTERNET`-Berechtigung ausschließlich in der Google-Play-Variante für Billing/RevenueCat (**FOSS-Build `-PfossBuild=true` hat keine `INTERNET`-Berechtigung und kein Coil/OkHttp**)
 
 Die Standortberechtigung wird nicht verwendet. Sensordaten und gespeicherte Orte bleiben lokal auf dem Gerät.
 
@@ -78,7 +88,7 @@ REVENUECAT_ANDROID_API_KEY=goog_...
 
 - **Ohne API-Key im Debug-Build:** Läuft automatisch im lokalen Test-Modus (Paywall öffnet direkt, Kauf/Wiederherstellung lassen sich lokal simulieren, und in **Einstellungen → Developer Preview** gibt es einen direkten Pro-Schalter).
 - **Mit API-Key & Play Console:** Lädt dynamisch die Pakete `$rc_annual` und `$rc_monthly` (Entitlement `pro`) aus deinem Default Offering.
-- **F-Droid-Edition ohne Google Play Billing (`-PfossBuild=true`):** Baut komplett ohne RevenueCat, ohne Google Play Billing und ohne `INTERNET`-Berechtigung (`./gradlew assembleRelease -PfossBuild=true`) und bietet eine kostenlose, dauerhafte Offline-Einmal-Freischaltung direkt auf dem Gerät.
+- **F-Droid- & IzzyOnDroid-Edition (`-PfossBuild=true`):** Baut komplett ohne RevenueCat, ohne Google Play Billing, ohne Coil/OkHttp und ohne `INTERNET`-Berechtigung (`./gradlew assembleRelease -PfossBuild=true`) und bietet eine kostenlose, dauerhafte Offline-Einmal-Freischaltung direkt auf dem Gerät. Siehe [docs/FDROID_RELEASE.md](docs/FDROID_RELEASE.md).
 - Optional kann `-PproFeatures=true` bei lokalen Gradle-Builds alle Pro-Funktionen direkt freischalten.
 
 ## Tests

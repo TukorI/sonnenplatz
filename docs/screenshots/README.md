@@ -1,28 +1,18 @@
-# Screenshot-Plan & Galerie
+# Screenshot-Galerie
 
-Lege hier deine echten Handy-Screenshots ab (am besten **1080 × 2400 px** oder **1080 × 1920 px**, Hochformat, ohne persönliche Daten, ohne offene Messenger-Benachrichtigungen in der Statusleiste).
+Die Store- und GitHub-Screenshots liegen in `docs/screenshots/` sowie zweisprachig (`de-DE` & `en-US`) in `fastlane/metadata/android/{de-DE,en-US}/images/`:
 
-## Empfohlene 5 Aufnahmen (Dauer: ca. 3 Minuten)
+- **`icon.png`** — App-Icon (512 × 512 px)
+- **`featureGraphic.png`** — Feature-Grafik (1024 × 500 px) für F-Droid / IzzyOnDroid / Play
 
-1. **`scanner.png`** – Tab *Peiler*
-   - Ausrichtung z. B. auf **180° S** oder **220° SW** mit **15°–20° Horizont**, damit der Sonnenbogen farbig und lebendig aussieht.
-2. **`camera-overlay.png`** – Live-Kamera-Overlay
-   - Aus einem echten Fenster heraus fotografiert, sodass man die **Sonnenbögen (Heute, 21. Jun, 21. Dez)** und die gestrichelte **Dachkanten-Linie** klar über dem Nachbargebäude oder Himmel sieht.
-3. **`praxis.png`** – Tab *Praxis*
-   - Am besten **Pflanzen- & Abstands-Match** oder **Schreibtisch & Monitor** samt **12-Monats-Sonnenprofil** (z. B. ein leicht blendender Monat ausgewählt).
-4. **`compare.png`** – Tab *Vergleich*
-   - **Spot A** (z. B. Süd-Fenster, 180°, Horizont 10°) und **Spot B** (z. B. Innenhof-Nord/Ost, 60°, Horizont 35°) beide gespeichert, sodass das **Direkt-Vergleich Fazit** und die **Export-Buttons** sichtbar sind.
-5. **`export.png`** – Exportierter PDF- oder PNG-Bericht
-   - Den erzeugten Bericht auf dem Handy öffnen und einen Screenshot machen, damit sofort klar ist, was man teilen kann.
+## Enthalten (`phoneScreenshots/`)
 
-## Wo die Screenshots hinkommen
+1. **`01-scanner.png` (`1.png`)** — Tab *Peiler* mit Himmels- & Fensterkuppel, 180° S, Sonnenfenster, Auf-/Untergang und Kamera-AR-Button
+2. **`02-desk-glare-heatmap.png` (`2.png`)** — Tab *Praxis* → Schreibtisch & Monitor-Blendung inkl. klickbarem 12-Monats-Sonnenprofil
+3. **`03-houseplants.png` (`3.png`)** — Tab *Praxis* → Zimmerpflanzen- & Abstands-Match inkl. Suche und Filtern
+4. **`04-balcony-solar.png` (`4.png`)** — Tab *Praxis* → Balkonkraftwerk-Potenzial (800 Wp)
+5. **`05-spot-compare.png` (`5.png`)** — Tab *Vergleich* → Spot A (180° S, Überhang ≤ 70°) vs. Spot B (270° W, Horizont 28°)
+6. **`06-export-report.png` (`6.png`)** — Exportierter Besichtigungsbericht (PNG/PDF-Vorschau inkl. 12-Monats-Balkengrafik und Fazit)
+7. **`07-camera-overlay.png` (`7.png`)** — Kamera-Overlay im Himmels-Simulator (Sonnenbögen Heute/Juni/Dez, mehrpunktiges Horizontprofil, Dachkante & Blend-Zeiten)
 
-- **GitHub README:** hier in `docs/screenshots/`
-- **F-Droid & Google Play (DE):** Kopien nach `fastlane/metadata/android/de-DE/images/phoneScreenshots/` (`1_scanner.png`, `2_camera-overlay.png`, `3_praxis.png`, `4_compare.png`, `5_export.png`)
-- **F-Droid & Google Play (EN, optional):** englischsprachige Screenshots nach `fastlane/metadata/android/en-US/images/phoneScreenshots/`
-
-## Tipps für besonders starke Store-Bilder
-
-- **Hellmodus** oder neutrales Tageslicht wählen, Akku-Symbol voll / Uhrzeit ruhig (z. B. 12:00).
-- Vor dem Screenshot kurz im *Peiler* den Intro-Banner schließen, damit mehr von der Kuppel zu sehen ist.
-- Keine anderen Gebäude mit klar lesbaren Namensschildern, Kennzeichen oder Gesichtern im Kamerabild zeigen.
+> **Optional:** `7.png` kannst du später jederzeit durch ein echtes Live-Kamerafoto aus deinem Fenster ersetzen.

@@ -67,15 +67,21 @@ fun CameraOverlayScreen(
                 PackageManager.PERMISSION_GRANTED
         )
     }
+    var permissionDeniedOnce by remember { mutableStateOf(false) }
+    var useSkySimulator by remember { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         hasCameraPermission = granted
+        if (!granted) {
+            permissionDeniedOnce = true
+        }
     }
 
     val hasHardwareCamera = remember {
         context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
     }
+    val showCameraPrompt = !hasCameraPermission && hasHardwareCamera && !useSkySimulator
 
     var useSensorAim by remember { mutableStateOf(state.liveSensor.hasOrientationSensor) }
     var isFrozen by remember { mutableStateOf(false) }
@@ -305,13 +311,21 @@ fun CameraOverlayScreen(
                     }
                 }
 
-                // Saved skyline profile points projected onto AR view
+                // Saved skyline profile points projected onto AR view (sorted relative to viewAzimuth to avoid North wrap glitches)
                 if (state.skylineProfile.isNotEmpty()) {
+                    val sortedSkyline = state.skylineProfile.sortedBy {
+                        SolarEngine.angleDifferenceDeg(it.azimuthDeg, viewAzimuth)
+                    }
                     var prevSkyPt: Offset? = null
-                    state.skylineProfile.sortedBy { it.azimuthDeg }.forEach { pt ->
+                    var prevAzimuth: Double? = null
+                    sortedSkyline.forEach { pt ->
                         val projected = projectSky(pt.azimuthDeg, pt.elevationDeg)
                         if (projected != null) {
-                            prevSkyPt?.let { prev ->
+                            val prev = prevSkyPt
+                            val prevAz = prevAzimuth
+                            if (prev != null && prevAz != null &&
+                                abs(SolarEngine.angleDifferenceDeg(pt.azimuthDeg, prevAz)) <= 90.0
+                            ) {
                                 drawLine(
                                     color = Color(0xFF7BE0AD),
                                     start = prev,
@@ -327,6 +341,7 @@ fun CameraOverlayScreen(
                             )
                         }
                         prevSkyPt = projected
+                        prevAzimuth = if (projected != null) pt.azimuthDeg else null
                     }
                 }
 
@@ -451,16 +466,18 @@ fun CameraOverlayScreen(
         )
 
         // 4. Center Permission Prompt (if camera permission not granted yet)
-        if (!hasCameraPermission && hasHardwareCamera) {
+        if (showCameraPrompt) {
             CameraPermissionCard(
+                showSettingsHint = permissionDeniedOnce,
                 onClose = onClose,
+                onUseSimulator = { useSkySimulator = true },
                 onRequestPermission = { permissionLauncher.launch(Manifest.permission.CAMERA) },
                 modifier = Modifier.align(Alignment.Center)
             )
         }
 
         // 5. Bottom Control Dock
-        if (hasCameraPermission || !hasHardwareCamera) {
+        if (!showCameraPrompt) {
             CameraBottomDock(
                 useSensorAim = useSensorAim,
                 hasOrientationSensor = state.liveSensor.hasOrientationSensor,

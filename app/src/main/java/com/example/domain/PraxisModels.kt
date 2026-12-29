@@ -351,7 +351,8 @@ object PraxisAdvisor {
         val avgSun = (annualSummary.summerAvgHoursPerDay * 0.6f + annualSummary.winterAvgHoursPerDay * 0.4f)
         val effectiveSun = (avgSun + todayAnalysis.directSunHours) / 2f
 
-        return (CuratedPlants + customPlants).map { plant ->
+        val safeHorizon = if (horizonDeg.isFinite()) horizonDeg.coerceIn(0.0, 65.0) else 14.0
+        return (CuratedPlants + customPlants).distinctBy { it.id }.map { plant ->
             val fit = when {
                 plant.prefersDirectSun -> when {
                     effectiveSun >= plant.minSunHours && annualSummary.winterAvgHoursPerDay >= 0.7f -> PlantFitLevel.IDEAL
@@ -360,7 +361,7 @@ object PraxisAdvisor {
                     else -> PlantFitLevel.UNSUITABLE
                 }
                 else -> when {
-                    effectiveSun in plant.minSunHours..plant.maxSunHours && horizonDeg <= 42.0 -> PlantFitLevel.IDEAL
+                    effectiveSun in plant.minSunHours..plant.maxSunHours && safeHorizon <= 42.0 -> PlantFitLevel.IDEAL
                     effectiveSun <= plant.maxSunHours + 2.0f -> PlantFitLevel.GOOD
                     effectiveSun > plant.maxSunHours + 2.0f -> PlantFitLevel.MARGINAL
                     else -> PlantFitLevel.GOOD
@@ -370,7 +371,7 @@ object PraxisAdvisor {
             val placement = when {
                 !plant.prefersDirectSun && effectiveSun > plant.maxSunHours ->
                     "1,5–3,0 m zurück in den Raum stellen (nicht ans Glas)"
-                !plant.prefersDirectSun && horizonDeg > 35.0 ->
+                !plant.prefersDirectSun && safeHorizon > 35.0 ->
                     "Direkt ans Fenster (0–0,5 m) wegen hoher Verschattung"
                 !plant.prefersDirectSun ->
                     "0,5–1,5 m Abstand vom Fenster ideal"
@@ -391,7 +392,7 @@ object PraxisAdvisor {
         isSouthernHemisphere: Boolean = false
     ): DeskGlareAssessment {
         val glareHours = todayAnalysis.glareHours
-        val avgGlare = annualSummary.months.map { it.glareHours }.average().toFloat()
+        val avgGlare = annualSummary.months.map { it.glareHours }.ifEmpty { listOf(0f) }.average().toFloat()
         val worst = annualSummary.peakGlareMonths
 
         val (tier, label, advice) = when {
@@ -451,12 +452,14 @@ object PraxisAdvisor {
         windowAzimuthDeg: Double,
         horizonDeg: Double,
         annualSummary: AnnualSunSummary,
-        systemConfig: SolarSystemConfig = SolarSystemConfig()
+        systemConfig: SolarSystemConfig = SolarSystemConfig(),
+        isSouthernHemisphere: Boolean = false
     ): SolarHarvestAssessment {
         // Reference ~925 kWh/kWp/year at optimal ~32° south tilt in Central Europe; adjust for tilt & shading
         val safeWp = systemConfig.wattPeak.coerceIn(200, 4000)
         val safeTilt = systemConfig.tiltDeg.coerceIn(0, 90)
         val safePrice = if (systemConfig.priceEuroPerKwh.isFinite()) systemConfig.priceEuroPerKwh.coerceIn(0.05, 1.5) else 0.35
+        val safeHorizon = if (horizonDeg.isFinite()) horizonDeg.coerceIn(0.0, 65.0) else 14.0
 
         // Smooth tilt factor peaking around 32° (~1.0), ~0.88 flat (0°), ~0.72 vertical (90°)
         val tiltFactor = when {
@@ -464,9 +467,13 @@ object PraxisAdvisor {
             else -> 1.0 - ((safeTilt - 32.0) / 58.0) * 0.28
         }.coerceIn(0.68, 1.0)
 
-        val yieldPct = annualSummary.relativeSolarYieldPercent
+        val yieldPct = annualSummary.relativeSolarYieldPercent.coerceAtLeast(0)
         val baseAnnualKwhForWp = 740.0 * (safeWp / 800.0)
-        val estimatedKwh = (baseAnnualKwhForWp * tiltFactor * (yieldPct / 100.0)).roundToInt().coerceAtLeast(15)
+        val estimatedKwh = if (yieldPct <= 0) {
+            0
+        } else {
+            (baseAnnualKwhForWp * tiltFactor * (yieldPct / 100.0)).roundToInt().coerceAtLeast(1)
+        }
         // Conservative self-consumption assumption for balcony PV without battery (~70%)
         val savingsEuro = (estimatedKwh * 0.70 * safePrice).roundToInt()
 
@@ -477,15 +484,16 @@ object PraxisAdvisor {
             else -> "Kaum wirtschaftlich"
         }
         val dir = SolarEngine.cardinalDirectionFull(windowAzimuthDeg)
+        val equatorAngleLabel = if (isSouthernHemisphere) "Nordwinkel" else "Südwinkel"
         val tip = when {
-            horizonDeg > 35.0 ->
-                "Starke Horizont-Verschattung (${horizonDeg.roundToInt()}°) drückt den Winterertrag erheblich. Module möglichst weit außen/oben anwinkeln."
+            safeHorizon > 35.0 ->
+                "Starke Horizont-Verschattung (${safeHorizon.roundToInt()}°) drückt den Winterertrag erheblich. Module möglichst weit außen/oben anwinkeln."
             yieldPct >= 70 ->
                 "$dir-Ausrichtung mit freiem Horizont: 15°–30° Neigung am Geländer maximiert den Ganzjahresertrag."
             yieldPct >= 40 ->
                 "Ost/West-Neigung liefert besonders morgens oder abends genau dann Strom, wenn Haushaltsgeräte laufen."
             else ->
-                "Bei dieser $dir-Lage lohnt ein Balkonkraftwerk meist nur, wenn ein unverschatteter Südwinkel erreichbar ist."
+                "Bei dieser $dir-Lage lohnt ein Balkonkraftwerk meist nur, wenn ein unverschatteter $equatorAngleLabel erreichbar ist."
         }
 
         return SolarHarvestAssessment(
@@ -513,12 +521,14 @@ object PraxisAdvisor {
         val westDirs = if (isSouthernHemisphere) listOf("W", "SW") else listOf("W", "NW")
         val poleDir = if (isSouthernHemisphere) "S" else "N"
 
+        val safeHorizon = if (horizonDeg.isFinite()) horizonDeg.coerceIn(0.0, 65.0) else 14.0
+        val safeWinter = if (winter.isFinite()) winter else 0f
         val rawScore = (annualSummary.totalAnnualDirectHours / 16.0 +
-            winter * 11.0 -
-            horizonDeg * 0.45).roundToInt().coerceIn(18, 98)
+            safeWinter * 11.0 -
+            safeHorizon * 0.45).roundToInt().coerceIn(18, 98)
 
         val title = when {
-            horizonDeg >= 40.0 -> "Innenhof- / Schattenlage"
+            safeHorizon >= 40.0 -> "Innenhof- / Schattenlage"
             dir in equatorDirs && winter >= 2.0f -> "Ganzjahres-Sonnenplatz"
             dir in eastDirs && summer >= 2.5f -> "Morgensonne-Perle"
             dir in westDirs && summer >= 2.5f -> "Nachmittags- & Abendgold"
@@ -527,8 +537,8 @@ object PraxisAdvisor {
         }
 
         val summary = when {
-            horizonDeg >= 40.0 ->
-                "Gegenüberliegende Bebauung (${horizonDeg.roundToInt()}°) schirmt tiefstehende Sonne ab. Helle Wandfarben & Spiegel nutzen."
+            safeHorizon >= 40.0 ->
+                "Gegenüberliegende Bebauung (${safeHorizon.roundToInt()}°) schirmt tiefstehende Sonne ab. Helle Wandfarben & Spiegel nutzen."
             dir in equatorDirs ->
                 "Kräftige Sonnenausbeute über das Jahr — im Hochsommer Wärmeschutz/Außenrollo einplanen."
             dir in eastDirs ->

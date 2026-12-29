@@ -81,11 +81,18 @@ jobs:
         if: always()
         run: rm -f "${RUNNER_TEMP}/upload.jks"
 
-      - name: Attach APKs to existing release
+      - name: Attach APKs to release (create if missing)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload "${GITHUB_REF_NAME}" \
-            "${{ steps.build.outputs.apk_path }}" \
-            "${{ steps.build.outputs.foss_apk_path }}" \
-            --clobber --repo "${GITHUB_REPOSITORY}"
+          if gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" \
+              "${{ steps.build.outputs.apk_path }}" \
+              "${{ steps.build.outputs.foss_apk_path }}" \
+              --clobber --repo "${GITHUB_REPOSITORY}"
+          else
+            gh release create "${GITHUB_REF_NAME}" \
+              "${{ steps.build.outputs.apk_path }}" \
+              "${{ steps.build.outputs.foss_apk_path }}" \
+              --generate-notes --repo "${GITHUB_REPOSITORY}"
+          fi

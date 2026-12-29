@@ -146,7 +146,10 @@ object SolarEngine {
         minutesFromMidnight: Int,
         utcOffsetHours: Double
     ): SolarPosition {
-        val latRad = Math.toRadians(latitudeDeg.coerceIn(-89.9, 89.9))
+        val safeLat = if (latitudeDeg.isFinite()) latitudeDeg.coerceIn(-89.9, 89.9) else 0.0
+        val safeLon = if (longitudeDeg.isFinite()) longitudeDeg.coerceIn(-180.0, 180.0) else 0.0
+        val safeUtcOffset = if (utcOffsetHours.isFinite()) utcOffsetHours.coerceIn(-14.0, 14.0) else 0.0
+        val latRad = Math.toRadians(safeLat)
         val hourDecimal = minutesFromMidnight / 60.0
         val gamma = (2.0 * PI / 365.0) * (dayOfYear - 1 + (hourDecimal - 12.0) / 24.0)
 
@@ -166,7 +169,7 @@ object SolarEngine {
             0.002697 * cos(3.0 * gamma) +
             0.00148 * sin(3.0 * gamma)
 
-        val timeOffset = eqTime + 4.0 * longitudeDeg - 60.0 * utcOffsetHours
+        val timeOffset = eqTime + 4.0 * safeLon - 60.0 * safeUtcOffset
         val trueSolarTime = minutesFromMidnight + timeOffset
         val hourAngleDeg = (trueSolarTime / 4.0) - 180.0
         val haRad = Math.toRadians(hourAngleDeg)
@@ -199,7 +202,10 @@ object SolarEngine {
         horizonProfile: List<SkylinePoint> = emptyList(),
         overhangElevationDeg: Double = 90.0
     ): DaySunAnalysis {
-        val safeOverhang = overhangElevationDeg.coerceIn(40.0, 90.0)
+        val safeStep = stepMinutes.coerceAtLeast(1)
+        val safeAz = if (windowAzimuthDeg.isFinite()) ((windowAzimuthDeg % 360.0) + 360.0) % 360.0 else 180.0
+        val safeHorizon = if (horizonObstructionDeg.isFinite()) horizonObstructionDeg.coerceIn(0.0, 65.0) else 14.0
+        val safeOverhang = if (overhangElevationDeg.isFinite()) overhangElevationDeg.coerceIn(40.0, 90.0) else 90.0
         val slots = mutableListOf<SolarSlot>()
         var directMinutes = 0
         var glareMinutes = 0
@@ -224,8 +230,8 @@ object SolarEngine {
                 if (sunriseMin == null) sunriseMin = min
                 sunsetMin = min
             }
-            val azDiff = abs(angleDifferenceDeg(pos.azimuthDeg, windowAzimuthDeg))
-            val localHorizon = effectiveHorizonAt(pos.azimuthDeg, horizonObstructionDeg, horizonProfile)
+            val azDiff = abs(angleDifferenceDeg(pos.azimuthDeg, safeAz))
+            val localHorizon = effectiveHorizonAt(pos.azimuthDeg, safeHorizon, horizonProfile)
             val clearsHorizon = pos.elevationDeg > max(0.5, localHorizon)
             val clearsOverhang = safeOverhang >= 89.5 || pos.elevationDeg <= safeOverhang
             val hitsWindow = clearsHorizon && clearsOverhang && azDiff <= WINDOW_HALF_ACCEPTANCE_DEG
@@ -234,12 +240,12 @@ object SolarEngine {
                 azDiff <= GLARE_HALF_CONE_DEG
 
             if (hitsWindow) {
-                directMinutes += stepMinutes
+                directMinutes += safeStep
                 if (firstWindowMin == null) firstWindowMin = min
-                lastWindowMin = min + stepMinutes
+                lastWindowMin = (min + safeStep).coerceAtMost(1440)
             }
             if (causesGlare) {
-                glareMinutes += stepMinutes
+                glareMinutes += safeStep
             }
 
             slots += SolarSlot(
@@ -250,13 +256,13 @@ object SolarEngine {
                 hitsWindow = hitsWindow,
                 causesGlare = causesGlare
             )
-            min += stepMinutes
+            min += safeStep
         }
 
         return DaySunAnalysis(
             dayOfYear = dayOfYear,
-            windowAzimuthDeg = windowAzimuthDeg,
-            horizonObstructionDeg = horizonObstructionDeg,
+            windowAzimuthDeg = safeAz,
+            horizonObstructionDeg = safeHorizon,
             overhangElevationDeg = safeOverhang,
             directSunMinutes = directMinutes,
             glareMinutes = glareMinutes,
@@ -307,7 +313,7 @@ object SolarEngine {
                 overhangElevationDeg = overhangElevationDeg
             )
             val sunText = if (day.firstWindowSunMinute != null && day.lastWindowSunMinute != null) {
-                "${formatMinute(day.firstWindowSunMinute)}–${formatMinute(day.lastWindowSunMinute)}"
+                "${formatMinute(day.firstWindowSunMinute)}–${formatRangeEndMinute(day.lastWindowSunMinute)}"
             } else {
                 "Keine direkte Sonne"
             }
@@ -338,7 +344,7 @@ object SolarEngine {
                 utcOffsetHours = dstOffset,
                 windowAzimuthDeg = referenceAzimuth,
                 horizonObstructionDeg = 5.0,
-                stepMinutes = 30
+                stepMinutes = 15
             )
             referenceMinutes += refDay.directSunMinutes * daysInMonth[i]
             actualWeightedMinutes += months[i].directHours * 60.0 * daysInMonth[i]
@@ -397,9 +403,8 @@ object SolarEngine {
     }
 
     fun angleDifferenceDeg(a: Double, b: Double): Double {
-        var diff = (a - b + 540.0) % 360.0 - 180.0
-        if (diff < -180.0) diff += 360.0
-        return diff
+        if (!a.isFinite() || !b.isFinite()) return 0.0
+        return ((a - b + 540.0) % 360.0 + 360.0) % 360.0 - 180.0
     }
 
     fun cardinalDirectionLabel(azimuthDeg: Double): String {
@@ -436,8 +441,12 @@ object SolarEngine {
         return "%02d:%02d".format(Locale.ROOT, h, m)
     }
 
+    fun formatRangeEndMinute(minute: Int): String =
+        if (minute == 1440) "24:00" else formatMinute(minute)
+
     fun formatHours(hours: Float): String {
-        val totalMin = (hours * 60f).roundToInt()
+        if (!hours.isFinite() || hours <= 0f) return "0m"
+        val totalMin = (hours * 60f).roundToInt().coerceAtLeast(0)
         val h = totalMin / 60
         val m = totalMin % 60
         return if (h == 0) "${m}m" else if (m == 0) "${h}h" else "${h}h ${m}m"

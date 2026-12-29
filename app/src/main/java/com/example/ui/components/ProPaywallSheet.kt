@@ -662,6 +662,7 @@ private fun formatIsoPeriod(iso: String?): String? {
 }
 
 internal fun openExternalUrl(context: Context, url: String) {
+    if (!url.startsWith("https://")) return
     runCatching {
         context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
     }

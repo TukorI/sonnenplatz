@@ -202,7 +202,7 @@
     <string name="solar_tip_blocked">Heavy horizon shading (%1$d°) significantly cuts winter yield. Mount panels as high and far out as possible.</string>
     <string name="solar_tip_south">%1$s-facing with open horizon: a 15°–30° rail tilt maximizes year-round yield.</string>
     <string name="solar_tip_ew">East/west tilt generates power especially in the morning or evening when appliances run.</string>
-    <string name="solar_tip_low">On this %1$s exposure, balcony solar usually pays off only with an unshaded south angle.</string>
+    <string name="solar_tip_low">On this %1$s exposure, balcony solar usually pays off only with an unshaded %2$s angle.</string>
 
     <string name="apt_card_label">Apartment Light Verdict</string>
     <string name="apt_winter_avg">Winter avg / day</string>
@@ -295,6 +295,8 @@
     <string name="camera_perm_body">Camera access is needed briefly to project sun arcs and glare times onto your real window view. No photos or videos are saved.</string>
     <string name="camera_perm_cancel">Cancel</string>
     <string name="camera_perm_grant">Allow camera</string>
+    <string name="camera_perm_skip">Simulate without camera</string>
+    <string name="camera_perm_settings">App settings</string>
     <string name="camera_pan_hint">Pan (or drag)</string>
     <string name="camera_aim_hint">Align the reticle with the opposite roofline to measure shading accurately.</string>
     <string name="camera_sensor_label">Sensor</string>
@@ -316,6 +318,8 @@
     <string name="scanner_compass_warn_body">Move your phone gently in a figure-8 and stay clear of metal railings, radiators, or magnetic cases.</string>
     <string name="scanner_skyline_active">Custom horizon profile active (%1$d points)</string>
     <string name="scanner_skyline_clear">Reset</string>
+    <string name="scanner_sun_times_peak">Day %1$s–%2$s · Peak %3$d°</string>
+    <string name="scanner_true_north_declination">True N %1$s°</string>
 
     <!-- Onboarding -->
     <string name="onboarding_step1_title">Aim at your window</string>
@@ -342,11 +346,13 @@
     <string name="settings_privacy_link">Privacy policy (GitHub)</string>
     <string name="settings_feedback_link">Report bug / feedback</string>
     <string name="settings_external_link_note">All calculations run locally with no account or GPS. Network access is used only for optional Play subscriptions and external browser links.</string>
+    <string name="settings_external_link_note_foss" formatted="false">All calculations run 100% offline with no account, GPS, or Internet permission. External links simply open your system browser.</string>
     <string name="settings_reset_button">Reset all local data</string>
     <string name="settings_reset_confirm_title">Clear all local data?</string>
     <string name="settings_reset_confirm_body">This removes saved orientations, horizon profiles, custom plants, saved spots, and report notes.</string>
     <string name="settings_reset_confirm_action">Reset</string>
     <string name="settings_version_footer">SonnenPlatz v%1$s (%2$d) · Open Source</string>
+    <string name="settings_version_footer_foss">SonnenPlatz v%1$s (%2$d) · FOSS / Offline</string>
 
     <!-- Plant Filters & Custom Plants -->
     <string name="plants_search_hint">Search plants…</string>
@@ -471,13 +477,13 @@
     <string name="settings_pro_manage_button">Manage subscription</string>
 
     <string name="foss_badge">F-Droid</string>
-    <string name="foss_unlock_card_title">Supporter Unlock</string>
-    <string name="foss_unlock_card_body">This F-Droid edition has no subscriptions and no Google Play Billing. If SonnenPlatz helps you, feel free to support development on Buy Me a Coffee — or simply tap below to unlock all Pro features permanently.</string>
-    <string name="foss_unlock_price_free">Honor system</string>
-    <string name="foss_unlock_cta">I already supported</string>
-    <string name="foss_support_button">Support on Buy Me a Coffee</string>
-    <string name="foss_legal_note">100% open source &amp; offline — no subscription, no Google Play Billing, no account required.</string>
-    <string name="settings_foss_upgrade_button">Support / Unlock Pro</string>
+    <string name="foss_unlock_card_title">Unlock all features for free</string>
+    <string name="foss_unlock_card_body">This F-Droid edition has no subscription, no Google Play Billing, and no payment requirement. Tap below to permanently unlock all extra features offline. Voluntary donations are always optional.</string>
+    <string name="foss_unlock_price_free">Free</string>
+    <string name="foss_unlock_cta">Unlock for free now</string>
+    <string name="foss_support_button">Support optionally (Buy Me a Coffee)</string>
+    <string name="foss_legal_note">100% open source &amp; offline — no subscription, no paywall, no Google Play Billing, no account required.</string>
+    <string name="settings_foss_upgrade_button">Unlock extra features</string>
     <string name="settings_foss_relock_button">Reset unlock</string>
     <string name="settings_foss_support_button">Buy Me a Coffee</string>
 

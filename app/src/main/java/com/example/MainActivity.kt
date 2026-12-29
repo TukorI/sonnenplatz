@@ -8,11 +8,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.CompareArrows
 import androidx.compose.material.icons.automirrored.rounded.CompareArrows
@@ -24,7 +27,6 @@ import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -38,6 +40,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -152,6 +155,7 @@ fun SonnenPlatzApp(
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useNavigationRail = maxWidth >= 600.dp
+        val showTopBarCamera = maxWidth >= 420.dp
 
         Row(modifier = Modifier.fillMaxSize()) {
             if (useNavigationRail) {
@@ -182,41 +186,48 @@ fun SonnenPlatzApp(
                 modifier = Modifier.weight(1f),
                 snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
                 topBar = {
-                    CenterAlignedTopAppBar(
+                    TopAppBar(
                         title = {
                             Text(
                                 text = stringResource(R.string.app_name),
-                                style = MaterialTheme.typography.titleLarge
+                                style = MaterialTheme.typography.titleLarge,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
                             )
                         },
-                        navigationIcon = {
+                        actions = {
                             FilledTonalButton(
                                 onClick = { viewModel.setShowCitySheet(true) },
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                                 modifier = Modifier
-                                    .padding(start = 8.dp)
+                                    .widthIn(max = 112.dp)
                                     .testTag("city_picker_button")
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.LocationOn,
-                                    contentDescription = stringResource(R.string.cd_city_picker)
+                                    contentDescription = stringResource(R.string.cd_city_picker),
+                                    modifier = Modifier.size(16.dp)
                                 )
-                                Spacer(modifier = Modifier.width(4.dp))
+                                Spacer(modifier = Modifier.width(3.dp))
                                 Text(
                                     text = state.selectedCity.name,
+                                    style = MaterialTheme.typography.labelLarge,
                                     maxLines = 1,
+                                    softWrap = false,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-                        },
-                        actions = {
-                            IconButton(
-                                onClick = { viewModel.setShowCameraOverlay(true) },
-                                modifier = Modifier.testTag("topbar_camera_ar_button")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.CameraAlt,
-                                    contentDescription = stringResource(R.string.cd_camera_ar_open)
-                                )
+                            if (showTopBarCamera) {
+                                IconButton(
+                                    onClick = { viewModel.setShowCameraOverlay(true) },
+                                    modifier = Modifier.testTag("topbar_camera_ar_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.CameraAlt,
+                                        contentDescription = stringResource(R.string.cd_camera_ar_open)
+                                    )
+                                }
                             }
                             IconButton(
                                 onClick = { viewModel.setShowGuideSheet(true) },

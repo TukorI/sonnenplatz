@@ -15,7 +15,7 @@ android {
     minSdk = 24
     targetSdk = 37
     versionCode = 2
-    versionName = "1.1"
+    versionName = "1.1.0"
 
     val proFeaturesEnabled = (project.findProperty("proFeatures") as? String)?.toBooleanStrictOrNull() ?: false
     buildConfigField("boolean", "PRO_FEATURES_ENABLED", proFeaturesEnabled.toString())
@@ -83,6 +83,9 @@ android {
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      vcsInfo {
+        include = false
+      }
       if (releaseSigningEnabled) {
         signingConfig = signingConfigs.getByName("release")
       }
@@ -138,7 +141,7 @@ dependencies {
   // implementation(libs.androidx.navigation.compose)
   // implementation(libs.androidx.room.ktx)
   // implementation(libs.androidx.room.runtime)
-  implementation(libs.coil.compose)
+  // implementation(libs.coil.compose)
   // implementation(libs.converter.moshi)
   // implementation(libs.firebase.ai)
   // Uncomment to use Firestore:
@@ -174,4 +177,9 @@ dependencies {
   debugImplementation(libs.androidx.compose.ui.tooling)
   // "ksp"(libs.androidx.room.compiler)
   // "ksp"(libs.moshi.kotlin.codegen)
+}
+
+tasks.withType<org.gradle.api.tasks.bundling.AbstractArchiveTask>().configureEach {
+  isPreserveFileTimestamps = false
+  isReproducibleFileOrder = true
 }

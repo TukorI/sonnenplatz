@@ -161,25 +161,34 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
 
     private val configState = MutableStateFlow(WorkingConfig())
     private val hasLoadedPrefs = MutableStateFlow(false)
+    @Volatile private var userTouchedAzimuth = false
+    @Volatile private var userTouchedHorizon = false
+    @Volatile private var userTouchedOverhang = false
+    @Volatile private var userTouchedSkyline = false
+    @Volatile private var userTouchedCity = false
+    @Volatile private var userTouchedPraxisMode = false
+    @Volatile private var userTouchedIntroBanner = false
+    @Volatile private var userTouchedOnboarding = false
+    @Volatile private var userTouchedLanguage = false
 
     init {
         viewModelScope.launch {
             val saved = prefsRepo.preferences.first()
             val matchedCity = DefaultCities.firstOrNull { it.id == saved.cityId } ?: DefaultCities.first()
-            configState.update {
-                it.copy(
-                    city = matchedCity,
-                    customLat = saved.customLatitude,
-                    customLon = saved.customLongitude,
-                    azimuthDeg = saved.windowAzimuthDeg,
-                    horizonDeg = saved.horizonObstructionDeg,
-                    overhangDeg = saved.overhangElevationDeg,
-                    skylineProfile = saved.skylineProfile,
-                    praxisMode = saved.praxisMode,
-                    hideIntroBanner = saved.hideIntroBanner,
-                    showOnboarding = !saved.hasCompletedOnboarding,
-                    appLanguage = saved.appLanguage,
-                    debugProPreview = saved.debugProPreview,
+            configState.update { current ->
+                current.copy(
+                    city = if (userTouchedCity) current.city else matchedCity,
+                    customLat = if (userTouchedCity) current.customLat else saved.customLatitude,
+                    customLon = if (userTouchedCity) current.customLon else saved.customLongitude,
+                    azimuthDeg = if (userTouchedAzimuth) current.azimuthDeg else saved.windowAzimuthDeg,
+                    horizonDeg = if (userTouchedHorizon) current.horizonDeg else saved.horizonObstructionDeg,
+                    overhangDeg = if (userTouchedOverhang) current.overhangDeg else saved.overhangElevationDeg,
+                    skylineProfile = if (userTouchedSkyline) current.skylineProfile else saved.skylineProfile,
+                    praxisMode = if (userTouchedPraxisMode) current.praxisMode else saved.praxisMode,
+                    hideIntroBanner = if (userTouchedIntroBanner) current.hideIntroBanner else saved.hideIntroBanner,
+                    showOnboarding = if (userTouchedOnboarding) current.showOnboarding else !saved.hasCompletedOnboarding,
+                    appLanguage = if (userTouchedLanguage) current.appLanguage else saved.appLanguage,
+                    debugProPreview = if (BuildConfig.DEBUG) saved.debugProPreview else false,
                     solarConfig = saved.solarConfig,
                     savedSpots = saved.savedSpots,
                     customPlants = saved.customPlants,
@@ -250,6 +259,17 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
                         prefsRepo.saveSkylineProfile(skyline)
                         SonnenPlatzWidgetProvider.requestRefresh(getApplication())
                     }
+                }
+        }
+
+        // Keep offline true-north geomagnetic declination in sync with selected city/coordinates
+        viewModelScope.launch {
+            configState
+                .distinctUntilChanged { old, new ->
+                    old.customLat == new.customLat && old.customLon == new.customLon
+                }
+                .collect { cfg ->
+                    sensorManager.updateLocation(cfg.customLat, cfg.customLon)
                 }
         }
     }
@@ -347,7 +367,7 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
 
         val desk = PraxisAdvisor.evaluateDeskGlare(activeAzimuth, todayForPraxis, annual, isSouthern)
         val plants = PraxisAdvisor.evaluatePlants(annual, todayForPraxis, activeHorizon, activeCustomPlants)
-        val harvest = PraxisAdvisor.evaluateBalconySolar(activeAzimuth, activeHorizon, annual, activeSolarConfig)
+        val harvest = PraxisAdvisor.evaluateBalconySolar(activeAzimuth, activeHorizon, annual, activeSolarConfig, isSouthern)
         val verdict = PraxisAdvisor.evaluateApartment(activeAzimuth, activeHorizon, annual, isSouthern)
 
         SonnenPlatzUiState(
@@ -410,6 +430,12 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
 
     fun toggleLiveSensorFollowing() {
         val sensor = sensorManager.state.value
+        if (configState.value.isLiveFollowing) {
+            if (sensor.hasOrientationSensor) {
+                userTouchedAzimuth = true
+                if (sensor.isAimingUpright) userTouchedHorizon = true
+            }
+        }
         configState.update { cfg ->
             if (!cfg.isLiveFollowing) {
                 cfg.copy(isLiveFollowing = true)
@@ -428,6 +454,8 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
     fun lockLiveReadingNow() {
         val sensor = sensorManager.state.value
         if (!sensor.hasOrientationSensor) return
+        userTouchedAzimuth = true
+        if (sensor.isAimingUpright) userTouchedHorizon = true
         configState.update { cfg ->
             cfg.copy(
                 isLiveFollowing = false,
@@ -439,22 +467,26 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
 
     fun setManualAzimuth(deg: Double) {
         if (!deg.isFinite()) return
+        userTouchedAzimuth = true
         val norm = ((deg % 360.0) + 360.0) % 360.0
         configState.update { it.copy(isLiveFollowing = false, azimuthDeg = norm) }
     }
 
     fun setManualHorizon(deg: Double) {
         if (!deg.isFinite()) return
+        userTouchedHorizon = true
         configState.update { it.copy(isLiveFollowing = false, horizonDeg = deg.coerceIn(0.0, 65.0)) }
     }
 
     fun setManualOverhang(deg: Double) {
         if (!deg.isFinite()) return
+        userTouchedOverhang = true
         configState.update { it.copy(overhangDeg = deg.coerceIn(40.0, 90.0)) }
     }
 
     fun addSkylinePoint(azimuthDeg: Double, elevationDeg: Double) {
         if (!azimuthDeg.isFinite() || !elevationDeg.isFinite()) return
+        userTouchedSkyline = true
         val normAz = ((azimuthDeg % 360.0) + 360.0) % 360.0
         val clampedEl = elevationDeg.coerceIn(0.0, 65.0)
         configState.update { cfg ->
@@ -468,6 +500,7 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
 
     fun updateSkylinePointElevation(azimuthDeg: Double, newElevationDeg: Double) {
         if (!azimuthDeg.isFinite() || !newElevationDeg.isFinite()) return
+        userTouchedSkyline = true
         val clampedEl = newElevationDeg.coerceIn(0.0, 65.0)
         configState.update { cfg ->
             val updated = cfg.skylineProfile.map { pt ->
@@ -482,6 +515,7 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun removeSkylinePoint(azimuthDeg: Double) {
+        userTouchedSkyline = true
         configState.update { cfg ->
             val updated = cfg.skylineProfile.filterNot {
                 abs(SolarEngine.angleDifferenceDeg(it.azimuthDeg, azimuthDeg)) < 0.5
@@ -491,6 +525,7 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun clearSkylineProfile() {
+        userTouchedSkyline = true
         configState.update { it.copy(skylineProfile = emptyList()) }
     }
 
@@ -503,6 +538,7 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun selectPraxisMode(mode: PraxisMode) {
+        userTouchedPraxisMode = true
         configState.update { it.copy(praxisMode = mode) }
         viewModelScope.launch { prefsRepo.savePraxisMode(mode) }
     }
@@ -512,6 +548,7 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun selectCity(city: CityPreset) {
+        userTouchedCity = true
         configState.update {
             it.copy(
                 city = city,
@@ -528,12 +565,14 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
 
     fun setCustomLatitude(lat: Double) {
         if (!lat.isFinite()) return
+        userTouchedCity = true
         val clamped = lat.coerceIn(-60.0, 70.0)
         configState.update { it.copy(customLat = clamped) }
     }
 
     fun setCustomLongitude(lon: Double) {
         if (!lon.isFinite()) return
+        userTouchedCity = true
         val clamped = lon.coerceIn(-180.0, 180.0)
         configState.update { it.copy(customLon = clamped) }
     }
@@ -551,15 +590,18 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun reopenOnboarding() {
+        userTouchedOnboarding = true
         configState.update { it.copy(showSettingsSheet = false, showOnboarding = true) }
     }
 
     fun completeOnboarding() {
+        userTouchedOnboarding = true
         configState.update { it.copy(showOnboarding = false) }
         viewModelScope.launch { prefsRepo.setOnboardingCompleted(true) }
     }
 
     fun setAppLanguage(languageTag: String) {
+        userTouchedLanguage = true
         val safeTag = if (languageTag in setOf("system", "de", "en")) languageTag else "system"
         configState.update { it.copy(appLanguage = safeTag) }
         LocaleHelper.applyLanguage(getApplication(), safeTag)
@@ -705,6 +747,8 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
 
     fun applyCameraAim(azimuthDeg: Double, horizonDeg: Double) {
         if (!azimuthDeg.isFinite() || !horizonDeg.isFinite()) return
+        userTouchedAzimuth = true
+        userTouchedHorizon = true
         val normAz = ((azimuthDeg % 360.0) + 360.0) % 360.0
         val clampedHor = horizonDeg.coerceIn(0.0, 65.0)
         configState.update {
@@ -718,12 +762,18 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun dismissIntroBanner() {
+        userTouchedIntroBanner = true
         configState.update { it.copy(hideIntroBanner = true) }
         viewModelScope.launch { prefsRepo.dismissIntroBanner() }
     }
 
     fun updateSolarConfig(config: SolarSystemConfig) {
-        configState.update { it.copy(solarConfig = config) }
+        val sanitized = SolarSystemConfig(
+            wattPeak = config.wattPeak.coerceIn(200, 4000),
+            tiltDeg = config.tiltDeg.coerceIn(0, 90),
+            priceEuroPerKwh = if (config.priceEuroPerKwh.isFinite()) config.priceEuroPerKwh.coerceIn(0.05, 1.5) else 0.35
+        )
+        configState.update { it.copy(solarConfig = sanitized) }
     }
 
     fun updateReportCustomization(customization: ReportCustomization) {
@@ -736,10 +786,14 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
             openPaywall(PaywallTrigger.CUSTOM_PLANT)
             return
         }
+        val safeMin = if (plant.minSunHours.isFinite()) plant.minSunHours.coerceIn(0f, 12f) else 1f
+        val safeMax = if (plant.maxSunHours.isFinite()) plant.maxSunHours.coerceIn(safeMin + 0.5f, 14f) else (safeMin + 3f).coerceAtMost(14f)
         val cleaned = plant.copy(
             id = UUID.randomUUID().toString().take(12),
             name = plant.name.trim().take(60),
             botanical = plant.botanical.trim().take(60),
+            minSunHours = safeMin,
+            maxSunHours = safeMax,
             indoorHint = plant.indoorHint.trim().take(160),
             isCustom = true
         )
@@ -857,10 +911,19 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun resetAllData() {
+        userTouchedAzimuth = true
+        userTouchedHorizon = true
+        userTouchedOverhang = true
+        userTouchedSkyline = true
+        userTouchedCity = true
+        userTouchedPraxisMode = true
+        userTouchedIntroBanner = true
+        userTouchedOnboarding = true
+        userTouchedLanguage = true
+        LocaleHelper.applyLanguage(getApplication(), "system")
         configState.value = WorkingConfig(showOnboarding = true)
         viewModelScope.launch {
             prefsRepo.resetAllData()
-            LocaleHelper.applyLanguage(getApplication(), "system")
             subscriptionGateway.refresh(forceOfferings = false)
             SonnenPlatzWidgetProvider.requestRefresh(getApplication())
         }

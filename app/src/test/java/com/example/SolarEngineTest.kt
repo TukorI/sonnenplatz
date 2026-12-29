@@ -311,4 +311,86 @@ class SolarEngineTest {
             coveredWinter.directSunMinutes
         )
     }
+
+    @Test
+    fun edgeCaseInputsStayFiniteAndSafe() {
+        val pos = SolarEngine.calculateSolarPosition(
+            latitudeDeg = Double.NaN,
+            longitudeDeg = Double.POSITIVE_INFINITY,
+            dayOfYear = 172,
+            minutesFromMidnight = 720,
+            utcOffsetHours = Double.NaN
+        )
+        assertTrue(pos.azimuthDeg.isFinite() && pos.elevationDeg.isFinite())
+
+        val day = SolarEngine.analyzeWindowDay(
+            latitudeDeg = 52.52,
+            longitudeDeg = 13.40,
+            dayOfYear = 172,
+            utcOffsetHours = 2.0,
+            windowAzimuthDeg = Double.NaN,
+            horizonObstructionDeg = Double.POSITIVE_INFINITY,
+            overhangElevationDeg = Double.NaN,
+            stepMinutes = 0 // must not infinite-loop
+        )
+        assertTrue(day.directSunHours.isFinite())
+        assertEquals("0m", SolarEngine.formatHours(Float.NaN))
+        assertEquals("0m", SolarEngine.formatHours(Float.POSITIVE_INFINITY))
+        assertEquals("0m", SolarEngine.formatHours(-3.5f))
+        assertEquals("24:00", SolarEngine.formatRangeEndMinute(1440))
+        assertEquals(0.0, SolarEngine.angleDifferenceDeg(Double.NaN, 180.0), 0.001)
+        assertEquals(-20.0, SolarEngine.angleDifferenceDeg(350.0, 10.0), 0.001)
+        assertEquals(20.0, SolarEngine.angleDifferenceDeg(10.0, 350.0), 0.001)
+    }
+
+    @Test
+    fun praxisAdvisorHandlesEmptyMonthsZeroYieldAndDuplicatePlantIds() {
+        val today = SolarEngine.analyzeWindowDay(52.52, 13.40, 172, 2.0, 180.0, 10.0)
+        val emptyAnnual = com.example.domain.AnnualSunSummary(
+            months = emptyList(),
+            totalAnnualDirectHours = 0,
+            winterAvgHoursPerDay = 0f,
+            summerAvgHoursPerDay = 0f,
+            peakGlareMonths = emptyList(),
+            relativeSolarYieldPercent = 0
+        )
+        val glare = PraxisAdvisor.evaluateDeskGlare(180.0, today, emptyAnnual)
+        assertTrue(glare.advice.isNotBlank())
+        assertTrue(glare.riskTier in 0..3)
+
+        val fullyBlocked = SolarEngine.analyzeFullYear(52.52, 13.40, 0.0, 65.0)
+        val solar = PraxisAdvisor.evaluateBalconySolar(0.0, 65.0, fullyBlocked)
+        assertEquals(0, solar.yieldPercent)
+        assertEquals(0, solar.estimatedKwhYear)
+        assertEquals(0, solar.estimatedSavingsEuroPerYear)
+
+        val southHemiSolar = PraxisAdvisor.evaluateBalconySolar(
+            180.0,
+            10.0,
+            emptyAnnual,
+            isSouthernHemisphere = true
+        )
+        assertTrue(southHemiSolar.tip.contains("Nordwinkel"))
+
+        val dupA = com.example.domain.PlantProfile(
+            name = "A",
+            botanical = "",
+            minSunHours = 1f,
+            maxSunHours = 3f,
+            prefersDirectSun = false,
+            indoorHint = "",
+            id = "dup"
+        )
+        val dupB = com.example.domain.PlantProfile(
+            name = "B",
+            botanical = "",
+            minSunHours = 1f,
+            maxSunHours = 3f,
+            prefersDirectSun = false,
+            indoorHint = "",
+            id = "dup"
+        )
+        val evals = PraxisAdvisor.evaluatePlants(fullyBlocked, today, 10.0, listOf(dupA, dupB))
+        assertEquals(evals.size, evals.map { it.plant.id }.toSet().size)
+    }
 }

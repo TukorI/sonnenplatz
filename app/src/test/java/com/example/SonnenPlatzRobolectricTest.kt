@@ -333,4 +333,70 @@ class SonnenPlatzRobolectricTest {
         repo.resetAllData()
         assertTrue(!repo.preferences.first().fossProUnlocked)
     }
+
+    @Test
+    fun preferencesCodecsSanitizeCorruptAndDuplicateEntries() {
+        val skylineJson = """[{"az":359.8,"el":20.0},{"az":0.1,"el":25.0},{"az":180.0,"el":15.0}]"""
+        val decodedSky = PreferencesRepository.decodeSkyline(skylineJson)
+        assertEquals(2, decodedSky.size)
+
+        val encodedPlants = PreferencesRepository.encodeCustomPlants(
+            listOf(
+                com.example.domain.PlantProfile(
+                    id = "p1",
+                    name = "Farn",
+                    botanical = "",
+                    minSunHours = Float.NaN,
+                    maxSunHours = 0f,
+                    prefersDirectSun = false,
+                    indoorHint = "",
+                    isCustom = true
+                ),
+                com.example.domain.PlantProfile(
+                    id = "p1",
+                    name = "Dup",
+                    botanical = "",
+                    minSunHours = 5f,
+                    maxSunHours = 2f,
+                    prefersDirectSun = true,
+                    indoorHint = "",
+                    isCustom = true
+                )
+            )
+        )
+        val decodedPlants = PreferencesRepository.decodeCustomPlants(encodedPlants)
+        assertEquals(1, decodedPlants.size)
+        assertTrue(decodedPlants.first().minSunHours.isFinite())
+        assertTrue(decodedPlants.first().maxSunHours >= decodedPlants.first().minSunHours + 0.5f)
+
+        val dupPlantsJson = """[{"id":"same","name":"A","min":6,"max":2},{"id":"same","name":"B","min":1,"max":4}]"""
+        val decodedDupPlants = PreferencesRepository.decodeCustomPlants(dupPlantsJson)
+        assertEquals(2, decodedDupPlants.size)
+        assertEquals(2, decodedDupPlants.map { it.id }.toSet().size)
+        assertTrue(decodedDupPlants[0].maxSunHours >= decodedDupPlants[0].minSunHours + 0.5f)
+
+        val encodedSpots = PreferencesRepository.encodeSavedSpots(
+            listOf(
+                SavedSpotRecord(
+                    id = "sp1",
+                    label = "Test",
+                    azimuthDeg = Double.NaN,
+                    horizonDeg = 10.0,
+                    todaySunHours = Float.NaN,
+                    winterSunHours = -2f,
+                    summerSunHours = Float.POSITIVE_INFINITY,
+                    annualDirectHours = -50,
+                    glareHoursToday = -1f
+                ),
+                SavedSpotRecord(id = "sp1", label = "Duplicate", azimuthDeg = 180.0, horizonDeg = 10.0)
+            )
+        )
+        val decodedSpots = PreferencesRepository.decodeSavedSpots(encodedSpots)
+        assertEquals(1, decodedSpots.size)
+        assertEquals(0, decodedSpots.first().annualDirectHours)
+        assertTrue(decodedSpots.first().todaySunHours >= 0f && decodedSpots.first().todaySunHours.isFinite())
+        assertTrue(decodedSpots.first().winterSunHours >= 0f && decodedSpots.first().winterSunHours.isFinite())
+        assertTrue(decodedSpots.first().summerSunHours >= 0f && decodedSpots.first().summerSunHours.isFinite())
+        assertTrue(decodedSpots.first().glareHoursToday >= 0f && decodedSpots.first().glareHoursToday.isFinite())
+    }
 }

@@ -202,7 +202,7 @@
     <string name="solar_tip_blocked">Starke Horizont-Verschattung (%1$d°) drückt den Winterertrag erheblich. Module möglichst weit außen/oben anwinkeln.</string>
     <string name="solar_tip_south">%1$s-Ausrichtung mit freiem Horizont: 15°–30° Neigung am Geländer maximiert den Ganzjahresertrag.</string>
     <string name="solar_tip_ew">Ost/West-Neigung liefert besonders morgens oder abends genau dann Strom, wenn Haushaltsgeräte laufen.</string>
-    <string name="solar_tip_low">Bei dieser %1$s-Lage lohnt ein Balkonkraftwerk meist nur, wenn ein unverschatteter Südwinkel erreichbar ist.</string>
+    <string name="solar_tip_low">Bei dieser %1$s-Lage lohnt ein Balkonkraftwerk meist nur, wenn ein unverschatteter %2$s-Winkel erreichbar ist.</string>
 
     <string name="apt_card_label">Wohnungs-Lichturteil</string>
     <string name="apt_winter_avg">Winter-Ø / Tag</string>
@@ -295,6 +295,8 @@
     <string name="camera_perm_body">Für die Live-Projektion von Sonnenbogen und Blend-Zeiten auf dein echtes Fensterbild wird kurz die Kamera benötigt. Es werden keine Aufnahmen gespeichert.</string>
     <string name="camera_perm_cancel">Abbrechen</string>
     <string name="camera_perm_grant">Kamera freigeben</string>
+    <string name="camera_perm_skip">Ohne Kamera simulieren</string>
+    <string name="camera_perm_settings">App-Einstellungen</string>
     <string name="camera_pan_hint">Schwenken (oder Wischen)</string>
     <string name="camera_aim_hint">Richte die Mitte auf die gegenüberliegende Dachkante, um die Verschattung exakt einzumessen.</string>
     <string name="camera_sensor_label">Sensor</string>
@@ -316,6 +318,8 @@
     <string name="scanner_compass_warn_body">Bewege das Handy kurz in einer liegenden 8 und halte Abstand zu Balkongeländern, Heizungen oder Magnet-Hüllen.</string>
     <string name="scanner_skyline_active">Individueller Horizont aktiv (%1$d Punkte)</string>
     <string name="scanner_skyline_clear">Zurücksetzen</string>
+    <string name="scanner_sun_times_peak">Tag %1$s–%2$s · Max %3$d°</string>
+    <string name="scanner_true_north_declination">Nord %1$s°</string>
 
     <!-- Onboarding -->
     <string name="onboarding_step1_title">Sonne am Fenster peilen</string>
@@ -342,11 +346,13 @@
     <string name="settings_privacy_link">Datenschutz (GitHub)</string>
     <string name="settings_feedback_link">Fehler melden / Vorschläge</string>
     <string name="settings_external_link_note">Alle Berechnungen laufen lokal ohne Konto oder GPS. Netzwerk wird nur für freiwillige Play-Abos und externe Browser-Links genutzt.</string>
+    <string name="settings_external_link_note_foss" formatted="false">Alle Berechnungen laufen 100 % offline ohne Konto, GPS oder Internet-Berechtigung. Externe Links öffnen lediglich deinen Systembrowser.</string>
     <string name="settings_reset_button">Alle lokalen Daten zurücksetzen</string>
     <string name="settings_reset_confirm_title">Alle Daten löschen?</string>
     <string name="settings_reset_confirm_body">Dadurch werden gespeicherte Ausrichtungen, Horizontprofile, Pflanzen, Vergleichs-Spots und Berichtstexte vollständig entfernt.</string>
     <string name="settings_reset_confirm_action">Zurücksetzen</string>
     <string name="settings_version_footer">SonnenPlatz v%1$s (%2$d) · Open Source</string>
+    <string name="settings_version_footer_foss">SonnenPlatz v%1$s (%2$d) · FOSS / Offline</string>
 
     <!-- Plant Filters & Custom Plants -->
     <string name="plants_search_hint">Pflanze suchen…</string>
@@ -471,13 +477,13 @@
     <string name="settings_pro_manage_button">Abo verwalten</string>
 
     <string name="foss_badge">F-Droid</string>
-    <string name="foss_unlock_card_title">Unterstützer-Freischaltung</string>
-    <string name="foss_unlock_card_body">In der F-Droid-Version gibt es kein Abo und kein Google Play Billing. Wenn dir SonnenPlatz hilft, unterstütze die Weiterentwicklung gerne auf Buy Me a Coffee — oder tippe einfach unten, um alle Pro-Funktionen dauerhaft freizuschalten.</string>
-    <string name="foss_unlock_price_free">Vertrauensbasis</string>
-    <string name="foss_unlock_cta">Ich habe bereits unterstützt</string>
-    <string name="foss_support_button">Auf Buy Me a Coffee unterstützen</string>
-    <string name="foss_legal_note">100 % Open Source &amp; offline — kein Abo, kein Google Play Billing, kein Konto nötig.</string>
-    <string name="settings_foss_upgrade_button">Unterstützen / Pro freischalten</string>
+    <string name="foss_unlock_card_title">Alle Funktionen kostenlos freischalten</string>
+    <string name="foss_unlock_card_body">In der F-Droid-Version gibt es kein Abo, kein Google Play Billing und keinen Zahlungszwang. Tippe unten, um alle erweiterten Funktionen dauerhaft offline freizuschalten. Freiwillige Unterstützung ist jederzeit optional.</string>
+    <string name="foss_unlock_price_free">Kostenlos</string>
+    <string name="foss_unlock_cta">Jetzt kostenlos freischalten</string>
+    <string name="foss_support_button">Freiwillig unterstützen (Buy Me a Coffee)</string>
+    <string name="foss_legal_note">100 % Open Source &amp; offline — kein Abo, kein Zahlungszwang, kein Google Play Billing, kein Konto nötig.</string>
+    <string name="settings_foss_upgrade_button">Erweiterte Funktionen freischalten</string>
     <string name="settings_foss_relock_button">Freischaltung zurücksetzen</string>
     <string name="settings_foss_support_button">Buy Me a Coffee</string>
 

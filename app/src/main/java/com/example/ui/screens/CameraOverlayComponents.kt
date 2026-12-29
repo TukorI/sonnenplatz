@@ -2,8 +2,11 @@ package com.example.ui.screens
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
+import android.net.Uri
+import android.provider.Settings
 import androidx.annotation.OptIn
 import androidx.camera.camera2.interop.Camera2CameraInfo
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
@@ -14,6 +17,7 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -44,6 +48,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
@@ -53,6 +58,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -215,13 +221,13 @@ internal fun CameraOverlayTopHud(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 val sunWin = if (liveAimDay.firstWindowSunMinute != null && liveAimDay.lastWindowSunMinute != null) {
-                    "${SolarEngine.formatMinute(liveAimDay.firstWindowSunMinute)}–${SolarEngine.formatMinute(liveAimDay.lastWindowSunMinute)}"
+                    "${SolarEngine.formatMinute(liveAimDay.firstWindowSunMinute)}–${SolarEngine.formatRangeEndMinute(liveAimDay.lastWindowSunMinute)}"
                 } else {
                     stringResource(R.string.scanner_no_direct_light)
                 }
                 val glareMinutes = liveAimDay.slots.filter { it.causesGlare }.map { it.minuteOfDay }
                 val glareWin = if (glareMinutes.isNotEmpty()) {
-                    "${SolarEngine.formatMinute(glareMinutes.first())}–${SolarEngine.formatMinute(glareMinutes.last() + 15)}"
+                    "${SolarEngine.formatMinute(glareMinutes.first())}–${SolarEngine.formatRangeEndMinute((glareMinutes.last() + 15).coerceAtMost(1440))}"
                 } else {
                     stringResource(R.string.camera_glare_free)
                 }
@@ -314,10 +320,13 @@ internal fun CameraOverlayTopHud(
 
 @Composable
 internal fun CameraPermissionCard(
+    showSettingsHint: Boolean,
     onClose: () -> Unit,
+    onUseSimulator: () -> Unit,
     onRequestPermission: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     Surface(
         modifier = modifier.padding(24.dp),
         shape = MaterialTheme.shapes.large,
@@ -353,6 +362,31 @@ internal fun CameraPermissionCard(
                     modifier = Modifier.testTag("grant_camera_button")
                 ) {
                     Text(stringResource(R.string.camera_perm_grant))
+                }
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(
+                    onClick = onUseSimulator,
+                    modifier = Modifier.testTag("camera_use_simulator_button")
+                ) {
+                    Text(stringResource(R.string.camera_perm_skip))
+                }
+                if (showSettingsHint) {
+                    TextButton(
+                        onClick = {
+                            runCatching {
+                                val intent = Intent(
+                                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.fromParts("package", context.packageName, null)
+                                )
+                                context.startActivity(intent)
+                            }
+                        },
+                        modifier = Modifier.testTag("camera_open_settings_button")
+                    ) {
+                        Text(stringResource(R.string.camera_perm_settings))
+                    }
                 }
             }
         }
@@ -402,7 +436,7 @@ internal fun CameraBottomDock(
                     )
                 }
                 Slider(
-                    value = manualCamAzimuth.toFloat(),
+                    value = manualCamAzimuth.toFloat().coerceIn(0f, 359f),
                     onValueChange = { onManualAzimuthChange(it.toDouble()) },
                     valueRange = 0f..359f
                 )
@@ -421,6 +455,7 @@ internal fun CameraBottomDock(
             ) {
                 OutlinedButton(
                     onClick = onToggleFreeze,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                     modifier = Modifier.testTag("camera_freeze_button")
                 ) {
                     Icon(
@@ -431,12 +466,16 @@ internal fun CameraBottomDock(
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = if (isFrozen) stringResource(R.string.camera_resume) else stringResource(R.string.camera_freeze),
-                        color = if (isFrozen) SolarAmberGlow else Color.White
+                        color = if (isFrozen) SolarAmberGlow else Color.White,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
                 OutlinedButton(
                     onClick = { onAddSkylinePoint(viewAzimuth, viewPitch) },
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                     modifier = Modifier
                         .weight(1f)
                         .testTag("camera_add_skyline_button")
@@ -450,7 +489,9 @@ internal fun CameraBottomDock(
                     Text(
                         text = stringResource(R.string.camera_add_skyline_point, skylineCount),
                         color = Color.White,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -459,11 +500,12 @@ internal fun CameraBottomDock(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (hasOrientationSensor) {
                     OutlinedButton(
                         onClick = onToggleSensorAim,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                         modifier = Modifier.testTag("toggle_ar_sensor_button")
                     ) {
                         Icon(
@@ -471,23 +513,32 @@ internal fun CameraBottomDock(
                             contentDescription = null,
                             tint = Color.White
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = if (useSensorAim) stringResource(R.string.scanner_manual) else stringResource(R.string.camera_sensor_label),
-                            color = Color.White
+                            color = Color.White,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
 
                 FilledTonalButton(
                     onClick = { onApplyAim(viewAzimuth, viewPitch) },
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                     modifier = Modifier
                         .weight(1f)
                         .testTag("camera_lock_aim_button")
                 ) {
                     Icon(imageVector = Icons.Rounded.Check, contentDescription = null)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.camera_apply_aim))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = stringResource(R.string.camera_apply_aim),
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }

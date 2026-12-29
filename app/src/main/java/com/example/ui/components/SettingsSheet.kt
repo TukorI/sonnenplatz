@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import android.content.Intent
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -231,7 +232,9 @@ fun SettingsSheet(
                         )
                     }
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         listOf(
@@ -385,7 +388,13 @@ fun SettingsSheet(
             }
 
             Text(
-                text = stringResource(R.string.settings_external_link_note),
+                text = stringResource(
+                    if (subscriptionState.isFossDistribution) {
+                        R.string.settings_external_link_note_foss
+                    } else {
+                        R.string.settings_external_link_note
+                    }
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -406,7 +415,11 @@ fun SettingsSheet(
 
             Text(
                 text = stringResource(
-                    R.string.settings_version_footer,
+                    if (BuildConfig.FOSS_BUILD) {
+                        R.string.settings_version_footer_foss
+                    } else {
+                        R.string.settings_version_footer
+                    },
                     BuildConfig.VERSION_NAME,
                     BuildConfig.VERSION_CODE
                 ),

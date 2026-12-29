@@ -12,9 +12,13 @@ import com.example.R
 import com.example.data.PreferencesRepository
 import com.example.domain.DefaultCities
 import com.example.domain.SolarEngine
+import com.example.ui.LocaleHelper
 import com.example.ui.localizedCardinalFull
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 class SonnenPlatzWidgetProvider : AppWidgetProvider() {
@@ -24,30 +28,45 @@ class SonnenPlatzWidgetProvider : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray
     ) {
-        for (widgetId in appWidgetIds) {
-            updateWidget(context, appWidgetManager, widgetId)
+        if (appWidgetIds.isEmpty()) return
+        val appContext = context.applicationContext
+        val pendingResult = goAsync()
+        widgetScope.launch {
+            try {
+                for (widgetId in appWidgetIds) {
+                    updateWidget(appContext, appWidgetManager, widgetId)
+                }
+            } finally {
+                pendingResult.finish()
+            }
         }
     }
 
     companion object {
+        private val widgetScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
         fun requestRefresh(context: Context) {
-            val manager = AppWidgetManager.getInstance(context)
-            val ids = manager.getAppWidgetIds(
-                ComponentName(context, SonnenPlatzWidgetProvider::class.java)
-            )
-            if (ids.isEmpty()) return
-            for (id in ids) {
-                updateWidget(context, manager, id)
+            val appContext = context.applicationContext
+            widgetScope.launch {
+                val manager = AppWidgetManager.getInstance(appContext)
+                val ids = manager.getAppWidgetIds(
+                    ComponentName(appContext, SonnenPlatzWidgetProvider::class.java)
+                )
+                if (ids.isEmpty()) return@launch
+                for (id in ids) {
+                    updateWidget(appContext, manager, id)
+                }
             }
         }
 
-        private fun updateWidget(
+        private suspend fun updateWidget(
             context: Context,
             appWidgetManager: AppWidgetManager,
             appWidgetId: Int
         ) {
+            val localizedContext = LocaleHelper.wrapBaseContext(context)
             val prefs = runCatching {
-                runBlocking { PreferencesRepository(context.applicationContext).preferences.first() }
+                PreferencesRepository(context.applicationContext).preferences.first()
             }.getOrNull()
 
             val city = DefaultCities.firstOrNull { it.id == prefs?.cityId } ?: DefaultCities.first()
@@ -78,35 +97,35 @@ class SonnenPlatzWidgetProvider : AppWidgetProvider() {
 
             val glareMinutes = day.slots.filter { it.causesGlare }.map { it.minuteOfDay }
             val glareText = if (glareMinutes.isNotEmpty()) {
-                "${SolarEngine.formatMinute(glareMinutes.first())}–${SolarEngine.formatMinute(glareMinutes.last() + 15)}"
+                "${SolarEngine.formatMinute(glareMinutes.first())}–${SolarEngine.formatRangeEndMinute((glareMinutes.last() + 15).coerceAtMost(1440))}"
             } else {
-                context.getString(R.string.camera_glare_free)
+                localizedContext.getString(R.string.camera_glare_free)
             }
 
             val views = RemoteViews(context.packageName, R.layout.widget_sonnenplatz).apply {
                 setTextViewText(
                     R.id.widget_title,
-                    context.getString(R.string.widget_title_format, city.name)
+                    localizedContext.getString(R.string.widget_title_format, city.name)
                 )
                 setTextViewText(
                     R.id.widget_direction,
-                    context.getString(
+                    localizedContext.getString(
                         R.string.widget_direction_format,
                         az.roundToInt(),
-                        context.localizedCardinalFull(az),
+                        localizedContext.localizedCardinalFull(az),
                         hor.roundToInt()
                     )
                 )
                 setTextViewText(
                     R.id.widget_sun_hours,
-                    context.getString(
+                    localizedContext.getString(
                         R.string.widget_sun_today,
                         SolarEngine.formatHours(day.directSunHours)
                     )
                 )
                 setTextViewText(
                     R.id.widget_glare,
-                    context.getString(R.string.widget_glare_today, glareText)
+                    localizedContext.getString(R.string.widget_glare_today, glareText)
                 )
 
                 val intent = Intent(context, MainActivity::class.java).apply {

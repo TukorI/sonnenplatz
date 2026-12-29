@@ -1,6 +1,7 @@
 package com.example.data
 
 import android.content.Context
+import android.hardware.GeomagneticField
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -22,6 +23,7 @@ data class LiveSensorState(
     val liveHorizonDeg: Double = 15.0,
     val rollDeg: Float = 0f,
     val compassUnstable: Boolean = false,
+    val magneticDeclinationDeg: Double = 0.0,
     val liveLux: Float? = null,
     val hasOrientationSensor: Boolean = false,
     val hasLightSensor: Boolean = false,
@@ -59,7 +61,26 @@ class SensorTelemetryManager(private val context: Context) : SensorEventListener
     private var smoothedRoll = 0.0
     private var lastRawAzimuthDeg: Double? = null
     private var jitterScore = 0.0
+    private var sensorAccuracyLow = false
     private var initializedOrientation = false
+    @Volatile
+    private var magneticDeclinationDeg: Double = 0.0
+
+    /**
+     * Computes offline magnetic declination for the user's selected city/coordinates via Android's
+     * built-in WMM [GeomagneticField] (zero permissions, 100% offline), converting magnetic north
+     * to true geographic north so compass & Camera AR sun arcs stay accurate worldwide.
+     */
+    fun updateLocation(latitudeDeg: Double, longitudeDeg: Double) {
+        if (!latitudeDeg.isFinite() || !longitudeDeg.isFinite()) return
+        val clampedLat = latitudeDeg.coerceIn(-89.5, 89.5).toFloat()
+        val clampedLon = longitudeDeg.coerceIn(-180.0, 180.0).toFloat()
+        val decl = runCatching {
+            GeomagneticField(clampedLat, clampedLon, 0f, System.currentTimeMillis()).declination.toDouble()
+        }.getOrDefault(0.0).takeIf { it.isFinite() } ?: 0.0
+        magneticDeclinationDeg = decl
+        _state.update { it.copy(magneticDeclinationDeg = decl) }
+    }
 
     fun start() {
         val manager = sensorManager ?: return
@@ -80,6 +101,8 @@ class SensorTelemetryManager(private val context: Context) : SensorEventListener
         hasMag = false
         lastRawAzimuthDeg = null
         jitterScore = 0.0
+        sensorAccuracyLow = false
+        initializedOrientation = false
     }
 
     override fun onSensorChanged(event: SensorEvent) {
@@ -123,7 +146,14 @@ class SensorTelemetryManager(private val context: Context) : SensorEventListener
         }
     }
 
-    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
+        val type = sensor?.type ?: return
+        if (type == Sensor.TYPE_ROTATION_VECTOR || type == Sensor.TYPE_MAGNETIC_FIELD) {
+            sensorAccuracyLow = accuracy == SensorManager.SENSOR_STATUS_UNRELIABLE ||
+                accuracy == SensorManager.SENSOR_STATUS_ACCURACY_LOW
+            _state.update { it.copy(compassUnstable = jitterScore >= 4.0 || sensorAccuracyLow) }
+        }
+    }
 
     private fun updateOrientationFromMatrix(r: FloatArray) {
         if (r.any { !it.isFinite() }) return
@@ -160,8 +190,13 @@ class SensorTelemetryManager(private val context: Context) : SensorEventListener
             _state.value.liveHorizonDeg
         }
 
-        // Roll angle of the device right edge (1, 0, 0) vertical component for camera level bubble
-        val rightU = r[6].toDouble().coerceIn(-1.0, 1.0)
+        // Roll angle of the display right edge vertical component (rotation-aware for landscape tablets/phones)
+        val rightU = when (displayRotation) {
+            Surface.ROTATION_90 -> -r[7].toDouble()
+            Surface.ROTATION_180 -> -r[6].toDouble()
+            Surface.ROTATION_270 -> r[7].toDouble()
+            else -> r[6].toDouble()
+        }.coerceIn(-1.0, 1.0)
         val rawRollDeg = Math.toDegrees(asin(rightU)).coerceIn(-45.0, 45.0)
         val rawAzDegNormalized = ((Math.toDegrees(rawAzimuthRad) % 360.0) + 360.0) % 360.0
 
@@ -190,15 +225,17 @@ class SensorTelemetryManager(private val context: Context) : SensorEventListener
             smoothedRoll = smoothedRoll * (1.0 - alpha) + rawRollDeg * alpha
         }
 
-        var deg = Math.toDegrees(atan2(smoothedSinAz, smoothedCosAz))
-        deg = ((deg % 360.0) + 360.0) % 360.0
+        var magneticDeg = Math.toDegrees(atan2(smoothedSinAz, smoothedCosAz))
+        magneticDeg = ((magneticDeg % 360.0) + 360.0) % 360.0
+        val trueNorthDeg = ((magneticDeg + magneticDeclinationDeg) % 360.0 + 360.0) % 360.0
 
         _state.update {
             it.copy(
-                liveAzimuthDeg = deg,
+                liveAzimuthDeg = trueNorthDeg,
                 liveHorizonDeg = smoothedHorizon.coerceIn(0.0, 65.0),
                 rollDeg = smoothedRoll.toFloat(),
-                compassUnstable = jitterScore >= 4.0,
+                compassUnstable = jitterScore >= 4.0 || sensorAccuracyLow,
+                magneticDeclinationDeg = magneticDeclinationDeg,
                 isAimingUpright = isUpright,
                 hasOrientationSensor = true
             )

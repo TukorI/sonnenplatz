@@ -5,6 +5,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -279,6 +281,7 @@ fun ScannerScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TelemetrySummaryCard(
     state: SonnenPlatzUiState,
@@ -288,7 +291,7 @@ private fun TelemetrySummaryCard(
 ) {
     val dirShort = localizedCardinalShort(state.windowAzimuthDeg)
     val sunWindow = if (state.dayAnalysis.firstWindowSunMinute != null && state.dayAnalysis.lastWindowSunMinute != null) {
-        "${SolarEngine.formatMinute(state.dayAnalysis.firstWindowSunMinute)}–${SolarEngine.formatMinute(state.dayAnalysis.lastWindowSunMinute)}"
+        "${SolarEngine.formatMinute(state.dayAnalysis.firstWindowSunMinute)}–${SolarEngine.formatRangeEndMinute(state.dayAnalysis.lastWindowSunMinute)}"
     } else {
         stringResource(R.string.scanner_no_direct_light)
     }
@@ -305,7 +308,7 @@ private fun TelemetrySummaryCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.scanner_window_orientation),
                         style = MaterialTheme.typography.labelMedium,
@@ -326,6 +329,8 @@ private fun TelemetrySummaryCard(
                         )
                     }
                 }
+
+                Spacer(modifier = Modifier.width(8.dp))
 
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
@@ -348,7 +353,10 @@ private fun TelemetrySummaryCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Icon(
                         imageVector = Icons.Rounded.WbSunny,
                         contentDescription = null,
@@ -362,6 +370,7 @@ private fun TelemetrySummaryCard(
                     )
                 }
                 if (state.dayAnalysis.glareHours > 0.25f) {
+                    Spacer(modifier = Modifier.width(8.dp))
                     Surface(
                         shape = MaterialTheme.shapes.small,
                         color = SolarGlareAlert.copy(alpha = 0.14f)
@@ -371,6 +380,37 @@ private fun TelemetrySummaryCard(
                             style = MonoMetricSmall,
                             color = SolarGlareAlert,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
+
+            if (state.dayAnalysis.sunriseMinute != null && state.dayAnalysis.sunsetMinute != null) {
+                Spacer(modifier = Modifier.height(4.dp))
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.scanner_sun_times_peak,
+                            SolarEngine.formatMinute(state.dayAnalysis.sunriseMinute),
+                            SolarEngine.formatMinute(state.dayAnalysis.sunsetMinute),
+                            state.dayAnalysis.peakElevationDeg.roundToInt()
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (state.liveSensor.hasOrientationSensor && kotlin.math.abs(state.liveSensor.magneticDeclinationDeg) >= 0.5) {
+                        val sign = if (state.liveSensor.magneticDeclinationDeg >= 0.0) "+" else ""
+                        Text(
+                            text = stringResource(
+                                R.string.scanner_true_north_declination,
+                                "$sign${"%.1f".format(java.util.Locale.US, state.liveSensor.magneticDeclinationDeg)}"
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
@@ -510,7 +550,7 @@ private fun DomeAndSeasonBlock(
                     )
                 }
                 Slider(
-                    value = state.scrubbedMinuteOfDay.toFloat(),
+                    value = state.scrubbedMinuteOfDay.toFloat().coerceIn(240f, 1320f),
                     onValueChange = { onScrubMinute(it.roundToInt()) },
                     valueRange = 240f..1320f,
                     modifier = Modifier.testTag("time_scrubber_slider")
@@ -586,7 +626,7 @@ private fun CalibrationControlsCard(
                 )
             }
             Slider(
-                value = azimuthDeg.toFloat(),
+                value = azimuthDeg.toFloat().coerceIn(0f, 359f),
                 onValueChange = { onAzimuthChange(it.toDouble()) },
                 valueRange = 0f..359f,
                 modifier = Modifier.testTag("azimuth_slider")
@@ -609,7 +649,7 @@ private fun CalibrationControlsCard(
                 )
             }
             Slider(
-                value = horizonDeg.toFloat(),
+                value = horizonDeg.toFloat().coerceIn(0f, 65f),
                 onValueChange = { onHorizonChange(it.toDouble()) },
                 valueRange = 0f..65f,
                 modifier = Modifier.testTag("horizon_slider")
@@ -643,7 +683,7 @@ private fun CalibrationControlsCard(
                 )
             }
             Slider(
-                value = overhangDeg.toFloat(),
+                value = overhangDeg.toFloat().coerceIn(40f, 90f),
                 onValueChange = { onOverhangChange(it.toDouble()) },
                 valueRange = 40f..90f,
                 modifier = Modifier.testTag("overhang_slider")
@@ -659,12 +699,10 @@ private fun CalibrationControlsCard(
                 shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = if (skylineCount > 0) 0.65f else 0.35f)
             ) {
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     Text(
                         text = if (skylineCount > 0) {
@@ -673,21 +711,26 @@ private fun CalibrationControlsCard(
                             stringResource(R.string.scanner_skyline_empty_hint)
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.weight(1f)
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
-                    androidx.compose.material3.TextButton(
-                        onClick = onOpenSkylineEditor,
-                        modifier = Modifier.testTag("edit_skyline_button")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(stringResource(R.string.scanner_skyline_edit, skylineCount))
-                    }
-                    if (skylineCount > 0) {
                         androidx.compose.material3.TextButton(
-                            onClick = onClearSkyline,
-                            modifier = Modifier.testTag("clear_skyline_button")
+                            onClick = onOpenSkylineEditor,
+                            modifier = Modifier.testTag("edit_skyline_button")
                         ) {
-                            Text(stringResource(R.string.scanner_skyline_clear))
+                            Text(stringResource(R.string.scanner_skyline_edit, skylineCount))
+                        }
+                        if (skylineCount > 0) {
+                            androidx.compose.material3.TextButton(
+                                onClick = onClearSkyline,
+                                modifier = Modifier.testTag("clear_skyline_button")
+                            ) {
+                                Text(stringResource(R.string.scanner_skyline_clear))
+                            }
                         }
                     }
                 }
