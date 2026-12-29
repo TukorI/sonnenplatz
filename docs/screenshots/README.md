@@ -1,9 +1,9 @@
 # Screenshot-Galerie
 
-Die Store- und GitHub-Screenshots liegen in `docs/screenshots/` sowie zweisprachig (`de-DE` & `en-US`) in `fastlane/metadata/android/{de-DE,en-US}/images/`:
+Die Vorschau-Screenshots liegen in `docs/screenshots/` (`01`–`07`) sowie zweisprachig (`de-DE` & `en-US`) in `fastlane/metadata/android/{de-DE,en-US}/images/`:
 
-- **`icon.png`** — App-Icon (512 × 512 px)
-- **`featureGraphic.png`** — Feature-Grafik (1024 × 500 px) für F-Droid / IzzyOnDroid / Play
+- **`icon.png`** — App-Icon (512 × 512 px, in `fastlane/metadata/android/{de-DE,en-US}/images/`)
+- **`featureGraphic.png`** — Feature-Grafik (1024 × 500 px, in `fastlane/metadata/android/{de-DE,en-US}/images/`)
 
 ## Enthalten (`phoneScreenshots/`)
 
