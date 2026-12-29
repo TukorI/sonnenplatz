@@ -2,21 +2,17 @@
 
 Alle nennenswerten Änderungen an **SonnenPlatz** werden in dieser Datei dokumentiert.
 
-## [1.1.0] - SonnenPlatz Pro & Google Play Billing
+## [1.1.0] - Balkon-Überhang, Berichts-Export & F-Droid Launch
 
 ### Neu
-- **SonnenPlatz Pro (Einzel-Entitlement `pro`):** Schlanke Free-vs.-Pro-Aufteilung mit Monats- und Jahresabo über **Google Play Billing** und **RevenueCat** — komplett ohne Login-Pflicht dank anonymer App-User-IDs (`$RCAnonymousID`).
-  - **Weiterhin kostenlos:** Fenster-Scanner, 39 weltweite Städte + Breiten-/Längengrad-Regler, Live-Kamera-Overlay, 12-Monats-Sonnenprofil, Blend-Check, 10 Standardpflanzen, 800-Wp-Balkon-Solar, Spot A vs. B Vergleich, Home-Screen-Widget und bis zu **2 gespeicherte Orte** im Orts-Speicher.
-  - **Pro-Vorteile:** Unbegrenzter Orts-Speicher, PDF-/PNG-Berichtsexport inkl. eigenem Berichtskopf sowie individueller Balkon-PV-Rechner (€/Jahr) und eigene Pflanzenprofile.
-- **Kontextbezogene Paywall (`ProPaywallSheet`):** Zeigt die 3 wichtigsten Pro-Vorteile, dynamisch aus dem Play Store geladene Preise (inkl. automatischer Jahres-Ersparnis- & Testphasen-Anzeige), *„Käufe wiederherstellen“* sowie direkte Links zu [PRIVACY.md](PRIVACY.md) und [TERMS.md](TERMS.md).
-- **Nahtlose Fortsetzung & Daten-Erhalt:** Auslösende Pro-Aktionen (z. B. Export oder 3. Ort speichern) laufen nach erfolgreichem Kauf direkt weiter; bei Abo-Ablauf bleiben lokal gespeicherte Orte und Pflanzen zum Ansehen und Löschen erhalten.
-- **Lokaler Test-Modus & Debug-Fallback:** Ohne hinterlegten `REVENUECAT_ANDROID_API_KEY` lassen sich Paywall, Kauf und Wiederherstellung im Debug-Build direkt testen (inkl. Pro-Status-Karte und Switch in den Einstellungen).
-- **F-Droid-kompatible Einmal-Freischaltung (`-PfossBuild=true`):** Separates `src/foss`-Modul ganz ohne Google Play Billing, ohne RevenueCat und ohne `INTERNET`-Berechtigung — Pro lässt sich dort dauerhaft kostenlos offline freischalten (inkl. angepasster `FDROID_RELEASE.md`).
+- **100 % Free & Open Source ohne Einschränkungen:** Alle Funktionen stehen direkt nach der Installation vollständig und dauerhaft zur Verfügung — ganz ohne Abos, ohne In-App-Käufe, ohne Kontozwang und komplett ohne `INTERNET`-Berechtigung.
+  - **Umfassender Funktionsumfang:** Fenster-Scanner, 39 weltweite Städte + Breiten-/Längengrad-Regler, Live-Kamera-Overlay, 12-Monats-Sonnenprofil, Blend-Check, 10 Standardpflanzen + eigene Pflanzenprofile, anpassbarer Balkon-PV-Rechner (Wp, Neigung, Strompreis & €/Jahr Ersparnis), Spot A vs. B Vergleich, Home-Screen-Widget, unbegrenzter lokaler Orts-Speicher sowie mehrseitiger PDF- & PNG-Berichtsexport inkl. eigenem Berichtskopf.
 - **Balkonüberdachung / Loggia-Beschattung (`40°–90°`):** Optionaler Regler für oben liegende Überstände (blockiert steile Sommer-Mittagssonne, sichtbar in Himmelskuppel und Kamera-AR-Overlay).
 - **Dynamisches Kamera-FOV & Horizont-Editor außerhalb der Kamera:** Liest Sensorgröße und Brennweite direkt aus Camera2-Characteristics aus und ergänzt im Scanner einen Dialog zum Bearbeiten/Löschen einzelner Horizontpunkte ohne offene Kamera.
 - **Wohnungs-Gruppierung & mehrseitiger PDF-Bericht:** Gespeicherte Räume lassen sich Wohnungen zuordnen, filtern und automatisch als gruppierte Seite 2 im PDF-Besichtigungsbericht exportieren.
-- **Exakte IANA-Zeitzonen & Release-Optimierung:** Exakte Sommer-/Winterzeitumstellung via `java.time.ZoneId` (Core Library Desugaring), R8 Code-/Resource-Shrinking für Release-Builds sowie `versionCode 2` / `versionName 1.1`.
-- **Nutzungsbedingungen (`TERMS.md`):** Zweisprachige Nutzungsbedingungen (DE/EN) ergänzt und `PRIVACY.md` für Play- vs. F-Droid-Variante präzisiert.
+- **Exakte IANA-Zeitzonen & Release-Optimierung:** Exakte Sommer-/Winterzeitumstellung via `java.time.ZoneId` (Core Library Desugaring), R8 Code-/Resource-Shrinking für Release-Builds sowie `versionCode 2` / `versionName 1.1.0`.
+- **F-Droid- & IzzyOnDroid-Bereitstellung:** Saubere, reproduzierbare Release-APKs (`SonnenPlatz-v1.1.0.apk`) ohne Google-Abhängigkeiten, ohne Tracker und mit minimalen Berechtigungen (nur optionale Kamera).
+- **Dokumentation & Nutzungsbedingungen:** Zweisprachige Nutzungsbedingungen (`TERMS.md`) und Datenschutzinformationen (`PRIVACY.md`) für 100 % Offline-Betrieb aktualisiert.
 
 ## [1.0.0] - Erste Veröffentlichung
 

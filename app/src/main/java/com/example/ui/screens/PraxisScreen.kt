@@ -21,7 +21,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.LocalFlorist
-import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SolarPower
 import androidx.compose.material.icons.rounded.TipsAndUpdates
@@ -40,7 +39,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -51,11 +49,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.PreferencesRepository
-import com.example.domain.PendingProAction
 import com.example.domain.PlantEvaluation
 import com.example.domain.PlantFitLevel
 import com.example.domain.PlantProfile
@@ -94,11 +90,8 @@ fun PraxisScreen(
     onSelectMode: (PraxisMode) -> Unit,
     onSelectMonth: (Int) -> Unit,
     onUpdateSolarConfig: (SolarSystemConfig) -> Unit,
-    onRequestAddCustomPlant: () -> Unit,
     onAddCustomPlant: (PlantProfile) -> Unit,
     onDeleteCustomPlant: (String) -> Unit,
-    onOpenSolarPaywall: () -> Unit,
-    onConsumeReadyProAction: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
@@ -165,15 +158,12 @@ fun PraxisScreen(
                             PraxisMode.DESK_GLARE -> DeskGlareSection(state)
                             PraxisMode.PLANTS -> PlantsSection(
                                 state = state,
-                                onRequestAddCustomPlant = onRequestAddCustomPlant,
                                 onAddCustomPlant = onAddCustomPlant,
-                                onDeleteCustomPlant = onDeleteCustomPlant,
-                                onConsumeReadyProAction = onConsumeReadyProAction
+                                onDeleteCustomPlant = onDeleteCustomPlant
                             )
                             PraxisMode.BALCONY_SOLAR -> BalconySolarSection(
                                 state = state,
-                                onUpdateSolarConfig = onUpdateSolarConfig,
-                                onOpenSolarPaywall = onOpenSolarPaywall
+                                onUpdateSolarConfig = onUpdateSolarConfig
                             )
                             PraxisMode.APARTMENT_CHECK -> ApartmentCheckSection(state)
                         }
@@ -192,15 +182,12 @@ fun PraxisScreen(
                     PraxisMode.DESK_GLARE -> DeskGlareSection(state)
                     PraxisMode.PLANTS -> PlantsSection(
                         state = state,
-                        onRequestAddCustomPlant = onRequestAddCustomPlant,
                         onAddCustomPlant = onAddCustomPlant,
-                        onDeleteCustomPlant = onDeleteCustomPlant,
-                        onConsumeReadyProAction = onConsumeReadyProAction
+                        onDeleteCustomPlant = onDeleteCustomPlant
                     )
                     PraxisMode.BALCONY_SOLAR -> BalconySolarSection(
                         state = state,
-                        onUpdateSolarConfig = onUpdateSolarConfig,
-                        onOpenSolarPaywall = onOpenSolarPaywall
+                        onUpdateSolarConfig = onUpdateSolarConfig
                     )
                     PraxisMode.APARTMENT_CHECK -> ApartmentCheckSection(state)
                 }
@@ -313,22 +300,13 @@ private fun DeskGlareSection(state: SonnenPlatzUiState) {
 @Composable
 private fun PlantsSection(
     state: SonnenPlatzUiState,
-    onRequestAddCustomPlant: () -> Unit,
     onAddCustomPlant: (PlantProfile) -> Unit,
-    onDeleteCustomPlant: (String) -> Unit,
-    onConsumeReadyProAction: () -> Unit
+    onDeleteCustomPlant: (String) -> Unit
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var filterPetSafe by remember { mutableStateOf(false) }
     var filterLowCare by remember { mutableStateOf(false) }
     var showAddPlantDialog by remember { mutableStateOf(false) }
-
-    LaunchedEffect(state.readyProAction) {
-        if (state.readyProAction == PendingProAction.OpenCustomPlantDialog) {
-            showAddPlantDialog = true
-            onConsumeReadyProAction()
-        }
-    }
 
     val q = searchQuery.trim()
     val evaluations: List<PlantEvaluation> = state.plantEvaluations.filter { item ->
@@ -371,15 +349,14 @@ private fun PlantsSection(
                     )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
-                val atCustomPlantLimit = state.proFeatures.customPlantProfiles &&
-                    state.customPlants.size >= PreferencesRepository.MAX_CUSTOM_PLANTS
+                val atCustomPlantLimit = state.customPlants.size >= PreferencesRepository.MAX_CUSTOM_PLANTS
                 FilledTonalButton(
-                    onClick = onRequestAddCustomPlant,
+                    onClick = { showAddPlantDialog = true },
                     enabled = !atCustomPlantLimit,
                     modifier = Modifier.testTag("add_custom_plant_button")
                 ) {
                     Icon(
-                        imageVector = if (state.proFeatures.customPlantProfiles) Icons.Rounded.Add else Icons.Rounded.Lock,
+                        imageVector = Icons.Rounded.Add,
                         contentDescription = null
                     )
                     Spacer(modifier = Modifier.width(4.dp))
@@ -658,12 +635,10 @@ private fun AddCustomPlantDialog(
 @Composable
 private fun BalconySolarSection(
     state: SonnenPlatzUiState,
-    onUpdateSolarConfig: (SolarSystemConfig) -> Unit,
-    onOpenSolarPaywall: () -> Unit
+    onUpdateSolarConfig: (SolarSystemConfig) -> Unit
 ) {
     val solar = state.solarHarvest
     val cfg = state.solarConfig
-    val showProControls = state.proFeatures.customSolarCalculator
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -679,11 +654,7 @@ private fun BalconySolarSection(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (showProControls) {
-                            stringResource(R.string.solar_card_title_custom, solar.wattPeak)
-                        } else {
-                            stringResource(R.string.solar_card_title)
-                        },
+                        text = stringResource(R.string.solar_card_title_custom, solar.wattPeak),
                         style = MaterialTheme.typography.titleMedium
                     )
                     Text(
@@ -706,31 +677,33 @@ private fun BalconySolarSection(
                 }
             }
 
-            if (showProControls) {
-                Spacer(modifier = Modifier.height(10.dp))
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
-                    modifier = Modifier.fillMaxWidth()
+            Spacer(modifier = Modifier.height(10.dp))
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.solar_savings_label),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                        Text(
-                            text = stringResource(R.string.solar_savings_value, solar.estimatedSavingsEuroPerYear),
-                            style = MonoMetricMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                    }
+                    Text(
+                        text = stringResource(R.string.solar_savings_label),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = stringResource(R.string.solar_savings_value, solar.estimatedSavingsEuroPerYear),
+                        style = MonoMetricMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
             }
 
@@ -755,100 +728,58 @@ private fun BalconySolarSection(
                 color = MaterialTheme.colorScheme.onSurface
             )
 
-            if (showProControls) {
-                Spacer(modifier = Modifier.height(14.dp))
-                Text(
-                    text = stringResource(R.string.solar_wp_label),
-                    style = MaterialTheme.typography.labelLarge
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    listOf(400, 800, 1200, 2000).forEach { wp ->
-                        FilterChip(
-                            selected = cfg.wattPeak == wp,
-                            onClick = { onUpdateSolarConfig(cfg.copy(wattPeak = wp)) },
-                            label = { Text("$wp Wp") },
-                            modifier = Modifier.testTag("solar_wp_$wp")
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(stringResource(R.string.solar_tilt_label), style = MaterialTheme.typography.bodySmall)
-                    Text("${cfg.tiltDeg}°", style = MonoMetricSmall, color = MaterialTheme.colorScheme.primary)
-                }
-                Slider(
-                    value = cfg.tiltDeg.toFloat().coerceIn(0f, 90f),
-                    onValueChange = { onUpdateSolarConfig(cfg.copy(tiltDeg = it.roundToInt())) },
-                    valueRange = 0f..90f,
-                    modifier = Modifier.testTag("solar_tilt_slider")
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(stringResource(R.string.solar_price_label), style = MaterialTheme.typography.bodySmall)
-                    Text(
-                        stringResource(R.string.solar_price_value, cfg.priceEuroPerKwh),
-                        style = MonoMetricSmall,
-                        color = MaterialTheme.colorScheme.primary
+            Spacer(modifier = Modifier.height(14.dp))
+            Text(
+                text = stringResource(R.string.solar_wp_label),
+                style = MaterialTheme.typography.labelLarge
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(400, 800, 1200, 2000).forEach { wp ->
+                    FilterChip(
+                        selected = cfg.wattPeak == wp,
+                        onClick = { onUpdateSolarConfig(cfg.copy(wattPeak = wp)) },
+                        label = { Text("$wp Wp") },
+                        modifier = Modifier.testTag("solar_wp_$wp")
                     )
                 }
-                Slider(
-                    value = cfg.priceEuroPerKwh.toFloat().coerceIn(0.15f, 0.65f),
-                    onValueChange = { onUpdateSolarConfig(cfg.copy(priceEuroPerKwh = it.toDouble())) },
-                    valueRange = 0.15f..0.65f,
-                    modifier = Modifier.testTag("solar_price_slider")
-                )
-            } else {
-                Spacer(modifier = Modifier.height(14.dp))
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.solar_pro_unlock_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            Text(
-                                text = stringResource(R.string.solar_pro_unlock_body),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        FilledTonalButton(
-                            onClick = onOpenSolarPaywall,
-                            modifier = Modifier.testTag("solar_pro_unlock_button")
-                        ) {
-                            Icon(imageVector = Icons.Rounded.Lock, contentDescription = null)
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = stringResource(R.string.solar_pro_unlock_cta),
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-                }
             }
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(stringResource(R.string.solar_tilt_label), style = MaterialTheme.typography.bodySmall)
+                Text("${cfg.tiltDeg}°", style = MonoMetricSmall, color = MaterialTheme.colorScheme.primary)
+            }
+            Slider(
+                value = cfg.tiltDeg.toFloat().coerceIn(0f, 90f),
+                onValueChange = { onUpdateSolarConfig(cfg.copy(tiltDeg = it.roundToInt())) },
+                valueRange = 0f..90f,
+                modifier = Modifier.testTag("solar_tilt_slider")
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(stringResource(R.string.solar_price_label), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    stringResource(R.string.solar_price_value, cfg.priceEuroPerKwh),
+                    style = MonoMetricSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            Slider(
+                value = cfg.priceEuroPerKwh.toFloat().coerceIn(0.15f, 0.65f),
+                onValueChange = { onUpdateSolarConfig(cfg.copy(priceEuroPerKwh = it.toDouble())) },
+                valueRange = 0.15f..0.65f,
+                modifier = Modifier.testTag("solar_price_slider")
+            )
         }
     }
 }

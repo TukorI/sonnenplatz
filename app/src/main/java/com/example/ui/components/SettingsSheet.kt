@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -14,16 +15,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Policy
-import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -31,7 +30,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -49,25 +47,14 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.example.BuildConfig
 import com.example.R
-import com.example.domain.SubscriptionState
-import java.text.DateFormat
-import java.util.Date
 
-private const val PLAY_SUBSCRIPTIONS_URL = "https://play.google.com/store/account/subscriptions"
-private const val FOSS_DONATE_URL = "https://buymeacoffee.com/tukori"
+private const val DONATE_URL = "https://buymeacoffee.com/tukori"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsSheet(
     appLanguage: String,
-    isProActive: Boolean,
-    subscriptionState: SubscriptionState,
-    debugProPreview: Boolean,
     onSelectLanguage: (String) -> Unit,
-    onOpenPaywall: () -> Unit,
-    onRestorePurchases: () -> Unit,
-    onResetFossUnlock: () -> Unit = {},
-    onToggleDebugProPreview: (Boolean) -> Unit,
     onReopenOnboarding: () -> Unit,
     onResetAllData: () -> Unit,
     onDismiss: () -> Unit
@@ -94,119 +81,6 @@ fun SettingsSheet(
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface
             )
-
-            // SonnenPlatz Pro Status Card
-            Surface(
-                shape = MaterialTheme.shapes.large,
-                color = if (isProActive) {
-                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerLow
-                }
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Rounded.AutoAwesome,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(
-                                if (isProActive) {
-                                    R.string.settings_pro_card_title_active
-                                } else {
-                                    R.string.settings_pro_card_title_free
-                                }
-                            ),
-                            style = MaterialTheme.typography.titleSmall
-                        )
-                    }
-                    val proSubtitle = if (isProActive) {
-                        val expMillis = subscriptionState.expirationDateMillis
-                        if (expMillis != null) {
-                            val formattedDate = remember(expMillis) {
-                                DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(expMillis))
-                            }
-                            if (subscriptionState.willRenew) {
-                                stringResource(R.string.settings_pro_card_renews, formattedDate)
-                            } else {
-                                stringResource(R.string.settings_pro_card_expires, formattedDate)
-                            }
-                        } else {
-                            stringResource(R.string.settings_pro_card_active_local)
-                        }
-                    } else {
-                        stringResource(R.string.settings_pro_card_body_free)
-                    }
-                    Text(
-                        text = proSubtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        if (subscriptionState.isFossDistribution) {
-                            if (isProActive) {
-                                OutlinedButton(
-                                    onClick = onResetFossUnlock,
-                                    modifier = Modifier.testTag("settings_foss_relock_button")
-                                ) {
-                                    Text(stringResource(R.string.settings_foss_relock_button))
-                                }
-                            } else {
-                                FilledTonalButton(
-                                    onClick = onOpenPaywall,
-                                    modifier = Modifier.testTag("settings_open_paywall_button")
-                                ) {
-                                    Text(stringResource(R.string.settings_foss_upgrade_button))
-                                }
-                            }
-                            if (BuildConfig.FOSS_BUILD) {
-                                TextButton(
-                                    onClick = { openExternalUrl(context, FOSS_DONATE_URL) },
-                                    modifier = Modifier.testTag("settings_foss_support_button")
-                                ) {
-                                    Text(stringResource(R.string.settings_foss_support_button))
-                                }
-                            }
-                        } else {
-                            if (isProActive) {
-                                OutlinedButton(
-                                    onClick = {
-                                        val url = subscriptionState.managementUrl ?: PLAY_SUBSCRIPTIONS_URL
-                                        openExternalUrl(context, url)
-                                    },
-                                    modifier = Modifier.testTag("settings_manage_subscription_button")
-                                ) {
-                                    Text(stringResource(R.string.settings_pro_manage_button))
-                                }
-                            } else {
-                                FilledTonalButton(
-                                    onClick = onOpenPaywall,
-                                    modifier = Modifier.testTag("settings_open_paywall_button")
-                                ) {
-                                    Text(stringResource(R.string.settings_pro_upgrade_button))
-                                }
-                            }
-                            TextButton(
-                                onClick = onRestorePurchases,
-                                modifier = Modifier.testTag("settings_restore_purchases_button")
-                            ) {
-                                Text(stringResource(R.string.paywall_restore_button))
-                            }
-                        }
-                    }
-                }
-            }
 
             // Language Switcher
             Surface(
@@ -258,64 +132,6 @@ fun SettingsSheet(
                 }
             }
 
-            // Debug-only preview switch & paywall tester before Play Console linking
-            if (BuildConfig.DEBUG && !subscriptionState.isFossDistribution) {
-                Surface(
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                modifier = Modifier.weight(1f),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Science,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.secondary
-                                )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Column {
-                                    Text(
-                                        text = stringResource(R.string.settings_debug_pro_title),
-                                        style = MaterialTheme.typography.titleSmall
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.settings_debug_pro_body),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Switch(
-                                checked = debugProPreview,
-                                onCheckedChange = onToggleDebugProPreview,
-                                modifier = Modifier.testTag("settings_debug_pro_switch")
-                            )
-                        }
-                        OutlinedButton(
-                            onClick = onOpenPaywall,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("settings_debug_open_paywall_button")
-                        ) {
-                            Text(stringResource(R.string.settings_debug_open_paywall))
-                        }
-                    }
-                }
-            }
-
             // Info & Actions
             Surface(
                 shape = MaterialTheme.shapes.large,
@@ -339,14 +155,7 @@ fun SettingsSheet(
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp))
                     TextButton(
                         onClick = {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(
-                                        Intent.ACTION_VIEW,
-                                        "https://github.com/TukorI/sonnenplatz/blob/main/PRIVACY.md".toUri()
-                                    )
-                                )
-                            }
+                            openExternalUrl(context, "https://github.com/TukorI/sonnenplatz/blob/main/PRIVACY.md")
                         },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -363,14 +172,7 @@ fun SettingsSheet(
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp))
                     TextButton(
                         onClick = {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(
-                                        Intent.ACTION_VIEW,
-                                        "https://github.com/TukorI/sonnenplatz/issues".toUri()
-                                    )
-                                )
-                            }
+                            openExternalUrl(context, "https://github.com/TukorI/sonnenplatz/issues")
                         },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -384,17 +186,26 @@ fun SettingsSheet(
                             modifier = Modifier.weight(1f)
                         )
                     }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp))
+                    TextButton(
+                        onClick = { openExternalUrl(context, DONATE_URL) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 6.dp)
+                            .testTag("settings_support_link")
+                    ) {
+                        Icon(imageVector = Icons.Rounded.FavoriteBorder, contentDescription = null)
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = stringResource(R.string.settings_support_link),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
 
             Text(
-                text = stringResource(
-                    if (subscriptionState.isFossDistribution) {
-                        R.string.settings_external_link_note_foss
-                    } else {
-                        R.string.settings_external_link_note
-                    }
-                ),
+                text = stringResource(R.string.settings_external_link_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -415,11 +226,7 @@ fun SettingsSheet(
 
             Text(
                 text = stringResource(
-                    if (BuildConfig.FOSS_BUILD) {
-                        R.string.settings_version_footer_foss
-                    } else {
-                        R.string.settings_version_footer
-                    },
+                    R.string.settings_version_footer,
                     BuildConfig.VERSION_NAME,
                     BuildConfig.VERSION_CODE
                 ),
@@ -457,5 +264,11 @@ fun SettingsSheet(
                 }
             }
         )
+    }
+}
+
+private fun openExternalUrl(context: Context, url: String) {
+    runCatching {
+        context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
     }
 }

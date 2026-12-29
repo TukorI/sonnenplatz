@@ -193,7 +193,6 @@
     <string name="plant_olive_name">Olivenbäumchen</string>
     <string name="plant_olive_hint">Nur für vollsonnige Südbalkone oder große unverbaute Südfenster.</string>
 
-    <string name="solar_card_title">Balkonkraftwerk (800 Wp)</string>
     <string name="solar_yield_subtitle">pro Jahr (%1$d%% von Süd-Optimum)</string>
     <string name="solar_rating_high">Sehr rentabel</string>
     <string name="solar_rating_solid">Solide Ausbeute</string>
@@ -339,20 +338,16 @@
     <string name="settings_lang_de">Deutsch</string>
     <string name="settings_lang_en">English</string>
     <string name="settings_language_note">Ändert die Sprache sofort lokal auf deinem Gerät.</string>
-    <string name="settings_debug_pro_title">Pro-Funktionen testen (Debug)</string>
-    <string name="settings_debug_pro_body">Nur in Debug-Builds sichtbar: Schaltet Pro lokal um, um Free-Limits und Pro-Ansichten ohne Play-Store-Konto zu testen.</string>
-    <string name="settings_debug_open_paywall">Paywall-Ansicht testen (Debug)</string>
     <string name="settings_show_onboarding">Einführung erneut anzeigen</string>
     <string name="settings_privacy_link">Datenschutz (GitHub)</string>
     <string name="settings_feedback_link">Fehler melden / Vorschläge</string>
-    <string name="settings_external_link_note">Alle Berechnungen laufen lokal ohne Konto oder GPS. Netzwerk wird nur für freiwillige Play-Abos und externe Browser-Links genutzt.</string>
-    <string name="settings_external_link_note_foss" formatted="false">Alle Berechnungen laufen 100 % offline ohne Konto, GPS oder Internet-Berechtigung. Externe Links öffnen lediglich deinen Systembrowser.</string>
+    <string name="settings_support_link">Projekt unterstützen (Buy Me a Coffee)</string>
+    <string name="settings_external_link_note" formatted="false">Alle Berechnungen laufen 100 % offline ohne Konto, GPS oder Internet-Berechtigung. Externe Links öffnen lediglich deinen Systembrowser.</string>
     <string name="settings_reset_button">Alle lokalen Daten zurücksetzen</string>
     <string name="settings_reset_confirm_title">Alle Daten löschen?</string>
     <string name="settings_reset_confirm_body">Dadurch werden gespeicherte Ausrichtungen, Horizontprofile, Pflanzen, Vergleichs-Spots und Berichtstexte vollständig entfernt.</string>
     <string name="settings_reset_confirm_action">Zurücksetzen</string>
-    <string name="settings_version_footer">SonnenPlatz v%1$s (%2$d) · Open Source</string>
-    <string name="settings_version_footer_foss">SonnenPlatz v%1$s (%2$d) · FOSS / Offline</string>
+    <string name="settings_version_footer">SonnenPlatz v%1$s (%2$d) · Open Source (MIT)</string>
 
     <!-- Plant Filters & Custom Plants -->
     <string name="plants_search_hint">Pflanze suchen…</string>
@@ -370,7 +365,7 @@
     <string name="plants_dialog_hours">Sonnenbedarf: %1$d–%2$d h / Tag</string>
     <string name="plants_dialog_direct">Bevorzugt direkte Sonne</string>
 
-    <!-- Pro Balcony Solar Calculator -->
+    <!-- Balcony Solar Calculator -->
     <string name="solar_card_title_custom">Balkonkraftwerk (%1$d Wp)</string>
     <string name="solar_savings_label" formatted="false">Grob geschätzte Ersparnis (70 % Eigenverbrauch)</string>
     <string name="solar_savings_value">~%1$d €/Jahr</string>
@@ -379,13 +374,11 @@
     <string name="solar_price_label">Strompreis</string>
     <string name="solar_price_value">%1$.2f €/kWh</string>
 
-    <!-- Pro Saved Spots Vault -->
+    <!-- Saved Spots Vault -->
     <string name="vault_title">Gespeicherte Orte &amp; Notizen</string>
     <string name="vault_subtitle">%1$d lokal gespeichert · Tippen zum Laden in A oder B</string>
-    <string name="vault_subtitle_free">%1$d von %2$d kostenlosen Orten gespeichert · Tippen für A oder B</string>
-    <string name="vault_limit_banner">Kostenloses Limit (%1$d/%1$d) erreicht — unbegrenzte Orte mit Pro sichern.</string>
     <string name="vault_add_button">Merken</string>
-    <string name="vault_empty">Noch keine Orte gespeichert. Sichere hier bis zu 2 Räume kostenlos (unbegrenzt mit Pro) inkl. Notizen und Checkliste.</string>
+    <string name="vault_empty">Noch keine Orte gespeichert. Sichere hier bis zu 20 Räume lokal inkl. Wohnung, Notizen und Checkliste.</string>
     <string name="vault_dialog_title">Aktuellen Ort speichern</string>
     <string name="vault_dialog_name">Bezeichnung (z. B. Wohnzimmer 3. OG)</string>
     <string name="vault_dialog_note">Notiz (optional)</string>
@@ -396,7 +389,7 @@
     <string name="vault_load_a">In Spot A</string>
     <string name="vault_load_b">In Spot B</string>
 
-    <!-- Pro Custom Report -->
+    <!-- Custom Report -->
     <string name="export_customize_button">Anpassen</string>
     <string name="export_customize_title">Bericht anpassen</string>
     <string name="export_custom_title_hint">Eigener Titel (optional)</string>
@@ -404,88 +397,6 @@
     <string name="export_custom_notes_hint">Notiz im Kopfbereich (optional)</string>
     <string name="export_custom_include_checklist">Checklisten-Kurzfassung einfügen</string>
     <string name="export_checklist_summary">Checkliste: %1$s</string>
-    <string name="export_pro_badge">PRO</string>
-    <string name="export_pro_hint">Export als PDF oder Bild (inkl. individuellem Berichtskopf) ist Teil von SonnenPlatz Pro.</string>
-
-    <!-- Pro Solar Upsell -->
-    <string name="solar_pro_unlock_title">Eigene Anlage &amp; €/Jahr-Rechner (Pro)</string>
-    <string name="solar_pro_unlock_body">Wp-Leistung, Neigung und Strompreis frei anpassen.</string>
-    <string name="solar_pro_unlock_cta">Freischalten</string>
-
-    <!-- Paywall & Subscription -->
-    <string name="paywall_title">SonnenPlatz Pro</string>
-    <string name="paywall_badge">PRO</string>
-    <string name="paywall_close_cd">Paywall schließen</string>
-    <string name="paywall_subtitle_general">Hol noch mehr aus jeder Besichtigung, Pflanze und Balkon-Solar-Idee.</string>
-    <string name="paywall_subtitle_spot_limit">Kostenloses Limit von 2 gespeicherten Orten erreicht — unbegrenzt sichern mit Pro.</string>
-    <string name="paywall_subtitle_export">Teile vollständige Besichtigungs-Berichte mit 12-Monats-Grafik als PDF oder Bild.</string>
-    <string name="paywall_subtitle_plant">Lege beliebig viele eigene Pflanzenprofile mit individuellen Sonnenstunden an.</string>
-    <string name="paywall_subtitle_solar">Berechne Ertrag und Ersparnis (€/Jahr) für deine eigene Balkon-PV-Anlage.</string>
-
-    <string name="paywall_benefit_1_title">Unbegrenzter Orts-Speicher</string>
-    <string name="paywall_benefit_1_body">Beliebig viele Zimmer &amp; Wohnungen mit Notizen und Checkliste sichern (statt max. 2).</string>
-    <string name="paywall_benefit_2_title">PDF- &amp; PNG-Berichte mit eigenem Kopf</string>
-    <string name="paywall_benefit_2_body">Komplette Besichtigungs-Vergleiche samt Adresse, Notizen und Jahresgrafik teilen.</string>
-    <string name="paywall_benefit_3_title">Balkon-PV-Rechner &amp; eigene Pflanzen</string>
-    <string name="paywall_benefit_3_body">Wp, Neigung und Strompreis (€/Jahr) frei wählen sowie eigene Pflanzen anlegen.</string>
-
-    <string name="paywall_plan_annual">Jahresabo</string>
-    <string name="paywall_plan_monthly">Monatsabo</string>
-    <string name="paywall_plan_period_year">pro Jahr</string>
-    <string name="paywall_plan_period_month">pro Monat</string>
-    <string name="paywall_plan_save_badge">%1$d %% sparen</string>
-    <string name="paywall_plan_popular_badge">Empfohlen</string>
-    <string name="paywall_plan_trial_badge">%1$s kostenlos testen</string>
-    <string name="paywall_plan_intro_badge">Start: %1$s (%2$s)</string>
-    <string name="paywall_price_test_mode">Testmodus — Store-Preise erscheinen nach Play-Console-Verknüpfung</string>
-    <string name="paywall_price_loading">Lade Store-Preise…</string>
-    <string name="paywall_price_unavailable">Aktuell keine Store-Verbindung</string>
-    <string name="paywall_retry_offerings">Preise neu laden</string>
-
-    <string name="paywall_cta_trial">%1$s kostenlos testen</string>
-    <string name="paywall_cta_annual">Weiter mit Jahresabo</string>
-    <string name="paywall_cta_monthly">Weiter mit Monatsabo</string>
-    <string name="paywall_cta_test_mode">Pro im Testmodus aktivieren</string>
-    <string name="paywall_restore_button">Käufe wiederherstellen</string>
-    <string name="paywall_legal_note">Automatische Verlängerung über Google Play. Jederzeit im Play Store kündbar — keine Registrierung nötig.</string>
-    <string name="paywall_legal_trial_note">Nach der kostenlosen Testphase automatische Verlängerung zum regulären Preis. Jederzeit in Google Play kündbar.</string>
-    <string name="paywall_link_privacy">Datenschutz</string>
-    <string name="paywall_link_terms">Nutzungsbedingungen</string>
-
-    <string name="paywall_period_days">%1$d Tage</string>
-    <string name="paywall_period_weeks">%1$d Wochen</string>
-    <string name="paywall_period_months">%1$d Monate</string>
-    <string name="paywall_period_years">%1$d Jahre</string>
-    <string name="paywall_period_one_day">1 Tag</string>
-    <string name="paywall_period_one_week">1 Woche</string>
-    <string name="paywall_period_one_month">1 Monat</string>
-    <string name="paywall_period_one_year">1 Jahr</string>
-
-    <string name="pro_feedback_unlocked">SonnenPlatz Pro wurde freigeschaltet!</string>
-    <string name="pro_feedback_restored">SonnenPlatz Pro wurde wiederhergestellt.</string>
-    <string name="pro_feedback_no_purchase">Kein aktives Abo auf diesem Google-Konto gefunden.</string>
-    <string name="pro_feedback_pending">Zahlung wird noch von Google Play geprüft. Pro wird automatisch aktiv, sobald sie bestätigt ist.</string>
-    <string name="pro_feedback_error">Kauf konnte nicht abgeschlossen werden. Bitte später erneut versuchen.</string>
-
-    <string name="settings_pro_card_title_free">SonnenPlatz Pro</string>
-    <string name="settings_pro_card_body_free">Unbegrenzte Orte, PDF-/PNG-Berichte &amp; individueller Balkon-PV-Rechner.</string>
-    <string name="settings_pro_upgrade_button">Pro ansehen</string>
-    <string name="settings_pro_card_title_active">SonnenPlatz Pro aktiv</string>
-    <string name="settings_pro_card_renews">Verlängert sich automatisch (%1$s)</string>
-    <string name="settings_pro_card_expires">Aktiv bis %1$s</string>
-    <string name="settings_pro_card_active_local">Alle Pro-Funktionen sind freigeschaltet.</string>
-    <string name="settings_pro_manage_button">Abo verwalten</string>
-
-    <string name="foss_badge">F-Droid</string>
-    <string name="foss_unlock_card_title">Alle Funktionen kostenlos freischalten</string>
-    <string name="foss_unlock_card_body">In der F-Droid-Version gibt es kein Abo, kein Google Play Billing und keinen Zahlungszwang. Tippe unten, um alle erweiterten Funktionen dauerhaft offline freizuschalten. Freiwillige Unterstützung ist jederzeit optional.</string>
-    <string name="foss_unlock_price_free">Kostenlos</string>
-    <string name="foss_unlock_cta">Jetzt kostenlos freischalten</string>
-    <string name="foss_support_button">Freiwillig unterstützen (Buy Me a Coffee)</string>
-    <string name="foss_legal_note">100 % Open Source &amp; offline — kein Abo, kein Zahlungszwang, kein Google Play Billing, kein Konto nötig.</string>
-    <string name="settings_foss_upgrade_button">Erweiterte Funktionen freischalten</string>
-    <string name="settings_foss_relock_button">Freischaltung zurücksetzen</string>
-    <string name="settings_foss_support_button">Buy Me a Coffee</string>
 
     <!-- Home-Screen Widget -->
     <string name="widget_label">SonnenPlatz Heute</string>

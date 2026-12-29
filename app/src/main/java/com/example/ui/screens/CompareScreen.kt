@@ -22,7 +22,6 @@ import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -34,7 +33,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,13 +46,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.ExportFormat
 import com.example.data.InspectionExporter
-import com.example.domain.PendingProAction
 import com.example.domain.ReportCustomization
 import com.example.domain.SavedSpotRecord
 import com.example.domain.SolarEngine
@@ -72,15 +68,10 @@ fun CompareScreen(
     state: SonnenPlatzUiState,
     onCaptureSpot: (Boolean) -> Unit,
     onClearSpot: (Boolean) -> Unit,
-    onRequestSaveSpotToVault: () -> Unit,
     onSaveSpotToVault: (label: String, note: String, apartmentGroup: String, dry: Boolean, power: Boolean, quiet: Boolean) -> Unit,
     onDeleteSavedSpot: (String) -> Unit,
     onLoadSavedSpot: (SavedSpotRecord, Boolean) -> Unit,
-    onRequestExportReport: (Boolean) -> Unit,
-    onRequestCustomizeReport: () -> Unit,
     onUpdateReportCustomization: (ReportCustomization) -> Unit,
-    onOpenSpotLimitPaywall: () -> Unit,
-    onConsumeReadyProAction: () -> Unit,
     onOpenGuide: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -201,22 +192,14 @@ fun CompareScreen(
 
             SavedSpotsVaultCard(
                 spots = state.savedSpots,
-                isUnlimitedPro = state.proFeatures.unlimitedSpotVault,
-                readyProAction = state.readyProAction,
-                onRequestSaveSpot = onRequestSaveSpotToVault,
                 onSaveCurrent = onSaveSpotToVault,
                 onDelete = onDeleteSavedSpot,
-                onLoad = onLoadSavedSpot,
-                onOpenSpotLimitPaywall = onOpenSpotLimitPaywall,
-                onConsumeReadyProAction = onConsumeReadyProAction
+                onLoad = onLoadSavedSpot
             )
 
             ExportReportCard(
                 state = state,
-                onRequestExportReport = onRequestExportReport,
-                onRequestCustomizeReport = onRequestCustomizeReport,
-                onUpdateReportCustomization = onUpdateReportCustomization,
-                onConsumeReadyProAction = onConsumeReadyProAction
+                onUpdateReportCustomization = onUpdateReportCustomization
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -432,17 +415,13 @@ private fun ComparisonVerdictCard(spotA: SpotSnapshot, spotB: SpotSnapshot) {
 @Composable
 private fun ExportReportCard(
     state: SonnenPlatzUiState,
-    onRequestExportReport: (Boolean) -> Unit,
-    onRequestCustomizeReport: () -> Unit,
-    onUpdateReportCustomization: (ReportCustomization) -> Unit,
-    onConsumeReadyProAction: () -> Unit
+    onUpdateReportCustomization: (ReportCustomization) -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var isExporting by remember { mutableStateOf(false) }
     var exportErrorState by remember { mutableStateOf<Pair<Int, String?>?>(null) }
     var showCustomizeDialog by remember { mutableStateOf(false) }
-    val hasExportPro = state.proFeatures.reportExport
 
     fun runExport(format: ExportFormat) {
         if (isExporting) return
@@ -460,24 +439,6 @@ private fun ExportReportCard(
         }
     }
 
-    LaunchedEffect(state.readyProAction, hasExportPro) {
-        when (state.readyProAction) {
-            PendingProAction.ExportPdf -> {
-                onConsumeReadyProAction()
-                if (hasExportPro) runExport(ExportFormat.PDF)
-            }
-            PendingProAction.ExportPng -> {
-                onConsumeReadyProAction()
-                if (hasExportPro) runExport(ExportFormat.PNG)
-            }
-            PendingProAction.OpenReportCustomizeDialog -> {
-                onConsumeReadyProAction()
-                if (state.proFeatures.customReportHeader) showCustomizeDialog = true
-            }
-            else -> Unit
-        }
-    }
-
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -490,37 +451,18 @@ private fun ExportReportCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.export_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    if (!hasExportPro) {
-                        Surface(
-                            shape = MaterialTheme.shapes.small,
-                            color = MaterialTheme.colorScheme.primaryContainer
-                        ) {
-                            Text(
-                                text = stringResource(R.string.export_pro_badge),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-                }
+                Text(
+                    text = stringResource(R.string.export_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
                 OutlinedButton(
-                    onClick = onRequestCustomizeReport,
+                    onClick = { showCustomizeDialog = true },
                     modifier = Modifier.testTag("customize_report_button")
                 ) {
                     Icon(
-                        imageVector = if (state.proFeatures.customReportHeader) Icons.Rounded.EditNote else Icons.Rounded.Lock,
+                        imageVector = Icons.Rounded.EditNote,
                         contentDescription = null
                     )
                     Spacer(modifier = Modifier.width(4.dp))
@@ -529,9 +471,7 @@ private fun ExportReportCard(
             }
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = if (!hasExportPro) {
-                    stringResource(R.string.export_pro_hint)
-                } else if (state.spotA != null && state.spotB != null) {
+                text = if (state.spotA != null && state.spotB != null) {
                     stringResource(R.string.export_body_both)
                 } else {
                     stringResource(R.string.export_body_single)
@@ -557,7 +497,7 @@ private fun ExportReportCard(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Button(
-                    onClick = { onRequestExportReport(true) },
+                    onClick = { runExport(ExportFormat.PDF) },
                     enabled = !isExporting,
                     modifier = Modifier
                         .weight(1f)
@@ -571,7 +511,7 @@ private fun ExportReportCard(
                         )
                     } else {
                         Icon(
-                            imageVector = if (hasExportPro) Icons.Rounded.PictureAsPdf else Icons.Rounded.Lock,
+                            imageVector = Icons.Rounded.PictureAsPdf,
                             contentDescription = stringResource(R.string.cd_export_pdf)
                         )
                     }
@@ -580,14 +520,14 @@ private fun ExportReportCard(
                 }
 
                 FilledTonalButton(
-                    onClick = { onRequestExportReport(false) },
+                    onClick = { runExport(ExportFormat.PNG) },
                     enabled = !isExporting,
                     modifier = Modifier
                         .weight(1f)
                         .testTag("export_image_button")
                 ) {
                     Icon(
-                        imageVector = if (hasExportPro) Icons.Rounded.Image else Icons.Rounded.Lock,
+                        imageVector = Icons.Rounded.Image,
                         contentDescription = stringResource(R.string.cd_export_image)
                     )
                     Spacer(modifier = Modifier.width(6.dp))

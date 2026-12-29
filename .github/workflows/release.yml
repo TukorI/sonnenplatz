@@ -49,10 +49,9 @@ jobs:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          REVENUECAT_ANDROID_API_KEY: ${{ secrets.REVENUECAT_ANDROID_API_KEY }}
         run: |
           if [ -n "${KEYSTORE_BASE64}" ] && [ -n "${STORE_PASSWORD}" ] && [ -n "${KEY_PASSWORD}" ]; then
-            echo "Signing secrets detected — building signed release APKs."
+            echo "Signing secrets detected — building signed release APK."
             KEYSTORE_FILE="${RUNNER_TEMP}/upload.jks"
             printf '%s' "${KEYSTORE_BASE64}" | base64 --decode > "${KEYSTORE_FILE}"
             export KEYSTORE_PATH="${KEYSTORE_FILE}"
@@ -60,39 +59,29 @@ jobs:
             ./gradlew assembleRelease --no-daemon --no-configuration-cache
             APK_NAME="SonnenPlatz-${GITHUB_REF_NAME}.apk"
             cp app/build/outputs/apk/release/app-release.apk "${APK_NAME}"
-            ./gradlew assembleRelease -PfossBuild=true --no-daemon --no-configuration-cache
-            FOSS_APK_NAME="SonnenPlatz-${GITHUB_REF_NAME}-foss.apk"
-            cp app/build/outputs/apk/release/app-release.apk "${FOSS_APK_NAME}"
             echo "apk_path=${APK_NAME}" >> "${GITHUB_OUTPUT}"
-            echo "foss_apk_path=${FOSS_APK_NAME}" >> "${GITHUB_OUTPUT}"
           else
-            echo "::notice::Release signing secrets not configured; falling back to debug APKs."
+            echo "::notice::Release signing secrets not configured; falling back to debug APK."
             ./gradlew assembleDebug --no-daemon --no-configuration-cache
             APK_NAME="SonnenPlatz-${GITHUB_REF_NAME}-debug.apk"
             cp app/build/outputs/apk/debug/app-debug.apk "${APK_NAME}"
-            ./gradlew assembleDebug -PfossBuild=true --no-daemon --no-configuration-cache
-            FOSS_APK_NAME="SonnenPlatz-${GITHUB_REF_NAME}-foss-debug.apk"
-            cp app/build/outputs/apk/debug/app-debug.apk "${FOSS_APK_NAME}"
             echo "apk_path=${APK_NAME}" >> "${GITHUB_OUTPUT}"
-            echo "foss_apk_path=${FOSS_APK_NAME}" >> "${GITHUB_OUTPUT}"
           fi
 
       - name: Remove temporary keystore
         if: always()
         run: rm -f "${RUNNER_TEMP}/upload.jks"
 
-      - name: Attach APKs to release (create if missing)
+      - name: Attach APK to release (create if missing)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
             gh release upload "${GITHUB_REF_NAME}" \
               "${{ steps.build.outputs.apk_path }}" \
-              "${{ steps.build.outputs.foss_apk_path }}" \
               --clobber --repo "${GITHUB_REPOSITORY}"
           else
             gh release create "${GITHUB_REF_NAME}" \
               "${{ steps.build.outputs.apk_path }}" \
-              "${{ steps.build.outputs.foss_apk_path }}" \
               --generate-notes --repo "${GITHUB_REPOSITORY}"
           fi

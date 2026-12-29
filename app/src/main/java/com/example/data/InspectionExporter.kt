@@ -240,8 +240,8 @@ object InspectionExporter {
         }
 
         // Header
-        val custom = if (state.proFeatures.customReportHeader) state.reportCustomization else null
-        val docTitle = custom?.title?.takeIf { it.isNotBlank() }
+        val custom = state.reportCustomization
+        val docTitle = custom.title.takeIf { it.isNotBlank() }
             ?: context.getString(R.string.export_doc_title)
         val dateStr = SimpleDateFormat("dd.MM.yyyy · HH:mm", Locale.getDefault()).format(Date())
         drawTextFitted(canvas, docTitle, margin, 48f, titlePaint, contentW)
@@ -257,7 +257,7 @@ object InspectionExporter {
             lonDir,
             dateStr
         )
-        val customAddress = custom?.address?.takeIf { it.isNotBlank() }
+        val customAddress = custom.address.takeIf { it.isNotBlank() }
         val metaLine = if (customAddress != null) {
             "$customAddress · $metaBase"
         } else {
@@ -270,7 +270,7 @@ object InspectionExporter {
             strokeWidth = 1.5f
         }
         var headerBottom = 80f
-        val customNotes = custom?.notes?.takeIf { it.isNotBlank() }
+        val customNotes = custom.notes.takeIf { it.isNotBlank() }
         if (customNotes != null) {
             drawTextFitted(canvas, customNotes, margin, 83f, bodyPaint, contentW)
             headerBottom = 94f
@@ -333,7 +333,7 @@ object InspectionExporter {
             cursorY += 196f
         }
 
-        if (custom?.includeChecklist == true && state.savedSpots.isNotEmpty()) {
+        if (custom.includeChecklist && state.savedSpots.isNotEmpty()) {
             val topSpots = state.savedSpots.take(3)
             val checkLine = topSpots.joinToString(" | ") { s ->
                 val done = listOf(s.checkDryAndMoldFree, s.checkPowerSocket, s.checkQuietSurroundings).count { it }

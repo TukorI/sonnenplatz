@@ -14,9 +14,9 @@ Features:
 • Balcony Solar & Comparison: Annual yield estimate for an 800 Wp balcony PV setup (customizable), side-by-side Spot A vs. B comparison, and apartment room grouping.
 • Report Export & Widget: Share multi-page inspection reports with 12-month charts, apartment grouping, and custom headers as PDF or PNG, plus a home-screen widget and German/English UI.
 
-F-Droid / IzzyOnDroid Edition (100% FOSS & Offline):
-• Built without Google Play Billing, RevenueCat, OkHttp/Coil, or any INTERNET permission.
-• Extended tools (unlimited saved spots, PDF/PNG export, custom PV calculator, and custom plants) can be unlocked permanently offline for free in the FOSS edition.
+100% Free & Open Source (FOSS & Offline):
+• All features (unlimited saved spots, PDF/PNG export with custom header, customizable balcony PV calculator & custom plants) unlocked out of the box.
+• Built completely without Google services, account requirements, subscriptions, OkHttp/Coil, or any INTERNET permission.
 
 Privacy:
 • No GPS/location permission (choose a city preset or adjust latitude & longitude manually)

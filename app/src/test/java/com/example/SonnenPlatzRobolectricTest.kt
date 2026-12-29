@@ -5,13 +5,13 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.InspectionExporter
 import com.example.data.PreferencesRepository
 import com.example.domain.PlantProfile
-import com.example.domain.ProFeatures
 import com.example.domain.ReportCustomization
 import com.example.domain.SavedSpotRecord
 import com.example.domain.SkylinePoint
@@ -228,7 +228,6 @@ class SonnenPlatzRobolectricTest {
             spotA = spotA,
             spotB = spotB,
             savedSpots = saved,
-            proFeatures = ProFeatures.AllEnabled,
             reportCustomization = ReportCustomization(
                 title = "Musterstraße 12 · Besichtigung",
                 address = "3. OG links, Berlin",
@@ -278,60 +277,45 @@ class SonnenPlatzRobolectricTest {
     }
 
     @Test
-    fun paywallGatingAndUnlockFlowWorksForCurrentDistribution() {
+    fun unlockedFeaturesAndSettingsWorkDirectlyWithoutPaywall() {
         composeRule.waitForIdle()
         if (composeRule.onAllNodesWithTag("onboarding_skip_button").fetchSemanticsNodes().isNotEmpty()) {
             composeRule.onNodeWithTag("onboarding_skip_button").performClick()
             composeRule.waitForIdle()
         }
 
-        // Navigate to Compare tab and tap gated PDF export as a Free user
+        // Custom plant dialog opens directly without paywall
+        composeRule.onNodeWithTag("tab_praxis").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("praxis_mode_plants").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("add_custom_plant_button").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("custom_plant_name_input").assertIsDisplayed()
+        composeRule.onNodeWithTag("custom_plant_save_button").assertIsDisplayed()
+        val cancelLabel = composeRule.activity.getString(R.string.camera_perm_cancel)
+        composeRule.onNodeWithText(cancelLabel).performClick()
+        composeRule.waitForIdle()
+
+        // Custom balcony solar controls are visible directly
+        composeRule.onNodeWithTag("praxis_mode_balcony_solar").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("solar_tilt_slider").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("solar_wp_800").assertIsDisplayed()
+
+        // Report customization opens directly in Compare tab
         composeRule.onNodeWithTag("tab_compare").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("export_pdf_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("customize_report_button").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("report_title_input").assertIsDisplayed()
+        composeRule.onNodeWithText(cancelLabel).performClick()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithTag("pro_paywall_sheet").assertIsDisplayed()
-        composeRule.onNodeWithTag("paywall_privacy_link").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("paywall_terms_link").performScrollTo().assertIsDisplayed()
-
-        if (BuildConfig.FOSS_BUILD) {
-            composeRule.onNodeWithTag("paywall_foss_unlock_card").assertIsDisplayed()
-            composeRule.onNodeWithTag("paywall_foss_support_button").assertIsDisplayed()
-            assertEquals(0, composeRule.onAllNodesWithTag("paywall_plan_annual").fetchSemanticsNodes().size)
-            assertEquals(0, composeRule.onAllNodesWithTag("paywall_restore_button").fetchSemanticsNodes().size)
-        } else {
-            composeRule.onNodeWithTag("paywall_plan_annual").assertIsDisplayed()
-            composeRule.onNodeWithTag("paywall_plan_monthly").assertIsDisplayed()
-            composeRule.onNodeWithTag("paywall_restore_button").performScrollTo().assertIsDisplayed()
-            assertEquals(0, composeRule.onAllNodesWithTag("paywall_foss_support_button").fetchSemanticsNodes().size)
-        }
-
-        // Purchase / one-time unlock activates Pro and dismisses Paywall
-        composeRule.onNodeWithTag("paywall_purchase_button").performScrollTo().performClick()
-        composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithTag("pro_paywall_sheet").fetchSemanticsNodes().isEmpty()
-        }
-
-        // Verify Pro status is active in Settings
+        // Settings shows voluntary support link cleanly
         composeRule.onNodeWithTag("settings_button").performClick()
         composeRule.waitForIdle()
-        if (BuildConfig.FOSS_BUILD) {
-            composeRule.onNodeWithTag("settings_foss_relock_button").assertIsDisplayed()
-        } else {
-            composeRule.onNodeWithTag("settings_manage_subscription_button").assertIsDisplayed()
-        }
-    }
-
-    @Test
-    fun fossProUnlockPersistsInPreferencesAndResetsCleanly() = runBlocking {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val repo = PreferencesRepository(context)
-        repo.saveFossProUnlocked(true)
-        assertTrue(repo.preferences.first().fossProUnlocked)
-
-        repo.resetAllData()
-        assertTrue(!repo.preferences.first().fossProUnlocked)
+        composeRule.onNodeWithTag("settings_support_link").performScrollTo().assertIsDisplayed()
     }
 
     @Test

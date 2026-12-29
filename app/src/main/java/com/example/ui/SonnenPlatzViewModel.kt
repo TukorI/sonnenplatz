@@ -1,32 +1,23 @@
 package com.example.ui
 
-import android.app.Activity
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.BuildConfig
 import com.example.SonnenPlatzApplication
 import com.example.data.LiveSensorState
-import com.example.data.PlatformSubscriptionGatewayFactory
 import com.example.data.PreferencesRepository
 import com.example.data.SensorTelemetryManager
-import com.example.data.SubscriptionGateway
 import com.example.domain.AnnualSunSummary
 import com.example.domain.ApartmentVerdict
-import com.example.domain.BillingInterval
 import com.example.domain.CityPreset
 import com.example.domain.DaySunAnalysis
 import com.example.domain.DefaultCities
 import com.example.domain.DeskGlareAssessment
 import com.example.domain.LuxCategory
-import com.example.domain.PaywallTrigger
-import com.example.domain.PendingProAction
 import com.example.domain.PlantEvaluation
 import com.example.domain.PlantProfile
 import com.example.domain.PraxisAdvisor
 import com.example.domain.PraxisMode
-import com.example.domain.ProFeatures
-import com.example.domain.PurchaseFeedback
 import com.example.domain.ReportCustomization
 import com.example.domain.SavedSpotRecord
 import com.example.domain.SeasonPreset
@@ -36,7 +27,6 @@ import com.example.domain.SolarHarvestAssessment
 import com.example.domain.SolarPosition
 import com.example.domain.SolarSystemConfig
 import com.example.domain.SpotSnapshot
-import com.example.domain.SubscriptionState
 import com.example.widget.SonnenPlatzWidgetProvider
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -80,13 +70,6 @@ data class SonnenPlatzUiState(
     val showCameraOverlay: Boolean = false,
     val hideIntroBanner: Boolean = false,
     val appLanguage: String = "system",
-    val debugProPreview: Boolean = false,
-    val proFeatures: ProFeatures = ProFeatures.Disabled,
-    val subscriptionState: SubscriptionState = SubscriptionState(),
-    val showPaywallSheet: Boolean = false,
-    val paywallTrigger: PaywallTrigger = PaywallTrigger.GENERAL,
-    val purchaseFeedback: PurchaseFeedback? = null,
-    val readyProAction: PendingProAction? = null,
     val solarConfig: SolarSystemConfig = SolarSystemConfig(),
     val savedSpots: List<SavedSpotRecord> = emptyList(),
     val customPlants: List<PlantProfile> = emptyList(),
@@ -130,12 +113,6 @@ private data class WorkingConfig(
     val showCameraOverlay: Boolean = false,
     val hideIntroBanner: Boolean = false,
     val appLanguage: String = "system",
-    val debugProPreview: Boolean = false,
-    val showPaywallSheet: Boolean = false,
-    val paywallTrigger: PaywallTrigger = PaywallTrigger.GENERAL,
-    val pendingProAction: PendingProAction? = null,
-    val purchaseFeedback: PurchaseFeedback? = null,
-    val readyProAction: PendingProAction? = null,
     val solarConfig: SolarSystemConfig = SolarSystemConfig(),
     val savedSpots: List<SavedSpotRecord> = emptyList(),
     val customPlants: List<PlantProfile> = emptyList(),
@@ -150,12 +127,6 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
     private val prefsRepo: PreferencesRepository =
         (application as? SonnenPlatzApplication)?.preferencesRepository
             ?: PreferencesRepository(application.applicationContext)
-
-    private val subscriptionGateway: SubscriptionGateway =
-        (application as? SonnenPlatzApplication)?.subscriptionGateway
-            ?: PlatformSubscriptionGatewayFactory.create(application.applicationContext, prefsRepo).also {
-                it.initialize()
-            }
 
     private val sensorManager = SensorTelemetryManager(application.applicationContext)
 
@@ -188,7 +159,6 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
                     hideIntroBanner = if (userTouchedIntroBanner) current.hideIntroBanner else saved.hideIntroBanner,
                     showOnboarding = if (userTouchedOnboarding) current.showOnboarding else !saved.hasCompletedOnboarding,
                     appLanguage = if (userTouchedLanguage) current.appLanguage else saved.appLanguage,
-                    debugProPreview = if (BuildConfig.DEBUG) saved.debugProPreview else false,
                     solarConfig = saved.solarConfig,
                     savedSpots = saved.savedSpots,
                     customPlants = saved.customPlants,
@@ -276,9 +246,8 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
 
     val uiState: StateFlow<SonnenPlatzUiState> = combine(
         configState,
-        sensorManager.state,
-        subscriptionGateway.state
-    ) { cfg, sensor, subState ->
+        sensorManager.state
+    ) { cfg, sensor ->
         val activeAzimuth = if (cfg.isLiveFollowing && sensor.hasOrientationSensor) {
             sensor.liveAzimuthDeg
         } else {
@@ -289,13 +258,6 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
         } else {
             cfg.horizonDeg
         }
-
-        val proFeatures = ProFeatures.resolve(
-            entitledByStore = subState.isProEntitled,
-            buildFlagEnabled = BuildConfig.PRO_FEATURES_ENABLED,
-            isDebugBuild = BuildConfig.DEBUG,
-            debugPreviewEnabled = cfg.debugProPreview
-        )
 
         val dayOfYear = cfg.season.dayOfYear ?: SolarEngine.currentDayOfYear()
         val isSouthern = cfg.customLat < 0.0
@@ -361,13 +323,9 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
             )
         }
 
-        val activeSolarConfig = if (proFeatures.customSolarCalculator) cfg.solarConfig else SolarSystemConfig()
-        // Preserve already-created custom plants even if Pro expires (read/delete-only above free tier)
-        val activeCustomPlants = cfg.customPlants
-
         val desk = PraxisAdvisor.evaluateDeskGlare(activeAzimuth, todayForPraxis, annual, isSouthern)
-        val plants = PraxisAdvisor.evaluatePlants(annual, todayForPraxis, activeHorizon, activeCustomPlants)
-        val harvest = PraxisAdvisor.evaluateBalconySolar(activeAzimuth, activeHorizon, annual, activeSolarConfig, isSouthern)
+        val plants = PraxisAdvisor.evaluatePlants(annual, todayForPraxis, activeHorizon, cfg.customPlants)
+        val harvest = PraxisAdvisor.evaluateBalconySolar(activeAzimuth, activeHorizon, annual, cfg.solarConfig, isSouthern)
         val verdict = PraxisAdvisor.evaluateApartment(activeAzimuth, activeHorizon, annual, isSouthern)
 
         SonnenPlatzUiState(
@@ -393,13 +351,6 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
             showCameraOverlay = cfg.showCameraOverlay,
             hideIntroBanner = cfg.hideIntroBanner,
             appLanguage = cfg.appLanguage,
-            debugProPreview = cfg.debugProPreview,
-            proFeatures = proFeatures,
-            subscriptionState = subState,
-            showPaywallSheet = cfg.showPaywallSheet,
-            paywallTrigger = cfg.paywallTrigger,
-            purchaseFeedback = cfg.purchaseFeedback,
-            readyProAction = cfg.readyProAction,
             solarConfig = cfg.solarConfig,
             savedSpots = cfg.savedSpots,
             customPlants = cfg.customPlants,
@@ -608,139 +559,6 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
         viewModelScope.launch { prefsRepo.saveAppLanguage(safeTag) }
     }
 
-    fun setDebugProPreview(enabled: Boolean) {
-        if (!BuildConfig.DEBUG) return
-        configState.update { it.copy(debugProPreview = enabled) }
-        viewModelScope.launch { prefsRepo.saveDebugProPreview(enabled) }
-    }
-
-    fun openPaywall(
-        trigger: PaywallTrigger = PaywallTrigger.GENERAL,
-        pendingAction: PendingProAction? = null
-    ) {
-        if (!subscriptionGateway.state.value.hasDynamicPlans) {
-            subscriptionGateway.refresh(forceOfferings = true)
-        }
-        configState.update {
-            it.copy(
-                showSettingsSheet = false,
-                showPaywallSheet = true,
-                paywallTrigger = trigger,
-                pendingProAction = pendingAction,
-                purchaseFeedback = null
-            )
-        }
-    }
-
-    fun dismissPaywall() {
-        configState.update {
-            it.copy(
-                showPaywallSheet = false,
-                pendingProAction = null
-            )
-        }
-    }
-
-    fun retryLoadOfferings() {
-        subscriptionGateway.refresh(forceOfferings = true)
-    }
-
-    fun purchasePlan(activity: Activity?, interval: BillingInterval) {
-        viewModelScope.launch {
-            val isPlayDebugSimulation = !subscriptionGateway.state.value.isFossDistribution &&
-                !subscriptionGateway.state.value.isSdkConfigured &&
-                BuildConfig.DEBUG
-            val feedback = subscriptionGateway.purchase(activity, interval) ?: return@launch
-            if (isPlayDebugSimulation && feedback == PurchaseFeedback.PurchaseSuccess) {
-                prefsRepo.saveDebugProPreview(true)
-            }
-            if (feedback == PurchaseFeedback.PurchaseSuccess) {
-                var resumedAction: PendingProAction? = null
-                configState.update { cfg ->
-                    resumedAction = cfg.pendingProAction
-                    cfg.copy(
-                        debugProPreview = if (isPlayDebugSimulation) true else cfg.debugProPreview,
-                        showPaywallSheet = false,
-                        pendingProAction = null,
-                        readyProAction = resumedAction,
-                        purchaseFeedback = feedback
-                    )
-                }
-            } else {
-                configState.update { it.copy(purchaseFeedback = feedback) }
-            }
-        }
-    }
-
-    fun restorePurchases() {
-        viewModelScope.launch {
-            val feedback = subscriptionGateway.restorePurchases(
-                debugSimulatedPro = configState.value.debugProPreview
-            )
-            if (feedback == PurchaseFeedback.RestoreSuccess) {
-                configState.update { cfg ->
-                    val resumedAction = if (cfg.showPaywallSheet) cfg.pendingProAction else null
-                    cfg.copy(
-                        showPaywallSheet = false,
-                        pendingProAction = null,
-                        readyProAction = resumedAction ?: cfg.readyProAction,
-                        purchaseFeedback = feedback
-                    )
-                }
-            } else {
-                configState.update { it.copy(purchaseFeedback = feedback) }
-            }
-        }
-    }
-
-    fun resetFossUnlock() {
-        viewModelScope.launch {
-            subscriptionGateway.resetFossUnlock()
-        }
-    }
-
-    fun consumePurchaseFeedback() {
-        configState.update { it.copy(purchaseFeedback = null) }
-    }
-
-    fun consumeReadyProAction() {
-        configState.update { it.copy(readyProAction = null) }
-    }
-
-    fun requestAddCustomPlant() {
-        if (uiState.value.proFeatures.customPlantProfiles) {
-            configState.update { it.copy(readyProAction = PendingProAction.OpenCustomPlantDialog) }
-        } else {
-            openPaywall(PaywallTrigger.CUSTOM_PLANT, PendingProAction.OpenCustomPlantDialog)
-        }
-    }
-
-    fun requestSaveSpotToVault() {
-        val current = uiState.value
-        if (current.proFeatures.unlimitedSpotVault || current.savedSpots.size < ProFeatures.FREE_SAVED_SPOTS_LIMIT) {
-            configState.update { it.copy(readyProAction = PendingProAction.OpenSaveSpotDialog) }
-        } else {
-            openPaywall(PaywallTrigger.SPOT_LIMIT, PendingProAction.OpenSaveSpotDialog)
-        }
-    }
-
-    fun requestExportReport(isPdf: Boolean) {
-        val action = if (isPdf) PendingProAction.ExportPdf else PendingProAction.ExportPng
-        if (uiState.value.proFeatures.reportExport) {
-            configState.update { it.copy(readyProAction = action) }
-        } else {
-            openPaywall(PaywallTrigger.REPORT_EXPORT, action)
-        }
-    }
-
-    fun requestCustomizeReport() {
-        if (uiState.value.proFeatures.customReportHeader) {
-            configState.update { it.copy(readyProAction = PendingProAction.OpenReportCustomizeDialog) }
-        } else {
-            openPaywall(PaywallTrigger.REPORT_EXPORT, PendingProAction.OpenReportCustomizeDialog)
-        }
-    }
-
     fun setShowCameraOverlay(show: Boolean) {
         configState.update { it.copy(showCameraOverlay = show) }
     }
@@ -782,10 +600,6 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun addCustomPlant(plant: PlantProfile) {
-        if (!uiState.value.proFeatures.customPlantProfiles) {
-            openPaywall(PaywallTrigger.CUSTOM_PLANT)
-            return
-        }
         val safeMin = if (plant.minSunHours.isFinite()) plant.minSunHours.coerceIn(0f, 12f) else 1f
         val safeMax = if (plant.maxSunHours.isFinite()) plant.maxSunHours.coerceIn(safeMin + 0.5f, 14f) else (safeMin + 3f).coerceAtMost(14f)
         val cleaned = plant.copy(
@@ -826,10 +640,6 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
         checkQuietSurroundings: Boolean
     ) {
         val current = uiState.value
-        if (!current.proFeatures.unlimitedSpotVault && current.savedSpots.size >= ProFeatures.FREE_SAVED_SPOTS_LIMIT) {
-            openPaywall(PaywallTrigger.SPOT_LIMIT, PendingProAction.OpenSaveSpotDialog)
-            return
-        }
         val record = SavedSpotRecord(
             id = UUID.randomUUID().toString().take(12),
             label = label.trim().ifBlank {
@@ -924,7 +734,6 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
         configState.value = WorkingConfig(showOnboarding = true)
         viewModelScope.launch {
             prefsRepo.resetAllData()
-            subscriptionGateway.refresh(forceOfferings = false)
             SonnenPlatzWidgetProvider.requestRefresh(getApplication())
         }
     }

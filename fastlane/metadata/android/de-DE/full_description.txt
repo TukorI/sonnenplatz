@@ -14,9 +14,9 @@ Funktionen:
 • Balkon-Solar & Wohnungs-Check: Jahrespotenzial für ein 800-Wp-Balkonkraftwerk (optional frei anpassbar), zwei Fenster direkt vergleichen (Spot A vs. B) und Räume nach Wohnung gruppieren.
 • Berichtsexport & Widget: Mehrseitige Besichtigungs-Berichte inkl. 12-Monats-Grafik, Wohnungs-Gruppierung und eigenem Berichtskopf als PDF oder PNG teilen; plus Home-Screen-Widget und Sprachwahl (DE/EN).
 
-F-Droid / IzzyOnDroid Edition (100 % FOSS & Offline):
-• Komplett ohne Google Play Billing, ohne RevenueCat, ohne OkHttp/Coil und ohne INTERNET-Berechtigung.
-• Erweiterte Werkzeuge (unbegrenzte Orte, PDF-/PNG-Export, eigener PV-Rechner & eigene Pflanzen) lassen sich in der FOSS-Ausgabe dauerhaft kostenlos offline freischalten.
+100 % Free & Open Source (FOSS & Offline):
+• Alle Funktionen (unbegrenzter Orts-Speicher, PDF-/PNG-Export mit individuellem Kopf, anpassbarer Balkon-PV-Rechner & eigene Pflanzen) ab Werk vollständig freigeschaltet.
+• Komplett ohne Google-Dienste, ohne Kontozwang, ohne Abos, ohne OkHttp/Coil und ohne INTERNET-Berechtigung.
 
 Datenschutz:
 • Keine Standort-/GPS-Berechtigung (Stadt sowie Breiten- & Längengrad frei wählbar)

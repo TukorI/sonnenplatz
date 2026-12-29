@@ -42,7 +42,7 @@ jobs:
       - name: Grant execute permission
         run: chmod +x gradlew
 
-      - name: Run unit and Robolectric tests (Play)
+      - name: Run unit and Robolectric tests
         run: |
           for i in 1 2 3; do
             ./gradlew testDebugUnitTest --no-daemon --no-configuration-cache --stacktrace && break || {
@@ -55,34 +55,17 @@ jobs:
             }
           done
 
-      - name: Run unit and Robolectric tests (F-Droid FOSS)
-        run: |
-          for i in 1 2 3; do
-            ./gradlew testDebugUnitTest -PfossBuild=true --no-daemon --no-configuration-cache --stacktrace && break || {
-              if [ $i -lt 3 ]; then
-                echo "testDebugUnitTest (FOSS) failed (attempt $i/3) - waiting 20s before retry..."
-                sleep 20
-              else
-                exit 1
-              fi
-            }
-          done
-
       - name: Run Android Lint
         run: ./gradlew lintDebug --no-daemon --no-configuration-cache
 
-      - name: Build debug APKs (Play & F-Droid FOSS)
+      - name: Build debug APK
         run: |
           ./gradlew assembleDebug --no-daemon --no-configuration-cache
-          cp app/build/outputs/apk/debug/app-debug.apk sonnenplatz-play-debug.apk
-          ./gradlew assembleDebug -PfossBuild=true --no-daemon --no-configuration-cache
-          cp app/build/outputs/apk/debug/app-debug.apk sonnenplatz-foss-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk sonnenplatz-debug.apk
 
-      - name: Upload debug APKs
+      - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: sonnenplatz-debug-apks
-          path: |
-            sonnenplatz-play-debug.apk
-            sonnenplatz-foss-debug.apk
+          name: sonnenplatz-debug-apk
+          path: sonnenplatz-debug.apk
           if-no-files-found: error

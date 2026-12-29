@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledTonalButton
@@ -37,13 +35,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.domain.PendingProAction
-import com.example.domain.ProFeatures
 import com.example.domain.ReportCustomization
 import com.example.domain.SavedSpotRecord
 import com.example.ui.theme.MonoMetricSmall
@@ -52,18 +47,12 @@ import kotlin.math.roundToInt
 @Composable
 internal fun SavedSpotsVaultCard(
     spots: List<SavedSpotRecord>,
-    isUnlimitedPro: Boolean,
-    readyProAction: PendingProAction?,
-    onRequestSaveSpot: () -> Unit,
     onSaveCurrent: (label: String, note: String, apartmentGroup: String, dry: Boolean, power: Boolean, quiet: Boolean) -> Unit,
     onDelete: (String) -> Unit,
-    onLoad: (SavedSpotRecord, Boolean) -> Unit,
-    onOpenSpotLimitPaywall: () -> Unit,
-    onConsumeReadyProAction: () -> Unit
+    onLoad: (SavedSpotRecord, Boolean) -> Unit
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
     var selectedGroupFilter by remember { mutableStateOf<String?>(null) }
-    val freeLimitReached = !isUnlimitedPro && spots.size >= ProFeatures.FREE_SAVED_SPOTS_LIMIT
     val unassignedLabel = stringResource(R.string.vault_group_unassigned)
 
     val distinctGroups = remember(spots) {
@@ -91,13 +80,6 @@ internal fun SavedSpotsVaultCard(
         }
     }
 
-    LaunchedEffect(readyProAction) {
-        if (readyProAction == PendingProAction.OpenSaveSpotDialog) {
-            showAddDialog = true
-            onConsumeReadyProAction()
-        }
-    }
-
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -119,26 +101,18 @@ internal fun SavedSpotsVaultCard(
                         style = MaterialTheme.typography.titleMedium
                     )
                     Text(
-                        text = if (isUnlimitedPro) {
-                            stringResource(R.string.vault_subtitle, spots.size)
-                        } else {
-                            stringResource(
-                                R.string.vault_subtitle_free,
-                                spots.size,
-                                ProFeatures.FREE_SAVED_SPOTS_LIMIT
-                            )
-                        },
+                        text = stringResource(R.string.vault_subtitle, spots.size),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 FilledTonalButton(
-                    onClick = onRequestSaveSpot,
+                    onClick = { showAddDialog = true },
                     modifier = Modifier.testTag("vault_add_spot_button")
                 ) {
                     Icon(
-                        imageVector = if (freeLimitReached) Icons.Rounded.Lock else Icons.Rounded.Add,
+                        imageVector = Icons.Rounded.Add,
                         contentDescription = null
                     )
                     Spacer(modifier = Modifier.width(4.dp))
@@ -175,25 +149,6 @@ internal fun SavedSpotsVaultCard(
                             modifier = Modifier.testTag("vault_filter_unassigned")
                         )
                     }
-                }
-            }
-
-            if (freeLimitReached) {
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(MaterialTheme.shapes.medium)
-                        .clickable(onClick = onOpenSpotLimitPaywall)
-                        .testTag("vault_limit_banner")
-                ) {
-                    Text(
-                        text = stringResource(R.string.vault_limit_banner, ProFeatures.FREE_SAVED_SPOTS_LIMIT),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
-                    )
                 }
             }
 
