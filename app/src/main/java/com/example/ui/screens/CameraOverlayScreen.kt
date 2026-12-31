@@ -514,6 +514,7 @@ fun CameraOverlayScreen(
         } else {
             stringResource(R.string.camera_glare_free)
         }
+        val snapshotErrorText = stringResource(R.string.camera_snapshot_error)
 
         if (!showCameraPrompt) {
             CameraBottomDock(
@@ -580,7 +581,7 @@ fun CameraOverlayScreen(
                         } catch (_: Exception) {
                             android.widget.Toast.makeText(
                                 context,
-                                context.getString(R.string.camera_snapshot_error),
+                                snapshotErrorText,
                                 android.widget.Toast.LENGTH_SHORT
                             ).show()
                         } finally {

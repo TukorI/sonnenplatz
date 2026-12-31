@@ -48,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -79,6 +80,7 @@ fun SettingsSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var showResetConfirm by remember { mutableStateOf(false) }
     var backupBusy by remember { mutableStateOf(false) }
@@ -100,9 +102,9 @@ fun SettingsSheet(
             }
             backupBusy = false
             backupMessage = if (ok) {
-                context.getString(R.string.settings_backup_export_ok) to false
+                resources.getString(R.string.settings_backup_export_ok) to false
             } else {
-                context.getString(R.string.settings_backup_export_err) to true
+                resources.getString(R.string.settings_backup_export_err) to true
             }
         }
     }
@@ -136,23 +138,23 @@ fun SettingsSheet(
             when (readResult) {
                 null -> {
                     backupBusy = false
-                    backupMessage = context.getString(R.string.settings_backup_import_err) to true
+                    backupMessage = resources.getString(R.string.settings_backup_import_err) to true
                 }
                 "__TOO_LARGE__" -> {
                     backupBusy = false
-                    backupMessage = context.getString(R.string.settings_backup_too_large) to true
+                    backupMessage = resources.getString(R.string.settings_backup_too_large) to true
                 }
                 else -> {
                     val imported = onImportBackup(readResult)
                     backupBusy = false
                     backupMessage = if (imported != null) {
-                        context.getString(
+                        resources.getString(
                             R.string.settings_backup_import_ok,
                             imported.savedSpots.size,
                             imported.customPlants.size
                         ) to false
                     } else {
-                        context.getString(R.string.settings_backup_import_err) to true
+                        resources.getString(R.string.settings_backup_import_err) to true
                     }
                 }
             }
