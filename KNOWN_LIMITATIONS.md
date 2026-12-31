@@ -5,6 +5,6 @@
 - Jahreswerte basieren auf monatlich repräsentativen Tagen.
 - Lux-Sensorwerte hängen von Sensorqualität, Kalibrierung und Geräteposition ab.
 - Kompasswerte können durch Metall, elektrische Geräte oder Magnetfelder verfälscht werden.
-- Das Kamerabild wird nicht gespeichert oder ausgewertet.
-- Die Balkon-Solarbewertung ist eine orientierende Modellschätzung (Standard: 800-Wp-System).
+- Das Live-Kamerabild wird nicht automatisch gespeichert oder bildanalytisch ausgewertet; ein lokaler AR-Schnappschuss entsteht ausschließlich auf aktiven Klick auf „Foto“.
+- Die Balkon-Solarbewertung ist ein Clear-Sky-Modell ohne lokale Wetter-/Wolkenstatistik (Standard: 800-Wp-System).
 - Die Sommerzeit-Umstellung nutzt für alle 39 Städte exakte IANA-Zeitzonenregeln (`java.time.ZoneId`); beim manuellen Verschieben des Längengrads bleibt die Zeitzone der gewählten Stadt aktiv.

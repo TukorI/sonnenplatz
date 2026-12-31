@@ -2,11 +2,14 @@
 
 Alle nennenswerten Änderungen an **SonnenPlatz** werden in dieser Datei dokumentiert.
 
-## [1.1.0] - Balkon-Überhang, Berichts-Export & F-Droid Launch
+## [1.1.0] - Balkon-Überhang, PV 2.0, Berichts-Export & F-Droid Launch
 
 ### Neu
 - **100 % Free & Open Source ohne Einschränkungen:** Alle Funktionen stehen direkt nach der Installation vollständig und dauerhaft zur Verfügung — ganz ohne Abos, ohne In-App-Käufe, ohne Kontozwang und komplett ohne `INTERNET`-Berechtigung.
-  - **Umfassender Funktionsumfang:** Fenster-Scanner, 39 weltweite Städte + Breiten-/Längengrad-Regler, Live-Kamera-Overlay, 12-Monats-Sonnenprofil, Blend-Check, 10 Standardpflanzen + eigene Pflanzenprofile (bis zu 100), anpassbarer Balkon-PV-Rechner (Wp, Neigung, Strompreis & €/Jahr Ersparnis), Spot A vs. B Vergleich, Home-Screen-Widget, lokaler Orts-Speicher (bis zu 200 Räume) sowie mehrseitiger PDF- & PNG-Berichtsexport inkl. eigenem Berichtskopf.
+  - **Umfassender Funktionsumfang:** Fenster-Scanner, 39 weltweite Städte + Breiten-/Längengrad-Regler, Live-Kamera-Overlay inkl. opt-in AR-Schnappschuss, 12-Monats-Sonnenprofil, Blend-Check, 10 Standardpflanzen + eigene Pflanzenprofile (bis zu 100), anpassbarer Balkon-PV-Rechner, Spot A vs. B Vergleich, Home-Screen-Widget, lokaler Orts-Speicher (bis zu 200 Räume), lokales JSON-Backup sowie mehrseitiger PDF- & PNG-Berichtsexport inkl. eigenem Berichtskopf und optionalem Fotoanhang.
+- **Physikalisches Clear-Sky-Einstrahlungsmodell & Balkon-PV 2.0:** Berechnet Direkt- und Diffusstrahlung (Peak `W/m²`, Tagesdosis `kWh/m²`, optimale Neigung sowie 12-Monats-kWh-Ertragsgrafik für Wp, Neigung und Strompreis).
+- **Opt-in AR-Schnappschuss & PDF-Fotoanhang:** Speichert auf aktiven Klick auf „Foto“ ein lokales Bild mit eingebrannten Sonnenbögen, Horizontlinie und Blend-Zeiten im App-Cache (zum direkten Teilen oder als optionale Fotoseite im PDF-Bericht).
+- **Lokales JSON-Backup (SAF):** Vollständiger Export und Import von Orten, eigenen Pflanzen, Horizontprofilen und Einstellungen als JSON-Datei über die Android-Dateiauswahl.
 - **Balkonüberdachung / Loggia-Beschattung (`40°–90°`):** Optionaler Regler für oben liegende Überstände (blockiert steile Sommer-Mittagssonne, sichtbar in Himmelskuppel und Kamera-AR-Overlay).
 - **Dynamisches Kamera-FOV & Horizont-Editor außerhalb der Kamera:** Liest Sensorgröße und Brennweite direkt aus Camera2-Characteristics aus und ergänzt im Scanner einen Dialog zum Bearbeiten/Löschen einzelner Horizontpunkte ohne offene Kamera.
 - **Wohnungs-Gruppierung & mehrseitiger PDF-Bericht:** Gespeicherte Räume lassen sich Wohnungen zuordnen, filtern und automatisch als gruppierte Seite 2 im PDF-Besichtigungsbericht exportieren.

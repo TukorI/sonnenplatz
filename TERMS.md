@@ -11,7 +11,7 @@ Mit der Nutzung der Android-App **SonnenPlatz** (`app.sonnenplatz`) erklärst du
 - Alle Ergebnisse sind **orientierende Modellwerte** und ersetzen keine bautechnische, medizinische, pflanzenfachliche oder energiewirtschaftliche Einzelfallprüfung. Für Abweichungen durch Sensor-Toleranzen, Wetter, bauliche Gegebenheiten oder Verschattung übernehmen wir keine Gewähr.
 
 ### 2. Kostenfreie Bereitstellung & Offline-Betrieb
-- Alle Funktionen von SonnenPlatz stehen dauerhaft kostenlos und uneingeschränkt zur Verfügung (inkl. Fenster-Scanner, 39 weltweiten Städten + Koordinaten-Reglern, Live-Kamera-Overlay, 12-Monats-Profil, Schreibtisch-Blendcheck, Zimmerpflanzen-Bewertung, Balkon-PV-Rechner mit individuellen Parametern, Spot-Vergleich, unbegrenztem lokalem Speicher für Orte und Pflanzen, mehrseitigem PDF-/PNG-Berichtsexport sowie Home-Screen-Widget).
+- Alle Funktionen von SonnenPlatz stehen dauerhaft kostenlos und uneingeschränkt zur Verfügung (inkl. Fenster-Scanner, 39 weltweiten Städten + Koordinaten-Reglern, Live-Kamera-Overlay inkl. lokalem AR-Schnappschuss, 12-Monats-Profil, Schreibtisch-Blendcheck, Zimmerpflanzen-Bewertung, Balkon-PV-Rechner mit individuellen Parametern, Spot-Vergleich, lokalem Speicher für bis zu 200 Orte & 100 eigene Pflanzen, JSON-Backup, mehrseitigem PDF-/PNG-Berichtsexport sowie Home-Screen-Widget).
 - Die App erfordert keine Registrierung, kein Benutzerkonto, keine Abonnements und keine In-App-Käufe. Sie arbeitet vollständig offline und benötigt keine Internetverbindung.
 
 ### 3. Open-Source-Lizenz & Haftung
@@ -35,7 +35,7 @@ By using the **SonnenPlatz** Android app (`app.sonnenplatz`), you agree to the f
 - All outputs are **model-based estimates** for guidance only and do not replace professional architectural, structural, horticultural, or solar engineering assessments.
 
 ### 2. Free Availability & Offline Operation
-- All features in SonnenPlatz are permanently available free of charge and without restriction (including the window scanner, 39 worldwide city presets + coordinate sliders, live camera overlay, 12-month profile, desk glare check, houseplant match, custom balcony PV calculator, spot comparison, unlimited local storage for spots and custom plants, multi-page PDF/PNG report export, and home-screen widget).
+- All features in SonnenPlatz are permanently available free of charge and without restriction (including the window scanner, 39 worldwide city presets + coordinate sliders, live camera overlay with local AR snapshots, 12-month profile, desk glare check, houseplant match, custom balcony PV calculator, spot comparison, local storage for up to 200 spots & 100 custom plants, JSON backup, multi-page PDF/PNG report export, and home-screen widget).
 - The app requires no user account, no sign-up, no subscriptions, and no in-app purchases. It operates 100% offline and requires no internet connection.
 
 ### 3. Open Source License & Warranty

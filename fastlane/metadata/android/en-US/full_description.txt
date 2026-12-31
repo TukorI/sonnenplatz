@@ -6,13 +6,13 @@ Features:
 • Window & Balcony Scanner: Aim with live compass and tilt sensors (with offline true-north geomagnetic declination correction and calibration tips) or dial in angles manually, including sunrise/sunset and peak elevation.
 • Balcony Overhang / Loggia Shading (40°–90°): Models overhead overhangs that block high summer midday sun — reflected live in both the sky dome and camera overlay.
 • Worldwide Locations Without GPS: 39 city presets (DACH, Europe & worldwide) with instant search, exact IANA timezones (with DST), plus manual latitude and longitude sliders including Southern Hemisphere support.
-• Live Camera Overlay: Projects sun arcs (today, summer solstice, winter solstice), dynamic Camera2 lens FOV, horizon line, level guide, freeze lock, and glare windows over your live camera view. No photos or videos are saved.
+• Live Camera Overlay & AR Snapshot: Projects sun arcs (today, summer solstice, winter solstice), dynamic Camera2 lens FOV, horizon line, level guide, freeze lock, and glare windows over your live camera view. Nothing is recorded automatically — a local snapshot is only saved when you actively tap "Photo", ready to share or attach to a PDF report.
 • Custom Horizon Editor: Add, edit, or delete multi-point horizon profiles right inside the camera overlay or directly in the scanner.
 • 12-Month Sun Profile & Time Scrubber: Simulate daytime hours (04:00–22:00) and seasons from midwinter to midsummer.
 • Desk & Monitor Glare Check: Spots peak glare months and gives practical desk placement advice.
-• Plant & Distance Match: Evaluates 10 popular houseplants with search, filters (pet-friendly, easy care), ideal window distances, and live lux sensor feedback.
-• Balcony Solar & Comparison: Annual yield estimate for an 800 Wp balcony PV setup (customizable), side-by-side Spot A vs. B comparison, and apartment room grouping.
-• Report Export & Widget: Share multi-page inspection reports with 12-month charts, apartment grouping, and custom headers as PDF or PNG, plus a home-screen widget and German/English UI.
+• Plant & Distance Match: Evaluates 10 popular houseplants with search, filters (pet-friendly, easy care), ideal window distances, live lux sensor feedback, and custom plant profiles.
+• Balcony Solar (Clear-Sky Model) & Comparison: Physics-based direct + diffuse irradiance (peak W/m², daily kWh/m²), 12-month PV yield chart (customizable Wp, tilt & electricity price), side-by-side Spot A vs. B comparison, and apartment room grouping.
+• Report Export, JSON Backup & Widget: Share multi-page inspection reports with 12-month charts, apartment grouping, custom headers, and an optional AR photo page as PDF or PNG, plus local JSON backup/restore, a home-screen widget, and German/English UI.
 
 100% Free & Open Source (FOSS & Offline):
 • All features (local spot vault for up to 200 rooms, PDF/PNG export with custom header, customizable balcony PV calculator & custom plants) unlocked out of the box.
@@ -21,6 +21,6 @@ Features:
 Privacy:
 • No GPS/location permission (choose a city preset or adjust latitude & longitude manually)
 • No account/login, no ads, no behavioral analytics
-• Optional camera permission used strictly for the local live overlay; nothing is recorded or uploaded
+• Optional camera permission used strictly for the local live overlay; nothing is recorded automatically, and local snapshots are created only on tap and stay on-device unless you share them
 
 Note: All calculations are model-based estimates and do not replace professional architectural or solar yield assessments.

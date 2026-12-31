@@ -6,13 +6,13 @@ Funktionen:
 • Fenster- & Balkon-Peiler: Kompass- und Dachkanten-Winkel per Live-Sensor (inkl. automatischer Nord-Deklinationskorrektur & Kalibrierungshinweis) oder manuell einstellen, samt Sonnenauf-/-untergang und Maximalhöhe.
 • Loggia & Balkon-Überhang (40°–90°): Berücksichtigt obere Überdachungen, die steile Sommer-Mittagssonne abschirmen — direkt in Himmelskuppel und Kamera-Overlay sichtbar.
 • Weltweite Standorte ohne GPS: 39 Städte (DACH, Europa & weltweit) mit Suche, exakten IANA-Zeitzonen (inkl. Sommerzeit) sowie manuellen Breiten- und Längengrad-Reglern inkl. Südhalbkugel.
-• Live-Kamera-Overlay: Projiziert Sonnenbögen (Heute, 21. Juni, 21. Dezember), dynamisches Kamera-Sichtfeld (FOV), Horizontlinie, Wasserwaage, Einfrieren-Funktion und Blend-Zeiten live über das Kamerabild. Es werden keine Aufnahmen gespeichert.
+• Live-Kamera-Overlay & AR-Schnappschuss: Projiziert Sonnenbögen (Heute, 21. Juni, 21. Dezember), dynamisches Kamera-Sichtfeld (FOV), Horizontlinie, Wasserwaage, Einfrieren-Funktion und Blend-Zeiten live über das Kamerabild. Keine automatische Speicherung — ein lokaler Schnappschuss entsteht nur beim aktiven Tippen auf „Foto“ und lässt sich direkt teilen oder an den PDF-Bericht anhängen.
 • Individueller Horizont-Editor: Mehrpunkt-Horizontprofil im Kamera-Overlay oder direkt im Scanner bearbeiten, ergänzen und zurücksetzen.
 • 12-Monats-Sonnenprofil & Zeitreise: Simuliere Uhrzeiten (04:00–22:00 Uhr) und Jahreszeiten vom tiefsten Winter bis zum Hochsommer.
 • Schreibtisch & Monitor-Blendung: Erkennt kritische Blend-Monate und gibt konkrete Tipps zur Tisch-Ausrichtung.
-• Zimmerpflanzen- & Abstands-Match: Bewertet 10 gängige Pflanzen inkl. Suche, Filtern (Haustierfreundlich, Pflegeleicht), Fensterabstand und Live-Lichtsensor (Lux).
-• Balkon-Solar & Wohnungs-Check: Jahrespotenzial für ein 800-Wp-Balkonkraftwerk (optional frei anpassbar), zwei Fenster direkt vergleichen (Spot A vs. B) und Räume nach Wohnung gruppieren.
-• Berichtsexport & Widget: Mehrseitige Besichtigungs-Berichte inkl. 12-Monats-Grafik, Wohnungs-Gruppierung und eigenem Berichtskopf als PDF oder PNG teilen; plus Home-Screen-Widget und Sprachwahl (DE/EN).
+• Zimmerpflanzen- & Abstands-Match: Bewertet 10 gängige Pflanzen inkl. Suche, Filtern (Haustierfreundlich, Pflegeleicht), Fensterabstand und Live-Lichtsensor (Lux) sowie eigene Pflanzenprofile.
+• Balkon-Solar (Clear-Sky-Modell) & Wohnungs-Check: Physikalische Direkt-/Diffus-Einstrahlung (Peak W/m², Tagesdosis kWh/m²), 12-Monats-Ertragsgrafik für Balkonkraftwerke (Wp, Neigung & Strompreis anpassbar), Spot A vs. B Vergleich und Wohnungs-Gruppierung.
+• Berichtsexport, JSON-Backup & Widget: Mehrseitige Besichtigungs-Berichte inkl. 12-Monats-Grafik, Wohnungs-Gruppierung, eigenem Berichtskopf und optionalem AR-Kamera-Foto als PDF oder PNG teilen; plus lokales JSON-Backup (Export/Import), Home-Screen-Widget und Sprachwahl (DE/EN).
 
 100 % Free & Open Source (FOSS & Offline):
 • Alle Funktionen (Orts-Speicher für bis zu 200 Räume, PDF-/PNG-Export mit individuellem Kopf, anpassbarer Balkon-PV-Rechner & eigene Pflanzen) ab Werk vollständig freigeschaltet.
@@ -21,6 +21,6 @@ Funktionen:
 Datenschutz:
 • Keine Standort-/GPS-Berechtigung (Stadt sowie Breiten- & Längengrad frei wählbar)
 • Kein Konto/Login, kein Tracking, keine Werbung
-• Kamera nur optional für die lokale Live-Ansicht; es werden keine Bilder gespeichert oder übertragen
+• Kamera nur optional für die lokale Live-Ansicht; automatische Aufnahmen erfolgen nicht — lokale Schnappschüsse werden nur auf ausdrücklichen Klick erstellt und verlassen dein Gerät nur, wenn du sie aktiv teilst
 
 Hinweis: Alle Werte sind orientierende Modellrechnungen und ersetzen keine bautechnische oder energiewirtschaftliche Fachprüfung.
