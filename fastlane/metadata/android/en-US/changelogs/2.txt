@@ -1,5 +1,6 @@
-Version 1.1.0 – Precision, PV 2.0 & F-Droid Launch:
-• Balcony overhang (40°–90°), Camera2 FOV & opt-in AR snapshot (+ PDF photo page)
-• Clear-sky PV 2.0 (direct/diffuse, peak W/m² & 12-month kWh) + offline declination
-• Scanner horizon editor, apartment grouping & multi-page PDF inspection reports
-• Local JSON backup/restore with zero INTERNET permission, ads, or trackers
+Version 1.1.0 – Precision, Overhangs & F-Droid Launch:
+• Balcony overhang / loggia shading (40°–90°) & dynamic Camera2 lens FOV
+• Offline true-north geomagnetic declination correction (GeomagneticField)
+• Sunrise/sunset & peak sun elevation in Scanner plus compact 360dp top bar
+• Edit horizon points outside camera view; apartment grouping & multi-page PDF
+• Lean FOSS build without OkHttp/Coil or INTERNET permission; early-launch state fix

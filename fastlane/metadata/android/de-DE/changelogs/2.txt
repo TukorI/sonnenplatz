@@ -1,5 +1,6 @@
-Version 1.1.0 – Präzision, PV 2.0 & F-Droid-Start:
-• Balkon-Überhang (40°–90°), Kamera-FOV & opt-in AR-Schnappschuss (+ PDF-Fotoanhang)
-• Clear-Sky-PV 2.0 (Direkt/Diffus, Peak W/m² & 12-Monats-kWh) + Offline-Deklination
-• Horizont-Editor im Scanner, Wohnungs-Gruppierung & mehrseitiger PDF-Bericht
-• Lokales JSON-Backup (Export/Import) ohne INTERNET-Berechtigung oder Tracker
+Version 1.1.0 – Präzision, Loggia & F-Droid-Start:
+• Balkon-Überhang / Loggia (40°–90°) & dynamisches Kamera-Sichtfeld (FOV)
+• Echter geografischer Norden via Offline-Deklination (GeomagneticField)
+• Sonnenauf-/-untergang & Maximalhöhe im Scanner sowie schmaler 360dp-Header
+• Horizontprofil auch außerhalb der Kamera bearbeiten; Wohnungs-Gruppierung & mehrseitiges PDF
+• FOSS-Build ohne OkHttp/Coil & ohne INTERNET-Berechtigung, inkl. Race-Condition-Fix

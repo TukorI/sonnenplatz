@@ -48,21 +48,21 @@ Unter **GitHub → Settings → Secrets and variables → Actions → New reposi
 
 - [x] **Open-Source-Lizenz:** MIT (`LICENSE`)
 - [x] **Paketname:** `app.sonnenplatz`
-- [x] **Version / Tag synchron:** `versionName = "1.1.0"`, `versionCode = 2`, Git-Tag `v1.1.0`
+- [x] **Version / Tag synchron:** `versionName = "1.2.0"`, `versionCode = 3`, Git-Tag `v1.2.0`
 - [x] **100 % FOSS & Offline:** Kein Google Play Billing, kein RevenueCat, kein OkHttp/Coil, keine `INTERNET`-Berechtigung
 - [x] **Reproducible-Build-Grundlagen:** `dependenciesInfo { includeInApk = false }`, `vcsInfo { include = false }`, `isCrunchPngs = false` sowie `isPreserveFileTimestamps = false` / `isReproducibleFileOrder = true` gesetzt
 - [x] **Ohne Auto-JDK-Download & Keystore-Leak:** `foojay-resolver-convention` aus `settings.gradle.kts` entfernt; `debug.keystore.base64` steht in `.gitignore`
 - [x] **Keine Werbung, kein Tracking, keine GPS-/Standortberechtigung**
-- [x] **Vollständig freigeschaltet ab Werk:** Alle Funktionen (Orts-Speicher bis zu 200 Räume, PDF-/PNG-Export, individueller PV-Rechner, eigene Pflanzen) direkt nutzbar; freiwilliger Spendenlink zu Buy Me a Coffee nur optional im Systembrowser
-- [x] **Fastlane-Metadaten vollständig (DE & EN):** `title.txt`, `short_description.txt`, `full_description.txt`, `changelogs/2.txt`
+- [x] **Vollständig freigeschaltet ab Werk:** Alle Funktionen (Orts-Speicher bis zu 200 Räume, PDF-/PNG-Export, individueller PV-Rechner, JSON-Backup, eigene Pflanzen) direkt nutzbar; freiwilliger Spendenlink zu Buy Me a Coffee nur optional im Systembrowser
+- [x] **Fastlane-Metadaten vollständig (DE & EN):** `title.txt`, `short_description.txt`, `full_description.txt`, `changelogs/3.txt`
 - [x] **Store-Grafiken vorhanden (DE & EN):** `icon.png` (512 × 512 px), `featureGraphic.png` (1024 × 500 px) und 7 Screenshots (`1.png`–`7.png` in `phoneScreenshots/`, inkl. Kamera-Overlay-Vorschau)
-- [x] **GitHub Actions Release-Workflow:** Erzeugt automatisch `SonnenPlatz-v1.1.0.apk` als signiertes Release-Asset (und erstellt das Release bei Bedarf selbst)
+- [x] **GitHub Actions Release-Workflow:** Erzeugt automatisch `SonnenPlatz-v1.2.0.apk` als signiertes Release-Asset (und erstellt das Release bei Bedarf selbst)
 
-## 5. Git-Release `v1.1.0` veröffentlichen
+## 5. Git-Release `v1.2.0` veröffentlichen
 
 1. Änderungen committen und nach `main` pushen.
-2. Auf GitHub ein **Release** mit Tag `v1.1.0` anlegen (oder Tag `v1.1.0` pushen).
-3. Warten, bis der Workflow **Release APK** die signierte Datei **`SonnenPlatz-v1.1.0.apk`** (nicht `-debug.apk`!) angehängt hat.
+2. Auf GitHub ein **Release** mit Tag `v1.2.0` anlegen (oder Tag `v1.2.0` pushen).
+3. Warten, bis der Workflow **Release APK** die signierte Datei **`SonnenPlatz-v1.2.0.apk`** (nicht `-debug.apk`!) angehängt hat.
 4. Screenshot `7.png` zeigt das Kamera-Overlay im Himmels-Simulator — auf Wunsch später durch ein echtes Fensterfoto ersetzen.
 
 ## 6. Einreichung bei IzzyOnDroid (`izzyondroid/repo`)
@@ -75,7 +75,7 @@ IzzyOnDroid lädt deine **signierte APK direkt aus den GitHub Releases** (meist 
 - **Source Code:** `https://github.com/TukorI/sonnenplatz`
 - **Release URL:** `https://github.com/TukorI/sonnenplatz/releases`
 - **APK Filter / Regex:** `SonnenPlatz-.*\.apk`
-- **Update Check:** GitHub Releases / Tags (`v1.1.0`, `versionCode: 2`)
+- **Update Check:** GitHub Releases / Tags (`v1.2.0`, `versionCode: 3`)
 - **Summary:** Offline window sun-path, glare, houseplant light & balcony solar checker (no GPS, no account, no Internet permission).
 - **License:** MIT
 - **Categories:** Science & Education / Tools
@@ -103,9 +103,9 @@ RepoType: git
 Repo: https://github.com/TukorI/sonnenplatz.git
 
 Builds:
-  - versionName: 1.1.0
-    versionCode: 2
-    commit: v1.1.0
+  - versionName: 1.2.0
+    versionCode: 3
+    commit: v1.2.0
     subdir: app
     prebuild:
       - rm -f ../debug.keystore.base64
@@ -114,8 +114,8 @@ Builds:
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 1.1.0
-CurrentVersionCode: 2
+CurrentVersion: 1.2.0
+CurrentVersionCode: 3
 ```
 
 > **Hinweise für das F-Droid-Review:**

@@ -1,0 +1,5 @@
+Version 1.2.0 – PV 2.0, JSON Backup & AR Photo:
+• Physics-based clear-sky PV model (direct/diffuse, peak W/m² & 12-month kWh chart)
+• Opt-in AR snapshot via "Photo" button with sharing & optional PDF photo page
+• Local JSON backup export/import via file picker (including onboarding state)
+• Fully localized Praxis tips, cleaner 3-row camera dock & Compose lint fixes

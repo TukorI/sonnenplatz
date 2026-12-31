@@ -1,0 +1,5 @@
+Version 1.2.0 – PV 2.0, JSON-Backup & AR-Foto:
+• Physikalisches Clear-Sky-PV-Modell (Direkt-/Diffusstrahlung, Peak W/m² & 12-Monats-kWh)
+• Opt-in AR-Schnappschuss per „Foto“-Button inkl. direktem Teilen & PDF-Fotoanhang
+• Lokales JSON-Backup (Export/Import via Dateiauswahl inkl. Onboarding-Status)
+• Durchgängig lokalisierte Praxis-Tipps, klarere Kamera-Leiste & Lint-Fixes

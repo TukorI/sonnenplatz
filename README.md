@@ -1,58 +1,59 @@
 # SonnenPlatz
 
 ![Platform](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white)
-![Version](https://img.shields.io/badge/version-1.1.0-F29E2E)
+![Version](https://img.shields.io/badge/version-1.2.0-F29E2E)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF?logo=kotlin&logoColor=white)
 ![Min API](https://img.shields.io/badge/API-24%2B-2EA44F)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
-SonnenPlatz ist eine 100 % freie, quelloffene und datensparsame Android-App aus Kotlin und Jetpack Compose. Sie kombiniert Fenster-Ausrichtung, Horizontwinkel, Balkon-Überhang, Live-Lichtsensor, Kameraansicht und astronomische Sonnenbahnen zu einem Alltagswerkzeug für Wohnungen und Balkone — komplett offline, ohne Internet-Berechtigung, ohne Werbung, ohne Tracking und ohne Benutzerkonto unter der [MIT-Lizenz](LICENSE) (`app.sonnenplatz`).
+SonnenPlatz is a 100% free, open-source, privacy-first Android app built with Kotlin and Jetpack Compose. It blends window orientation, horizon angles, balcony overhangs, ambient lux sensing, camera augmented reality, and astronomical sun paths into an indispensable everyday tool for apartments and balconies — completely offline, with no Internet permission, no ads, no tracking, and no user account under the [MIT License](LICENSE) (`app.sonnenplatz`).
 
 **Tags:** `android` `kotlin` `jetpack-compose` `privacy` `solar-energy` `sustainability` `camera` `plant-care` `balkonkraftwerk` `f-droid` `foss`
 
 ## Screenshots
 
-| Peiler | Schreibtisch & 12-Monats-Profil | Pflanzen-Match |
+| Scanner | Desk & 12-Month Sun Profile | Houseplants |
 | :---: | :---: | :---: |
-| ![Peiler](docs/screenshots/01-scanner.png) | ![Blend-Check](docs/screenshots/02-desk-glare-heatmap.png) | ![Pflanzen](docs/screenshots/03-houseplants.png) |
+| ![Scanner](docs/screenshots/01-scanner.png) | ![Desk Glare](docs/screenshots/02-desk-glare-heatmap.png) | ![Plants](docs/screenshots/03-houseplants.png) |
 
-| Balkon-Solar | Spot A vs. Spot B | Berichtsexport (PDF/PNG) |
+| Balcony Solar | Spot A vs. Spot B | Inspection Report (PDF/PNG) |
 | :---: | :---: | :---: |
-| ![Balkon-Solar](docs/screenshots/04-balcony-solar.png) | ![Vergleich](docs/screenshots/05-spot-compare.png) | ![Bericht](docs/screenshots/06-export-report.png) |
+| ![Balcony Solar](docs/screenshots/04-balcony-solar.png) | ![Compare](docs/screenshots/05-spot-compare.png) | ![Report](docs/screenshots/06-export-report.png) |
 
 <p align="center">
-  <img src="docs/screenshots/07-camera-overlay.png" width="260" alt="Kamera-Overlay (Live-Sicht)" /><br />
-  <sub><b>Kamera-Overlay (Live-Sicht)</b></sub>
+  <img src="docs/screenshots/07-camera-overlay.png" width="260" alt="Camera Overlay (Live View)" /><br />
+  <sub><b>Camera Overlay (Live View)</b></sub>
 </p>
 
-Store-Grafiken (`icon.png`, `featureGraphic.png` sowie DE/EN-Screenshots `1.png`–`7.png`) liegen in `fastlane/metadata/android/` und in [docs/screenshots](docs/screenshots) (Übersicht in [docs/screenshots/README.md](docs/screenshots/README.md)).
+Store assets (`icon.png`, `featureGraphic.png`, and bilingual screenshots `1.png`–`7.png`) are located in `fastlane/metadata/android/` and in [docs/screenshots](docs/screenshots) (see [docs/screenshots/README.md](docs/screenshots/README.md)).
 
-> Die App liefert orientierende Modellwerte. Die Sonnen-, Pflanzen-, Wohnungs- und Balkon-Solarberechnungen ersetzen keine bautechnische oder fachliche Einzelfallprüfung. Details stehen in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
+> All calculations are model-based estimates for guidance and do not replace professional architectural, structural, or photovoltaic engineering assessments. For details, see [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 
-## Funktionsumfang (Vollständig & Offline)
+## Features (Complete & Offline)
 
-Alle Funktionen sind direkt ab Installation uneingeschränkt enthalten — ohne Abo, ohne Freischaltcode und ohne Konto:
+All features are permanently available from the moment you install the app — no subscriptions, no in-app purchases, no paywalls, and no account:
 
-- **Fenster- & Balkon-Peiler:** Live-Sensor-Peilung (Kompass inkl. Offline-Nord-Deklination via `GeomagneticField` + Dachkanten-Neigung), automatische Kompass-Unruhe-Warnung mit 8er-Kalibrierungstipp, **Balkon-Überhang / Loggia (`40°–90°`)**, Sonnenauf-/-untergang & Maximalhöhe sowie manuelle Feinjustierung mit Himmels- & Fensterkuppel und direktem Horizont-Editor.
-- **Standort & Koordinaten ohne GPS:** 39 Städte (DACH, Europa & weltweit) mit Sofortsuche, exakten IANA-Zeitzonen (`java.time.ZoneId` inkl. Sommer-/Winterzeit) sowie manuellen Breiten- (`-60°..70°`) und Längengrad-Reglern (`-180°..180°`) inkl. Südhalbkugel-Berücksichtigung.
-- **Kamera-Overlay (Live-Sicht) & AR-Schnappschuss:** Projiziert Sonnenbögen (Heute, 21. Juni, 21. Dez) mit dynamischem Kamera-Sichtfeld (FOV aus Camera2-Sensordaten), Dachkanten-Horizont, Loggia-Überhang, **Wasserwaage**, **Einfrieren**-Funktion, **individuellem Horizont-Profil (`+ Horizont`)** und Blend-Zeiten live über das Kamerabild. Es erfolgt keine automatische Speicherung — nur beim aktiven Tippen auf *Foto* wird ein lokaler Schnappschuss im Cache erzeugt.
-- **Tageszeit- & Jahreszeiten-Simulation:** Interaktive Tageszeit-Simulation (04:00–22:00 Uhr) für *Heute*, *21. Juni*, *21. März* und *21. Dezember* plus klickbares, TalkBack-freundliches 12-Monats-Sonnenprofil.
-- **Schreibtisch & Monitor-Blendung:** Erkennt flach einfallende Sonnenstunden mit Blendrisiko und gibt konkrete Tipps zur Schreibtisch-Ausrichtung.
-- **Zimmerpflanzen & eigene Profile:** Bewertet 10 gängige Zimmer- und Balkonpflanzen mit Filtern (*Haustierfreundlich*, *Pflegeleicht*), Fensterabstand und Live-Luxmeter-Einordnung; plus Anlegen von bis zu 100 eigenen Pflanzenprofilen mit individuellem Lichtbedarf.
-- **Balkon-Solar-Rechner (PV 2.0):** Physikalisches Clear-Sky-Einstrahlungsmodell (Direkt-/Diffusanteil, Peak `W/m²`, Tagesdosis `kWh/m²`, Optimalneigung), frei anpassbare Modulleistung (`400`, `800`, `1200`, `2000 Wp`), Neigungswinkel (`0°–90°`) und Strompreis (`€/kWh`) samt 12-Monats-Ertragsgrafik (`kWh`) und jährlicher Ersparnis (`€/Jahr`).
-- **Spot A vs. Spot B & Orts-Speicher:** Zwei Fenster oder Räume direkt vor Ort sichern, vergleichen, nach Wohnung oder Projekt gruppieren und bis zu 200 Räume dauerhaft mit Notizen, Horizontprofil & Besichtigungs-Checkliste ablegen.
-- **Mehrseitiger PDF- & PNG-Berichtsexport:** Besichtigungsberichte inkl. 12-Monats-Grafik, Spot A vs. B Vergleich, gruppierter Wohnungsübersicht (Seite 2 im PDF), optionalem AR-Fotoanhang und anpassbarem Berichtskopf (Titel, Adresse, Notizen, Checkliste) direkt als PDF oder PNG teilen.
-- **Home-Screen-Widget, JSON-Backup & Einstellungen:** Kompaktes Widget (*SonnenPlatz Heute*), 3-schrittige Einführung beim ersten Start sowie Einstellungs-Menü mit direkter Sprachwahl (System / DE / EN), lokalem JSON-Backup (Export/Import via SAF) und Komplett-Reset.
+- **Window & Balcony Scanner:** Live sensor aiming (compass with offline true-north geomagnetic declination via `GeomagneticField` + roofline tilt), figure-8 compass calibration warning, **balcony overhang / loggia shading (`40°–90°`)**, sunrise/sunset & peak solar elevation, plus fine-tuning via an interactive sky dome and standalone horizon point editor.
+- **Locations & Coordinates Without GPS:** 39 worldwide city presets with instant search, exact IANA timezones (`java.time.ZoneId` including daylight saving time), and manual latitude (`-60°..70°`) and longitude (`-180°..180°`) sliders with full Southern Hemisphere support.
+- **Live Camera Overlay & AR Snapshot:** Overlays seasonal sun arcs (today, summer solstice, winter solstice), dynamic Camera2 lens FOV, roofline obstruction, loggia overhang, **spirit level guide**, **freeze lock**, **custom multi-point horizon profile (`+ Horizon`)**, and glare windows over the camera preview. Nothing is recorded automatically — tapping **Photo** saves a local snapshot directly to app cache, ready to share or attach as a page to the PDF report.
+- **Daytime & Season Simulation:** Interactive time scrubber (`04:00–22:00`) for *Today*, *Jun 21*, *Mar 21*, and *Dec 21*, accompanied by a clickable, TalkBack-accessible 12-month direct sunlight and glare profile.
+- **Desk & Monitor Glare Check:** Pinpoints low winter sun angles causing screen glare and gives actionable desk positioning tips.
+- **Houseplants & Custom Profiles:** Matches 10 popular indoor plants with filters (*Pet-friendly*, *Low-maintenance*), window distance guidance, and live lux meter categorization; plus an integrated manager to create up to 100 custom plant profiles with custom light ranges.
+- **Balcony Solar Calculator (PV 2.0):** Physics-based clear-sky irradiance model (direct vs. diffuse split, peak `W/m²`, daily dose `kWh/m²`, optimal tilt angle), customizable system capacity (`400`, `800`, `1200`, `2000 Wp`), tilt (`0°–90°`), and electricity price (`€/kWh`), generating a 12-month `kWh` yield breakdown and estimated annual savings (`€/year`).
+- **Spot A vs. Spot B & Spot Vault:** Compare two windows side by side, organize rooms by apartment or project, and store up to 200 rooms locally with custom notes, horizon profiles, and an inspection checklist.
+- **Multi-Page PDF & PNG Report Export:** Share detailed inspection reports featuring 12-month bar charts, Spot A vs. B comparison, apartment-grouped room summary (page 2 in PDF), customizable report headers (title, address, notes, checklist), and an optional AR camera photo page as PDF or PNG.
+- **Local JSON Backup & Restore (SAF):** Full offline backup export and import of saved spots, custom plants, horizon profiles, and app preferences via Android's Storage Access Framework file picker — without any network access.
+- **Home-Screen Widget, Onboarding & Settings:** Compact glanceable widget (*SonnenPlatz Today*), 3-step first-launch onboarding, and settings menu with direct language selection (System / DE / EN) and complete data reset.
 
-## Voraussetzungen
+## Prerequisites
 
-- Android Studio mit JDK 21 (Gradle 9.3.1, AGP 9.1.1, Kotlin 2.4.21)
+- Android Studio with JDK 21 (Gradle 9.3.1, AGP 9.1.1, Kotlin 2.4.21)
 - Android SDK Platform 37
-- Ein Android-Gerät oder Emulator mit mindestens API 24
-- Kameraberechtigung (optional) für die Live-Kameraansicht
-- **Keine `INTERNET`-Berechtigung**, keine Standortberechtigung. Alle Sensordaten und Berechnungen bleiben 100 % lokal auf dem Gerät.
+- Android device or emulator running at least API 24 (Android 7.0)
+- Camera permission (optional) for the live camera overlay
+- **No `INTERNET` permission**, no location/GPS permission. All calculations and sensor data remain 100% on-device.
 
-## Projekt auschecken und bauen
+## Building from Source
 
 ### Windows
 
@@ -63,7 +64,7 @@ $env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"
 .\gradlew.bat assembleDebug
 ```
 
-### macOS/Linux
+### macOS / Linux
 
 ```bash
 git clone https://github.com/TukorI/sonnenplatz.git
@@ -72,7 +73,7 @@ export ANDROID_HOME="$ANDROID_SDK_ROOT"
 ./gradlew assembleDebug
 ```
 
-Die fertige APK wird nach `app/build/outputs/apk/debug/app-debug.apk` geschrieben.
+The compiled APK will be generated at `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Tests & Linting
 
@@ -81,16 +82,16 @@ Die fertige APK wird nach `app/build/outputs/apk/debug/app-debug.apk` geschriebe
 ./gradlew lintDebug
 ```
 
-Auf Windows:
+On Windows:
 
 ```powershell
 .\gradlew.bat testDebugUnitTest
 .\gradlew.bat lintDebug
 ```
 
-## Release-Build
+## Release Build
 
-Für einen signierten Release-Build setze folgende Umgebungsvariablen:
+For a signed release APK, export your keystore credentials:
 
 ```text
 KEYSTORE_PATH=/path/to/upload.jks
@@ -99,38 +100,38 @@ KEY_ALIAS=upload
 KEY_PASSWORD=...
 ```
 
-und führe aus:
+Then run:
 
 ```bash
 ./gradlew assembleRelease
 ```
 
-Die signierte APK wird unter `app/build/outputs/apk/release/app-release.apk` abgelegt.
+The release APK will be placed at `app/build/outputs/apk/release/app-release.apk`.
 
-Für automatische, signierte Releases in GitHub Actions (`release.yml`) lege folgende **Repository Secrets** an:
+For automated signed releases via GitHub Actions (`release.yml`), configure the following **Repository Secrets**:
 
-- `KEYSTORE_BASE64` — Base64-codierte `.jks`-Keystore-Datei (z. B. `base64 -w 0 upload.jks`)
-- `STORE_PASSWORD` — Passwort des Keystores
-- `KEY_ALIAS` — Alias des Schlüssels (optional, Standard: `upload`)
-- `KEY_PASSWORD` — Passwort des Schlüssels
+- `KEYSTORE_BASE64` — Base64-encoded `.jks` keystore (e.g. `base64 -w 0 upload.jks`)
+- `STORE_PASSWORD` — Keystore password
+- `KEY_ALIAS` — Key alias (default: `upload`)
+- `KEY_PASSWORD` — Key password
 
-Der Workflow erstellt pro Git-Tag (`v*`) automatisch das Release-Asset:
-- **Mit Keystore-Secrets:** `SonnenPlatz-<tag>.apk`
-- **Ohne Keystore-Secrets (Fallback):** `SonnenPlatz-<tag>-debug.apk`
+Pushing a version tag (`v*`) triggers the workflow to attach the release artifact:
+- **With Keystore Secrets:** `SonnenPlatz-<tag>.apk`
+- **Without Keystore Secrets (Fallback):** `SonnenPlatz-<tag>-debug.apk`
 
-## Unterstützung
+## Support the Project
 
-Wenn dir **SonnenPlatz** hilft und du die Weiterentwicklung freiwillig unterstützen möchtest:
+If **SonnenPlatz** helps you and you'd like to support continued development:
 
 - [Buy Me a Coffee – tukori](https://buymeacoffee.com/tukori)
 
-## Projektinformationen
+## Documentation & Policies
 
 - [Changelog](CHANGELOG.md)
-- [Datenschutzerklärung (DE/EN)](PRIVACY.md)
-- [Nutzungsbedingungen (DE/EN)](TERMS.md)
-- [GitHub Release & F-Droid-Checkliste](docs/FDROID_RELEASE.md)
-- [Community-Launch-Texte](docs/LAUNCH_POSTS.md)
-- [Mitwirken](CONTRIBUTING.md)
+- [Privacy Policy (DE/EN)](PRIVACY.md)
+- [Terms of Use (DE/EN)](TERMS.md)
+- [GitHub Release & F-Droid Checklist](docs/FDROID_RELEASE.md)
+- [Community Launch Templates](docs/LAUNCH_POSTS.md)
+- [Contributing](CONTRIBUTING.md)
 - [Roadmap](ROADMAP.md)
-- [Bekannte Grenzen](KNOWN_LIMITATIONS.md)
+- [Known Limitations](KNOWN_LIMITATIONS.md)
