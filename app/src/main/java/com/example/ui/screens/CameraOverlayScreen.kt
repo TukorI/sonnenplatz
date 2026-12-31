@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,15 +41,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.example.R
+import com.example.data.ArSnapshotManager
 import com.example.domain.SolarEngine
 import com.example.domain.SolarSlot
 import com.example.ui.SonnenPlatzUiState
+import com.example.ui.localizedSeasonLabel
 import com.example.ui.theme.SolarAmberGlow
 import com.example.ui.theme.SolarGlareAlert
 import com.example.ui.theme.SolarSkyBottom
 import com.example.ui.theme.SolarSkyTop
 import com.example.ui.theme.SolarSummerPath
 import com.example.ui.theme.SolarWinterPath
+import kotlinx.coroutines.launch
+import java.io.File
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -56,6 +62,7 @@ fun CameraOverlayScreen(
     state: SonnenPlatzUiState,
     onApplyAim: (azimuthDeg: Double, horizonDeg: Double) -> Unit,
     onAddSkylinePoint: (azimuthDeg: Double, elevationDeg: Double) -> Unit,
+    onAttachArSnapshot: (String) -> Unit = {},
     onClose: () -> Unit
 ) {
     BackHandler(onBack = onClose)
@@ -86,11 +93,15 @@ fun CameraOverlayScreen(
     var useSensorAim by remember { mutableStateOf(state.liveSensor.hasOrientationSensor) }
     var isFrozen by remember { mutableStateOf(false) }
     var frozenAzimuth by remember { mutableDoubleStateOf(state.windowAzimuthDeg) }
-    var frozenPitch by remember { mutableDoubleStateOf(state.horizonDeg.coerceIn(5.0, 45.0)) }
+    var frozenPitch by remember { mutableDoubleStateOf(state.horizonDeg.coerceIn(0.0, 65.0)) }
     var manualCamAzimuth by remember { mutableDoubleStateOf(state.windowAzimuthDeg) }
-    var manualCamPitch by remember { mutableDoubleStateOf(state.horizonDeg.coerceIn(5.0, 45.0)) }
+    var manualCamPitch by remember { mutableDoubleStateOf(state.horizonDeg.coerceIn(0.0, 65.0)) }
     var detectedShortFov by remember { mutableDoubleStateOf(58.0) }
     var detectedLongFov by remember { mutableDoubleStateOf(76.0) }
+    var previewViewRef by remember { mutableStateOf<PreviewView?>(null) }
+    var isCapturingSnapshot by remember { mutableStateOf(false) }
+    var capturedSnapshotFile by remember { mutableStateOf<File?>(null) }
+    val scope = rememberCoroutineScope()
 
     val viewAzimuth = when {
         isFrozen -> frozenAzimuth
@@ -107,12 +118,21 @@ fun CameraOverlayScreen(
     val calcAzimuth = viewAzimuth.roundToInt().toDouble()
     val calcPitch = viewPitch.roundToInt().toDouble()
 
+    val isLonCustom = abs(state.customLongitude - state.selectedCity.longitude) > 7.5
+    val effectiveZoneId = if (isLonCustom) null else state.selectedCity.zoneId
+    val effectiveBaseUtcOffset = if (isLonCustom) {
+        (state.customLongitude / 15.0).roundToInt().toDouble().coerceIn(-12.0, 14.0)
+    } else {
+        state.selectedCity.baseUtcOffset
+    }
+    val effectiveObservesDst = if (isLonCustom) abs(state.customLatitude) >= 20.0 else state.selectedCity.observesDst
+
     val summerSlots = remember(
         state.customLatitude,
         state.customLongitude,
-        state.selectedCity.baseUtcOffset,
-        state.selectedCity.observesDst,
-        state.selectedCity.zoneId,
+        effectiveBaseUtcOffset,
+        effectiveObservesDst,
+        effectiveZoneId,
         calcAzimuth,
         calcPitch,
         state.overhangDeg,
@@ -123,11 +143,11 @@ fun CameraOverlayScreen(
             longitudeDeg = state.customLongitude,
             dayOfYear = 172,
             utcOffsetHours = SolarEngine.utcOffsetForDay(
-                baseUtcOffsetHours = state.selectedCity.baseUtcOffset,
-                observesDst = state.selectedCity.observesDst,
+                baseUtcOffsetHours = effectiveBaseUtcOffset,
+                observesDst = effectiveObservesDst,
                 latitudeDeg = state.customLatitude,
                 dayOfYear = 172,
-                zoneId = state.selectedCity.zoneId
+                zoneId = effectiveZoneId
             ),
             windowAzimuthDeg = calcAzimuth,
             horizonObstructionDeg = calcPitch,
@@ -138,9 +158,9 @@ fun CameraOverlayScreen(
     val winterSlots = remember(
         state.customLatitude,
         state.customLongitude,
-        state.selectedCity.baseUtcOffset,
-        state.selectedCity.observesDst,
-        state.selectedCity.zoneId,
+        effectiveBaseUtcOffset,
+        effectiveObservesDst,
+        effectiveZoneId,
         calcAzimuth,
         calcPitch,
         state.overhangDeg,
@@ -151,11 +171,11 @@ fun CameraOverlayScreen(
             longitudeDeg = state.customLongitude,
             dayOfYear = 355,
             utcOffsetHours = SolarEngine.utcOffsetForDay(
-                baseUtcOffsetHours = state.selectedCity.baseUtcOffset,
-                observesDst = state.selectedCity.observesDst,
+                baseUtcOffsetHours = effectiveBaseUtcOffset,
+                observesDst = effectiveObservesDst,
                 latitudeDeg = state.customLatitude,
                 dayOfYear = 355,
-                zoneId = state.selectedCity.zoneId
+                zoneId = effectiveZoneId
             ),
             windowAzimuthDeg = calcAzimuth,
             horizonObstructionDeg = calcPitch,
@@ -166,22 +186,22 @@ fun CameraOverlayScreen(
     val liveAimDay = remember(
         state.customLatitude,
         state.customLongitude,
-        state.selectedCity.baseUtcOffset,
-        state.selectedCity.observesDst,
-        state.selectedCity.zoneId,
+        effectiveBaseUtcOffset,
+        effectiveObservesDst,
+        effectiveZoneId,
         state.selectedSeason,
         calcAzimuth,
         calcPitch,
         state.overhangDeg,
         state.skylineProfile
     ) {
-        val doy = state.selectedSeason.dayOfYear ?: SolarEngine.currentDayOfYear()
+        val doy = state.selectedSeason.dayOfYear ?: SolarEngine.currentDayOfYear(effectiveZoneId)
         val offset = SolarEngine.utcOffsetForDay(
-            baseUtcOffsetHours = state.selectedCity.baseUtcOffset,
-            observesDst = state.selectedCity.observesDst,
+            baseUtcOffsetHours = effectiveBaseUtcOffset,
+            observesDst = effectiveObservesDst,
             latitudeDeg = state.customLatitude,
             dayOfYear = doy,
-            zoneId = state.selectedCity.zoneId
+            zoneId = effectiveZoneId
         )
         SolarEngine.analyzeWindowDay(
             latitudeDeg = state.customLatitude,
@@ -218,12 +238,13 @@ fun CameraOverlayScreen(
                     detectedShortFov = shortFov
                     detectedLongFov = longFov
                 },
+                onPreviewViewReady = { previewViewRef = it },
                 modifier = Modifier.fillMaxSize()
             )
         }
 
-        // 2. AR Sun-Arc & Horizon Canvas Overlay
-        if (hasCameraPermission || !hasHardwareCamera) {
+        // 2. AR Sun-Arc & Horizon Canvas Overlay (also active in Sky Simulator mode)
+        if (hasCameraPermission || !hasHardwareCamera || useSkySimulator) {
             val textMeasurer = rememberTextMeasurer()
             val rooflineLabel = stringResource(R.string.camera_roofline_label, viewPitch.roundToInt())
             val overhangLabel = if (state.overhangDeg < 89.5) {
@@ -460,6 +481,7 @@ fun CameraOverlayScreen(
             viewPitch = viewPitch,
             horizontalFovDeg = activeHFov,
             verticalFovDeg = activeVFov,
+            selectedSeason = state.selectedSeason,
             liveAimDay = liveAimDay,
             onClose = onClose,
             modifier = Modifier.align(Alignment.TopCenter)
@@ -477,6 +499,22 @@ fun CameraOverlayScreen(
         }
 
         // 5. Bottom Control Dock
+        val seasonLabelText = localizedSeasonLabel(state.selectedSeason)
+        val rooflineLabelText = stringResource(R.string.camera_roofline_label, viewPitch.roundToInt())
+        val overhangLabelText = if (state.overhangDeg < 89.5) {
+            stringResource(R.string.camera_overhang_label, state.overhangDeg.roundToInt())
+        } else null
+        val sunWinText = if (liveAimDay.sunIntervals.isNotEmpty()) {
+            SolarEngine.formatIntervals(liveAimDay.sunIntervals)
+        } else {
+            stringResource(R.string.scanner_no_direct_light)
+        }
+        val glareWinText = if (liveAimDay.glareIntervals.isNotEmpty()) {
+            SolarEngine.formatIntervals(liveAimDay.glareIntervals)
+        } else {
+            stringResource(R.string.camera_glare_free)
+        }
+
         if (!showCameraPrompt) {
             CameraBottomDock(
                 useSensorAim = useSensorAim,
@@ -487,7 +525,13 @@ fun CameraOverlayScreen(
                 viewAzimuth = viewAzimuth,
                 viewPitch = viewPitch,
                 skylineCount = state.skylineProfile.size,
-                onManualAzimuthChange = { manualCamAzimuth = it },
+                isCapturingSnapshot = isCapturingSnapshot,
+                onManualAzimuthChange = { newAz ->
+                    manualCamAzimuth = newAz
+                    if (isFrozen) {
+                        frozenAzimuth = newAz
+                    }
+                },
                 onToggleFreeze = {
                     if (!isFrozen) {
                         frozenAzimuth = viewAzimuth
@@ -498,6 +542,52 @@ fun CameraOverlayScreen(
                     }
                 },
                 onAddSkylinePoint = onAddSkylinePoint,
+                onCaptureSnapshot = {
+                    if (isCapturingSnapshot) return@CameraBottomDock
+                    isCapturingSnapshot = true
+                    // Capture PreviewView bitmap on the main thread before hopping to IO
+                    val rawFrame = if (hasCameraPermission && hasHardwareCamera && !useSkySimulator) {
+                        runCatching { previewViewRef?.bitmap }.getOrNull()
+                    } else null
+                    val outW = if (isPortrait) 1080 else 1440
+                    val outH = if (isPortrait) 1920 else 1080
+                    scope.launch {
+                        try {
+                            val file = ArSnapshotManager.captureAndSaveSnapshot(
+                                context = context,
+                                cameraBitmap = rawFrame,
+                                width = outW,
+                                height = outH,
+                                viewAzimuth = viewAzimuth,
+                                viewPitch = viewPitch,
+                                horizontalFovDeg = activeHFov,
+                                verticalFovDeg = activeVFov,
+                                overhangDeg = state.overhangDeg,
+                                skylineProfile = state.skylineProfile,
+                                summerSlots = summerSlots,
+                                winterSlots = winterSlots,
+                                activeSlots = liveAimDay.slots,
+                                currentSunPosition = state.currentSunPosition,
+                                cityName = state.selectedCity.name,
+                                seasonLabel = seasonLabelText,
+                                sunWindowText = sunWinText,
+                                glareWindowText = glareWinText,
+                                rooflineLabel = rooflineLabelText,
+                                overhangLabel = overhangLabelText,
+                                keepPath = state.attachedArSnapshotPath
+                            )
+                            capturedSnapshotFile = file
+                        } catch (_: Exception) {
+                            android.widget.Toast.makeText(
+                                context,
+                                context.getString(R.string.camera_snapshot_error),
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                        } finally {
+                            isCapturingSnapshot = false
+                        }
+                    }
+                },
                 onToggleSensorAim = {
                     if (useSensorAim || isFrozen) {
                         manualCamAzimuth = viewAzimuth
@@ -508,6 +598,22 @@ fun CameraOverlayScreen(
                 },
                 onApplyAim = onApplyAim,
                 modifier = Modifier.align(Alignment.BottomCenter)
+            )
+        }
+
+        capturedSnapshotFile?.let { file ->
+            SnapshotPreviewDialog(
+                snapshotFile = file,
+                isAttachedToReport = state.attachedArSnapshotPath == file.absolutePath,
+                onShare = {
+                    ArSnapshotManager.shareSnapshot(context, file, state.selectedCity.name)
+                },
+                onAttachToReport = {
+                    onAttachArSnapshot(file.absolutePath)
+                },
+                onDismiss = {
+                    capturedSnapshotFile = null
+                }
             )
         }
     }

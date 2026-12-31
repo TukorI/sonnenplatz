@@ -7,6 +7,8 @@ import com.example.SonnenPlatzApplication
 import com.example.data.LiveSensorState
 import com.example.data.PreferencesRepository
 import com.example.data.SensorTelemetryManager
+import com.example.data.UserPreferences
+import com.example.domain.AnnualPanelYield
 import com.example.domain.AnnualSunSummary
 import com.example.domain.ApartmentVerdict
 import com.example.domain.CityPreset
@@ -62,7 +64,6 @@ data class SonnenPlatzUiState(
     val praxisMode: PraxisMode = PraxisMode.DESK_GLARE,
     val selectedMonthIndex: Int = java.util.Calendar.getInstance().get(java.util.Calendar.MONTH).coerceIn(0, 11),
     val liveSensor: LiveSensorState = LiveSensorState(),
-    val simulatedLuxOverride: Float? = null,
     val showCitySheet: Boolean = false,
     val showGuideSheet: Boolean = false,
     val showSettingsSheet: Boolean = false,
@@ -76,16 +77,18 @@ data class SonnenPlatzUiState(
     val reportCustomization: ReportCustomization = ReportCustomization(),
     val spotA: SpotSnapshot? = null,
     val spotB: SpotSnapshot? = null,
+    val attachedArSnapshotPath: String? = null,
     val dayAnalysis: DaySunAnalysis = SolarEngine.analyzeWindowDay(52.52, 13.40, 172, 2.0, 180.0, 14.0),
+    val todayAnalysis: DaySunAnalysis = SolarEngine.analyzeWindowDay(52.52, 13.40, 172, 2.0, 180.0, 14.0),
     val currentSunPosition: SolarPosition = SolarPosition(180.0, 45.0),
     val annualSummary: AnnualSunSummary = SolarEngine.analyzeFullYear(52.52, 13.40, 180.0, 14.0),
-    val deskAssessment: DeskGlareAssessment = DeskGlareAssessment("", 0, "", "", ""),
+    val deskAssessment: DeskGlareAssessment = DeskGlareAssessment(),
     val plantEvaluations: List<PlantEvaluation> = emptyList(),
-    val solarHarvest: SolarHarvestAssessment = SolarHarvestAssessment(0, 0, "", ""),
-    val apartmentVerdict: ApartmentVerdict = ApartmentVerdict("", "", "", 70)
+    val solarHarvest: SolarHarvestAssessment = SolarHarvestAssessment(0, 0),
+    val apartmentVerdict: ApartmentVerdict = ApartmentVerdict()
 ) {
     val effectiveLux: Float?
-        get() = simulatedLuxOverride ?: liveSensor.liveLux
+        get() = liveSensor.liveLux
 
     val luxCategory: LuxCategory?
         get() = effectiveLux?.let { LuxCategory.fromLux(it) }
@@ -105,7 +108,6 @@ private data class WorkingConfig(
     val scrubbedMinute: Int = SolarEngine.currentMinuteOfDay().coerceIn(240, 1320),
     val praxisMode: PraxisMode = PraxisMode.DESK_GLARE,
     val selectedMonthIndex: Int = java.util.Calendar.getInstance().get(java.util.Calendar.MONTH).coerceIn(0, 11),
-    val simulatedLux: Float? = null,
     val showCitySheet: Boolean = false,
     val showGuideSheet: Boolean = false,
     val showSettingsSheet: Boolean = false,
@@ -118,7 +120,44 @@ private data class WorkingConfig(
     val customPlants: List<PlantProfile> = emptyList(),
     val reportCustomization: ReportCustomization = ReportCustomization(),
     val spotA: SpotSnapshot? = null,
-    val spotB: SpotSnapshot? = null
+    val spotB: SpotSnapshot? = null,
+    val attachedArSnapshotPath: String? = null
+)
+
+private data class AnnualCalcKey(
+    val latQ: Int,
+    val lonQ: Int,
+    val azQ: Int,
+    val horQ: Int,
+    val overhangQ: Int,
+    val skyline: List<SkylinePoint>,
+    val baseUtcOffset: Double,
+    val observesDst: Boolean,
+    val zoneId: String?
+)
+
+private data class DayCalcKey(
+    val latQ: Int,
+    val lonQ: Int,
+    val dayOfYear: Int,
+    val utcOffsetQ: Int,
+    val azQ: Int,
+    val horQ: Int,
+    val overhangQ: Int,
+    val skyline: List<SkylinePoint>
+)
+
+private data class PanelCalcKey(
+    val latQ: Int,
+    val lonQ: Int,
+    val azQ: Int,
+    val tiltDeg: Int,
+    val horQ: Int,
+    val overhangQ: Int,
+    val skyline: List<SkylinePoint>,
+    val baseUtcOffset: Double,
+    val observesDst: Boolean,
+    val zoneId: String?
 )
 
 @OptIn(FlowPreview::class)
@@ -141,6 +180,20 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
     @Volatile private var userTouchedIntroBanner = false
     @Volatile private var userTouchedOnboarding = false
     @Volatile private var userTouchedLanguage = false
+    @Volatile private var userTouchedSolarConfig = false
+    @Volatile private var userTouchedSavedSpots = false
+    @Volatile private var userTouchedCustomPlants = false
+    @Volatile private var userTouchedReportCustomization = false
+
+    // Memoized caches so 60 Hz sensor/lux ticks never re-run 2,304-slot annual solar physics unnecessarily
+    private var cachedAnnualKey: AnnualCalcKey? = null
+    private var cachedAnnualSummary: AnnualSunSummary? = null
+    private var cachedDayKey: DayCalcKey? = null
+    private var cachedDayAnalysis: DaySunAnalysis? = null
+    private var cachedTodayKey: DayCalcKey? = null
+    private var cachedTodayAnalysis: DaySunAnalysis? = null
+    private var cachedPanelKey: PanelCalcKey? = null
+    private var cachedPanelYield: AnnualPanelYield? = null
 
     init {
         viewModelScope.launch {
@@ -159,10 +212,10 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
                     hideIntroBanner = if (userTouchedIntroBanner) current.hideIntroBanner else saved.hideIntroBanner,
                     showOnboarding = if (userTouchedOnboarding) current.showOnboarding else !saved.hasCompletedOnboarding,
                     appLanguage = if (userTouchedLanguage) current.appLanguage else saved.appLanguage,
-                    solarConfig = saved.solarConfig,
-                    savedSpots = saved.savedSpots,
-                    customPlants = saved.customPlants,
-                    reportCustomization = saved.reportCustomization
+                    solarConfig = if (userTouchedSolarConfig) current.solarConfig else saved.solarConfig,
+                    savedSpots = if (userTouchedSavedSpots) current.savedSpots else saved.savedSpots,
+                    customPlants = if (userTouchedCustomPlants) current.customPlants else saved.customPlants,
+                    reportCustomization = if (userTouchedReportCustomization) current.reportCustomization else saved.reportCustomization
                 )
             }
             hasLoadedPrefs.value = true
@@ -259,26 +312,64 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
             cfg.horizonDeg
         }
 
-        val dayOfYear = cfg.season.dayOfYear ?: SolarEngine.currentDayOfYear()
+        // If user dragged longitude far from the selected city's timezone band (> 7.5°),
+        // estimate local solar UTC offset automatically so sunrise/sunset stay plausible.
+        val isLonCustom = abs(cfg.customLon - cfg.city.longitude) > 7.5
+        val effectiveZoneId = if (isLonCustom) null else cfg.city.zoneId
+        val effectiveBaseUtcOffset = if (isLonCustom) {
+            (cfg.customLon / 15.0).roundToInt().toDouble().coerceIn(-12.0, 14.0)
+        } else {
+            cfg.city.baseUtcOffset
+        }
+        val effectiveObservesDst = if (isLonCustom) abs(cfg.customLat) >= 20.0 else cfg.city.observesDst
+
+        val todayDoy = SolarEngine.currentDayOfYear(effectiveZoneId)
+        val dayOfYear = cfg.season.dayOfYear ?: todayDoy
         val isSouthern = cfg.customLat < 0.0
         val utcOffset = SolarEngine.utcOffsetForDay(
-            baseUtcOffsetHours = cfg.city.baseUtcOffset,
-            observesDst = cfg.city.observesDst,
+            baseUtcOffsetHours = effectiveBaseUtcOffset,
+            observesDst = effectiveObservesDst,
             latitudeDeg = cfg.customLat,
             dayOfYear = dayOfYear,
-            zoneId = cfg.city.zoneId
+            zoneId = effectiveZoneId
         )
 
-        val dayAnalysis = SolarEngine.analyzeWindowDay(
-            latitudeDeg = cfg.customLat,
-            longitudeDeg = cfg.customLon,
+        // Quantize geometry for memoized heavy solar loops (0.5° step avoids thrashing during live sensor jitter)
+        val latQ = (cfg.customLat * 100.0).roundToInt()
+        val lonQ = (cfg.customLon * 100.0).roundToInt()
+        val azQ = if (cfg.isLiveFollowing) (activeAzimuth * 2.0).roundToInt() else (activeAzimuth * 10.0).roundToInt()
+        val horQ = if (cfg.isLiveFollowing) (activeHorizon * 2.0).roundToInt() else (activeHorizon * 10.0).roundToInt()
+        val overhangQ = (cfg.overhangDeg * 10.0).roundToInt()
+        val calcAz = if (cfg.isLiveFollowing) azQ / 2.0 else activeAzimuth
+        val calcHor = if (cfg.isLiveFollowing) horQ / 2.0 else activeHorizon
+
+        val dayKey = DayCalcKey(
+            latQ = latQ,
+            lonQ = lonQ,
             dayOfYear = dayOfYear,
-            utcOffsetHours = utcOffset,
-            windowAzimuthDeg = activeAzimuth,
-            horizonObstructionDeg = activeHorizon,
-            horizonProfile = cfg.skylineProfile,
-            overhangElevationDeg = cfg.overhangDeg
+            utcOffsetQ = (utcOffset * 4.0).roundToInt(),
+            azQ = azQ,
+            horQ = horQ,
+            overhangQ = overhangQ,
+            skyline = cfg.skylineProfile
         )
+        val dayAnalysis = if (cachedDayKey == dayKey && cachedDayAnalysis != null) {
+            cachedDayAnalysis!!
+        } else {
+            SolarEngine.analyzeWindowDay(
+                latitudeDeg = cfg.customLat,
+                longitudeDeg = cfg.customLon,
+                dayOfYear = dayOfYear,
+                utcOffsetHours = utcOffset,
+                windowAzimuthDeg = calcAz,
+                horizonObstructionDeg = calcHor,
+                horizonProfile = cfg.skylineProfile,
+                overhangElevationDeg = cfg.overhangDeg
+            ).also {
+                cachedDayKey = dayKey
+                cachedDayAnalysis = it
+            }
+        }
 
         val sunPos = SolarEngine.calculateSolarPosition(
             latitudeDeg = cfg.customLat,
@@ -288,44 +379,118 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
             utcOffsetHours = utcOffset
         )
 
-        val annual = SolarEngine.analyzeFullYear(
-            latitudeDeg = cfg.customLat,
-            longitudeDeg = cfg.customLon,
-            windowAzimuthDeg = activeAzimuth,
-            horizonObstructionDeg = activeHorizon,
-            baseUtcOffsetHours = cfg.city.baseUtcOffset,
-            horizonProfile = cfg.skylineProfile,
-            observesDst = cfg.city.observesDst,
-            overhangElevationDeg = cfg.overhangDeg,
-            zoneId = cfg.city.zoneId
+        val annualKey = AnnualCalcKey(
+            latQ = latQ,
+            lonQ = lonQ,
+            azQ = azQ,
+            horQ = horQ,
+            overhangQ = overhangQ,
+            skyline = cfg.skylineProfile,
+            baseUtcOffset = effectiveBaseUtcOffset,
+            observesDst = effectiveObservesDst,
+            zoneId = effectiveZoneId
         )
+        val annual = if (cachedAnnualKey == annualKey && cachedAnnualSummary != null) {
+            cachedAnnualSummary!!
+        } else {
+            SolarEngine.analyzeFullYear(
+                latitudeDeg = cfg.customLat,
+                longitudeDeg = cfg.customLon,
+                windowAzimuthDeg = calcAz,
+                horizonObstructionDeg = calcHor,
+                baseUtcOffsetHours = effectiveBaseUtcOffset,
+                horizonProfile = cfg.skylineProfile,
+                observesDst = effectiveObservesDst,
+                overhangElevationDeg = cfg.overhangDeg,
+                zoneId = effectiveZoneId
+            ).also {
+                cachedAnnualKey = annualKey
+                cachedAnnualSummary = it
+            }
+        }
 
-        val todayDoy = SolarEngine.currentDayOfYear()
-        val todayOffset = SolarEngine.utcOffsetForDay(
-            baseUtcOffsetHours = cfg.city.baseUtcOffset,
-            observesDst = cfg.city.observesDst,
-            latitudeDeg = cfg.customLat,
-            dayOfYear = todayDoy,
-            zoneId = cfg.city.zoneId
-        )
         val todayForPraxis = if (cfg.season == SeasonPreset.TODAY) {
             dayAnalysis
         } else {
-            SolarEngine.analyzeWindowDay(
+            val todayOffset = SolarEngine.utcOffsetForDay(
+                baseUtcOffsetHours = effectiveBaseUtcOffset,
+                observesDst = effectiveObservesDst,
+                latitudeDeg = cfg.customLat,
+                dayOfYear = todayDoy,
+                zoneId = effectiveZoneId
+            )
+            val todayKey = DayCalcKey(
+                latQ = latQ,
+                lonQ = lonQ,
+                dayOfYear = todayDoy,
+                utcOffsetQ = (todayOffset * 4.0).roundToInt(),
+                azQ = azQ,
+                horQ = horQ,
+                overhangQ = overhangQ,
+                skyline = cfg.skylineProfile
+            )
+            if (cachedTodayKey == todayKey && cachedTodayAnalysis != null) {
+                cachedTodayAnalysis!!
+            } else {
+                SolarEngine.analyzeWindowDay(
+                    latitudeDeg = cfg.customLat,
+                    longitudeDeg = cfg.customLon,
+                    dayOfYear = todayDoy,
+                    utcOffsetHours = todayOffset,
+                    windowAzimuthDeg = calcAz,
+                    horizonObstructionDeg = calcHor,
+                    horizonProfile = cfg.skylineProfile,
+                    overhangElevationDeg = cfg.overhangDeg
+                ).also {
+                    cachedTodayKey = todayKey
+                    cachedTodayAnalysis = it
+                }
+            }
+        }
+
+        val panelKey = PanelCalcKey(
+            latQ = latQ,
+            lonQ = lonQ,
+            azQ = azQ,
+            tiltDeg = cfg.solarConfig.tiltDeg,
+            horQ = horQ,
+            overhangQ = overhangQ,
+            skyline = cfg.skylineProfile,
+            baseUtcOffset = effectiveBaseUtcOffset,
+            observesDst = effectiveObservesDst,
+            zoneId = effectiveZoneId
+        )
+        val panelYield = if (cachedPanelKey == panelKey && cachedPanelYield != null) {
+            cachedPanelYield!!
+        } else {
+            SolarEngine.calculateAnnualPanelYield(
                 latitudeDeg = cfg.customLat,
                 longitudeDeg = cfg.customLon,
-                dayOfYear = todayDoy,
-                utcOffsetHours = todayOffset,
-                windowAzimuthDeg = activeAzimuth,
-                horizonObstructionDeg = activeHorizon,
+                panelAzimuthDeg = calcAz,
+                panelTiltDeg = cfg.solarConfig.tiltDeg,
+                horizonObstructionDeg = calcHor,
                 horizonProfile = cfg.skylineProfile,
-                overhangElevationDeg = cfg.overhangDeg
-            )
+                overhangElevationDeg = cfg.overhangDeg,
+                baseUtcOffsetHours = effectiveBaseUtcOffset,
+                observesDst = effectiveObservesDst,
+                zoneId = effectiveZoneId
+            ).also {
+                cachedPanelKey = panelKey
+                cachedPanelYield = it
+            }
         }
 
         val desk = PraxisAdvisor.evaluateDeskGlare(activeAzimuth, todayForPraxis, annual, isSouthern)
         val plants = PraxisAdvisor.evaluatePlants(annual, todayForPraxis, activeHorizon, cfg.customPlants)
-        val harvest = PraxisAdvisor.evaluateBalconySolar(activeAzimuth, activeHorizon, annual, cfg.solarConfig, isSouthern)
+        val harvest = PraxisAdvisor.evaluateBalconySolar(
+            windowAzimuthDeg = activeAzimuth,
+            horizonDeg = activeHorizon,
+            annualSummary = annual,
+            systemConfig = cfg.solarConfig,
+            isSouthernHemisphere = isSouthern,
+            latitudeDeg = cfg.customLat,
+            panelYield = panelYield
+        )
         val verdict = PraxisAdvisor.evaluateApartment(activeAzimuth, activeHorizon, annual, isSouthern)
 
         SonnenPlatzUiState(
@@ -343,7 +508,6 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
             praxisMode = cfg.praxisMode,
             selectedMonthIndex = cfg.selectedMonthIndex,
             liveSensor = sensor,
-            simulatedLuxOverride = cfg.simulatedLux,
             showCitySheet = cfg.showCitySheet,
             showGuideSheet = cfg.showGuideSheet,
             showSettingsSheet = cfg.showSettingsSheet,
@@ -357,7 +521,9 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
             reportCustomization = cfg.reportCustomization,
             spotA = cfg.spotA,
             spotB = cfg.spotB,
+            attachedArSnapshotPath = cfg.attachedArSnapshotPath,
             dayAnalysis = dayAnalysis,
+            todayAnalysis = todayForPraxis,
             currentSunPosition = sunPos,
             annualSummary = annual,
             deskAssessment = desk,
@@ -444,7 +610,9 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
             val filtered = cfg.skylineProfile.filter {
                 abs(SolarEngine.angleDifferenceDeg(it.azimuthDeg, normAz)) >= 8.0
             }
-            val updated = (filtered + SkylinePoint(normAz, clampedEl)).sortedBy { it.azimuthDeg }
+            val updated = (filtered + SkylinePoint(normAz, clampedEl))
+                .sortedBy { it.azimuthDeg }
+                .take(PreferencesRepository.MAX_SKYLINE_POINTS)
             cfg.copy(skylineProfile = updated)
         }
     }
@@ -563,6 +731,10 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
         configState.update { it.copy(showCameraOverlay = show) }
     }
 
+    fun setAttachedArSnapshot(path: String?) {
+        configState.update { it.copy(attachedArSnapshotPath = path) }
+    }
+
     fun applyCameraAim(azimuthDeg: Double, horizonDeg: Double) {
         if (!azimuthDeg.isFinite() || !horizonDeg.isFinite()) return
         userTouchedAzimuth = true
@@ -586,6 +758,7 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun updateSolarConfig(config: SolarSystemConfig) {
+        userTouchedSolarConfig = true
         val sanitized = SolarSystemConfig(
             wattPeak = config.wattPeak.coerceIn(200, 4000),
             tiltDeg = config.tiltDeg.coerceIn(0, 90),
@@ -595,11 +768,13 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun updateReportCustomization(customization: ReportCustomization) {
+        userTouchedReportCustomization = true
         configState.update { it.copy(reportCustomization = customization) }
         viewModelScope.launch { prefsRepo.saveReportCustomization(customization) }
     }
 
     fun addCustomPlant(plant: PlantProfile) {
+        userTouchedCustomPlants = true
         val safeMin = if (plant.minSunHours.isFinite()) plant.minSunHours.coerceIn(0f, 12f) else 1f
         val safeMax = if (plant.maxSunHours.isFinite()) plant.maxSunHours.coerceIn(safeMin + 0.5f, 14f) else (safeMin + 3f).coerceAtMost(14f)
         val cleaned = plant.copy(
@@ -622,6 +797,7 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun deleteCustomPlant(plantId: String) {
+        userTouchedCustomPlants = true
         var latestPlants: List<PlantProfile> = emptyList()
         configState.update { cfg ->
             val updated = cfg.customPlants.filterNot { it.id == plantId }
@@ -639,11 +815,13 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
         checkPowerSocket: Boolean,
         checkQuietSurroundings: Boolean
     ) {
+        userTouchedSavedSpots = true
         val current = uiState.value
+        val displayAz = ((current.windowAzimuthDeg.roundToInt() % 360) + 360) % 360
         val record = SavedSpotRecord(
             id = UUID.randomUUID().toString().take(12),
             label = label.trim().ifBlank {
-                "${SolarEngine.cardinalDirectionLabel(current.windowAzimuthDeg)} (${current.windowAzimuthDeg.roundToInt()}°)"
+                "${SolarEngine.cardinalDirectionLabel(current.windowAzimuthDeg)} (${displayAz}°)"
             }.take(80),
             note = note.trim().take(240),
             apartmentGroup = apartmentGroup.trim().take(60),
@@ -651,15 +829,16 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
             horizonDeg = current.horizonDeg,
             overhangDeg = current.overhangDeg,
             measuredLux = current.effectiveLux,
-            todaySunHours = current.dayAnalysis.directSunHours,
+            todaySunHours = current.todayAnalysis.directSunHours,
             winterSunHours = current.annualSummary.winterAvgHoursPerDay,
             summerSunHours = current.annualSummary.summerAvgHoursPerDay,
             annualDirectHours = current.annualSummary.totalAnnualDirectHours,
-            glareHoursToday = current.dayAnalysis.glareHours,
-            verdictTitle = current.apartmentVerdict.title,
+            glareHoursToday = current.todayAnalysis.glareHours,
+            verdictTitle = current.apartmentVerdict.verdictKey.name,
             checkDryAndMoldFree = checkDryAndMoldFree,
             checkPowerSocket = checkPowerSocket,
-            checkQuietSurroundings = checkQuietSurroundings
+            checkQuietSurroundings = checkQuietSurroundings,
+            skylineProfile = current.skylineProfile
         )
         var latestSpots: List<SavedSpotRecord> = emptyList()
         configState.update { cfg ->
@@ -671,6 +850,7 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun deleteSavedSpot(spotId: String) {
+        userTouchedSavedSpots = true
         var latestSpots: List<SavedSpotRecord> = emptyList()
         configState.update { cfg ->
             val updated = cfg.savedSpots.filterNot { it.id == spotId }
@@ -690,10 +870,11 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
     fun captureSpot(isSpotA: Boolean, customLabel: String? = null) {
         val current = uiState.value
         val dirLabel = SolarEngine.cardinalDirectionLabel(current.windowAzimuthDeg)
+        val displayAz = ((current.windowAzimuthDeg.roundToInt() % 360) + 360) % 360
         val defaultName = if (isSpotA) {
-            "Spot A · ${dirLabel}-Fenster (${current.windowAzimuthDeg.roundToInt()}°)"
+            "Spot A · ${dirLabel}-Fenster (${displayAz}°)"
         } else {
-            "Spot B · ${dirLabel}-Fenster (${current.windowAzimuthDeg.roundToInt()}°)"
+            "Spot B · ${dirLabel}-Fenster (${displayAz}°)"
         }
         val snapshot = SpotSnapshot(
             slotName = if (isSpotA) "A" else "B",
@@ -701,13 +882,14 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
             azimuthDeg = current.windowAzimuthDeg,
             horizonDeg = current.horizonDeg,
             measuredLux = current.effectiveLux,
-            todaySunHours = current.dayAnalysis.directSunHours,
+            todaySunHours = current.todayAnalysis.directSunHours,
             winterSunHours = current.annualSummary.winterAvgHoursPerDay,
             summerSunHours = current.annualSummary.summerAvgHoursPerDay,
             annualDirectHours = current.annualSummary.totalAnnualDirectHours,
-            glareHoursToday = current.dayAnalysis.glareHours,
-            verdictTitle = current.apartmentVerdict.title,
-            overhangDeg = current.overhangDeg
+            glareHoursToday = current.todayAnalysis.glareHours,
+            verdictTitle = current.apartmentVerdict.verdictKey.name,
+            overhangDeg = current.overhangDeg,
+            skylineProfile = current.skylineProfile
         )
         configState.update { cfg ->
             if (isSpotA) cfg.copy(spotA = snapshot) else cfg.copy(spotB = snapshot)
@@ -720,6 +902,69 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
+    suspend fun buildBackupJson(): String {
+        val cfg = configState.value
+        val prefs = UserPreferences(
+            cityId = cfg.city.id,
+            customLatitude = cfg.customLat,
+            customLongitude = cfg.customLon,
+            windowAzimuthDeg = cfg.azimuthDeg,
+            horizonObstructionDeg = cfg.horizonDeg,
+            overhangElevationDeg = cfg.overhangDeg,
+            praxisMode = cfg.praxisMode,
+            hideIntroBanner = cfg.hideIntroBanner,
+            hasCompletedOnboarding = true,
+            appLanguage = cfg.appLanguage,
+            skylineProfile = cfg.skylineProfile,
+            solarConfig = cfg.solarConfig,
+            savedSpots = cfg.savedSpots,
+            customPlants = cfg.customPlants,
+            reportCustomization = cfg.reportCustomization
+        )
+        return PreferencesRepository.exportBackupJson(prefs)
+    }
+
+    suspend fun importBackupJson(json: String): UserPreferences? {
+        val parsed = PreferencesRepository.parseBackupJson(json) ?: return null
+        userTouchedAzimuth = true
+        userTouchedHorizon = true
+        userTouchedOverhang = true
+        userTouchedSkyline = true
+        userTouchedCity = true
+        userTouchedPraxisMode = true
+        userTouchedLanguage = true
+        userTouchedSolarConfig = true
+        userTouchedSavedSpots = true
+        userTouchedCustomPlants = true
+        userTouchedReportCustomization = true
+        userTouchedOnboarding = true
+
+        val matchedCity = DefaultCities.firstOrNull { it.id == parsed.cityId } ?: DefaultCities.first()
+        prefsRepo.restoreBackup(parsed)
+        LocaleHelper.applyLanguage(getApplication(), parsed.appLanguage)
+        configState.update { current ->
+            current.copy(
+                city = matchedCity,
+                customLat = parsed.customLatitude,
+                customLon = parsed.customLongitude,
+                azimuthDeg = parsed.windowAzimuthDeg,
+                horizonDeg = parsed.horizonObstructionDeg,
+                overhangDeg = parsed.overhangElevationDeg,
+                skylineProfile = parsed.skylineProfile,
+                praxisMode = parsed.praxisMode,
+                appLanguage = parsed.appLanguage,
+                solarConfig = parsed.solarConfig,
+                savedSpots = parsed.savedSpots,
+                customPlants = parsed.customPlants,
+                reportCustomization = parsed.reportCustomization,
+                isLiveFollowing = false,
+                showOnboarding = false
+            )
+        }
+        SonnenPlatzWidgetProvider.requestRefresh(getApplication())
+        return parsed
+    }
+
     fun resetAllData() {
         userTouchedAzimuth = true
         userTouchedHorizon = true
@@ -730,6 +975,10 @@ class SonnenPlatzViewModel(application: Application) : AndroidViewModel(applicat
         userTouchedIntroBanner = true
         userTouchedOnboarding = true
         userTouchedLanguage = true
+        userTouchedSolarConfig = true
+        userTouchedSavedSpots = true
+        userTouchedCustomPlants = true
+        userTouchedReportCustomization = true
         LocaleHelper.applyLanguage(getApplication(), "system")
         configState.value = WorkingConfig(showOnboarding = true)
         viewModelScope.launch {

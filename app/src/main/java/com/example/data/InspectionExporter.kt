@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
@@ -29,6 +30,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
+import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -104,9 +106,15 @@ object InspectionExporter {
             drawReportOnCanvas(context, page.canvas, 595f, 842f, state)
             document.finishPage(page)
 
-            if (state.savedSpots.isNotEmpty()) {
-                val roomPages = buildSavedRoomsPages(context, 842f, state)
-                val totalPdfPages = 1 + roomPages.size
+            val roomPages = if (state.savedSpots.isNotEmpty()) {
+                buildSavedRoomsPages(context, 842f, state)
+            } else {
+                emptyList()
+            }
+            val photoBitmap = loadAttachedSnapshotBitmap(state.attachedArSnapshotPath)
+            val totalPdfPages = 1 + roomPages.size + if (photoBitmap != null) 1 else 0
+
+            try {
                 roomPages.forEachIndexed { idx, items ->
                     val pageNumber = idx + 2
                     val roomPageInfo = PdfDocument.PageInfo.Builder(595, 842, pageNumber).create()
@@ -119,10 +127,30 @@ object InspectionExporter {
                         totalSpots = state.savedSpots.size,
                         pageNumber = pageNumber,
                         totalPages = totalPdfPages,
+                        includeChecklist = state.reportCustomization.includeChecklist,
                         rows = items
                     )
                     document.finishPage(roomPage)
                 }
+
+                if (photoBitmap != null) {
+                    val photoPageNumber = 1 + roomPages.size + 1
+                    val photoPageInfo = PdfDocument.PageInfo.Builder(595, 842, photoPageNumber).create()
+                    val photoPage = document.startPage(photoPageInfo)
+                    drawPhotoAttachmentPage(
+                        context = context,
+                        canvas = photoPage.canvas,
+                        pageW = 595f,
+                        pageH = 842f,
+                        bitmap = photoBitmap,
+                        cityName = state.selectedCity.name,
+                        pageNumber = photoPageNumber,
+                        totalPages = totalPdfPages
+                    )
+                    document.finishPage(photoPage)
+                }
+            } finally {
+                photoBitmap?.recycle()
             }
 
             FileOutputStream(targetFile).use { out ->
@@ -131,6 +159,132 @@ object InspectionExporter {
         } finally {
             document.close()
         }
+    }
+
+    internal fun loadAttachedSnapshotBitmap(path: String?): Bitmap? {
+        if (path.isNullOrBlank()) return null
+        val file = File(path)
+        if (!file.exists() || !file.isFile || file.length() <= 0L) return null
+        return runCatching {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.absolutePath, bounds)
+            val maxDim = 1440
+            var sample = 1
+            while (bounds.outWidth / sample > maxDim || bounds.outHeight / sample > maxDim) {
+                sample *= 2
+            }
+            val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+            BitmapFactory.decodeFile(file.absolutePath, opts)
+        }.getOrNull()
+    }
+
+    internal fun renderPhotoAttachmentPagePng(
+        context: Context,
+        targetFile: File,
+        state: SonnenPlatzUiState,
+        pageNumber: Int = 2,
+        totalPages: Int = 2
+    ): Boolean {
+        val photoBitmap = loadAttachedSnapshotBitmap(state.attachedArSnapshotPath) ?: return false
+        val width = 1080
+        val height = 1528
+        val canvasBitmap = createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        try {
+            val canvas = Canvas(canvasBitmap)
+            canvas.withSave {
+                val scale = width / 595f
+                scale(scale, scale)
+                drawPhotoAttachmentPage(
+                    context = context,
+                    canvas = this,
+                    pageW = 595f,
+                    pageH = 842f,
+                    bitmap = photoBitmap,
+                    cityName = state.selectedCity.name,
+                    pageNumber = pageNumber,
+                    totalPages = totalPages
+                )
+            }
+            FileOutputStream(targetFile).use { out ->
+                canvasBitmap.compress(Bitmap.CompressFormat.PNG, 95, out)
+            }
+        } finally {
+            canvasBitmap.recycle()
+            photoBitmap.recycle()
+        }
+        return true
+    }
+
+    private fun drawPhotoAttachmentPage(
+        context: Context,
+        canvas: Canvas,
+        pageW: Float,
+        pageH: Float,
+        bitmap: Bitmap,
+        cityName: String,
+        pageNumber: Int,
+        totalPages: Int
+    ) {
+        val bgPaint = Paint().apply { color = "#FAF7F0".toColorInt() }
+        canvas.drawRect(0f, 0f, pageW, pageH, bgPaint)
+
+        val margin = 32f
+        val contentW = pageW - margin * 2
+        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = "#181C22".toColorInt()
+            textSize = 20f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+        val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = "#545B66".toColorInt()
+            textSize = 10.5f
+        }
+        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = "#D4CEC0".toColorInt()
+            style = Paint.Style.STROKE
+            strokeWidth = 1.2f
+        }
+
+        drawTextFitted(
+            canvas,
+            context.getString(R.string.export_photo_page_title),
+            margin,
+            48f,
+            titlePaint,
+            contentW
+        )
+        drawTextFitted(
+            canvas,
+            context.getString(R.string.export_photo_page_subtitle, cityName),
+            margin,
+            66f,
+            subPaint,
+            contentW
+        )
+
+        val availTop = 86f
+        val availBottom = pageH - 54f
+        val availH = availBottom - availTop
+        val imgRatio = bitmap.width.toFloat() / bitmap.height.coerceAtLeast(1).toFloat()
+        val boxRatio = contentW / availH
+        val drawW: Float
+        val drawH: Float
+        if (imgRatio > boxRatio) {
+            drawW = contentW
+            drawH = contentW / imgRatio
+        } else {
+            drawH = availH
+            drawW = availH * imgRatio
+        }
+        val left = margin + (contentW - drawW) / 2f
+        val top = availTop + (availH - drawH) / 2f
+        val dst = RectF(left, top, left + drawW, top + drawH)
+        canvas.drawBitmap(bitmap, null, dst, Paint(Paint.FILTER_BITMAP_FLAG))
+        canvas.drawRect(dst, borderPaint)
+
+        val footerBrand = context.getString(R.string.export_footer_brand)
+        val pageFooter = context.getString(R.string.export_rooms_page_footer, pageNumber, totalPages)
+        drawTextFitted(canvas, "$footerBrand · $pageFooter", margin, pageH - 28f, subPaint, contentW)
     }
 
     internal fun renderPngReport(context: Context, targetFile: File, state: SonnenPlatzUiState) {
@@ -177,6 +331,7 @@ object InspectionExporter {
                     totalSpots = state.savedSpots.size,
                     pageNumber = clampedIdx + 2,
                     totalPages = 1 + roomPages.size,
+                    includeChecklist = state.reportCustomization.includeChecklist,
                     rows = roomPages[clampedIdx]
                 )
             }
@@ -243,7 +398,11 @@ object InspectionExporter {
         val custom = state.reportCustomization
         val docTitle = custom.title.takeIf { it.isNotBlank() }
             ?: context.getString(R.string.export_doc_title)
-        val dateStr = SimpleDateFormat("dd.MM.yyyy · HH:mm", Locale.getDefault()).format(Date())
+        val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
+        val now = Date()
+        val datePart = DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(now)
+        val timePart = DateFormat.getTimeInstance(DateFormat.SHORT, locale).format(now)
+        val dateStr = "$datePart · $timePart"
         drawTextFitted(canvas, docTitle, margin, 48f, titlePaint, contentW)
 
         val latDir = context.getString(if (state.customLatitude >= 0.0) R.string.cardinal_n_short else R.string.cardinal_s_short)
@@ -278,23 +437,25 @@ object InspectionExporter {
         canvas.drawLine(margin, headerBottom, pageW - margin, headerBottom, dividerPaint)
 
         // Spot A & Spot B (fallback to current live configuration if not captured yet)
+        val liveDisplayAz = ((state.windowAzimuthDeg.roundToInt() % 360) + 360) % 360
         val spotA = state.spotA ?: SpotSnapshot(
             slotName = "A",
             label = context.getString(
                 R.string.export_current_window,
                 context.localizedCardinalShort(state.windowAzimuthDeg),
-                state.windowAzimuthDeg.roundToInt()
+                liveDisplayAz
             ),
             azimuthDeg = state.windowAzimuthDeg,
             horizonDeg = state.horizonDeg,
             measuredLux = state.effectiveLux,
-            todaySunHours = state.dayAnalysis.directSunHours,
+            todaySunHours = state.todayAnalysis.directSunHours,
             winterSunHours = state.annualSummary.winterAvgHoursPerDay,
             summerSunHours = state.annualSummary.summerAvgHoursPerDay,
             annualDirectHours = state.annualSummary.totalAnnualDirectHours,
-            glareHoursToday = state.dayAnalysis.glareHours,
-            verdictTitle = state.apartmentVerdict.title,
-            overhangDeg = state.overhangDeg
+            glareHoursToday = state.todayAnalysis.glareHours,
+            verdictTitle = state.apartmentVerdict.verdictKey.name,
+            overhangDeg = state.overhangDeg,
+            skylineProfile = state.skylineProfile
         )
         val spotB = state.spotB
 
@@ -358,16 +519,25 @@ object InspectionExporter {
         canvas.drawRoundRect(chartRect, 14f, 14f, cardPaint)
         canvas.drawRoundRect(chartRect, 14f, 14f, borderPaint)
 
+        val isLonCustom = abs(state.customLongitude - state.selectedCity.longitude) > 7.5
+        val effectiveZoneId = if (isLonCustom) null else state.selectedCity.zoneId
+        val effectiveBaseUtcOffset = if (isLonCustom) {
+            (state.customLongitude / 15.0).roundToInt().toDouble().coerceIn(-12.0, 14.0)
+        } else {
+            state.selectedCity.baseUtcOffset
+        }
+        val effectiveObservesDst = if (isLonCustom) abs(state.customLatitude) >= 20.0 else state.selectedCity.observesDst
+
         val spotAMonths = SolarEngine.analyzeFullYear(
             latitudeDeg = state.customLatitude,
             longitudeDeg = state.customLongitude,
             windowAzimuthDeg = spotA.azimuthDeg,
             horizonObstructionDeg = spotA.horizonDeg,
-            baseUtcOffsetHours = state.selectedCity.baseUtcOffset,
-            horizonProfile = if (state.spotA == null) state.skylineProfile else emptyList(),
-            observesDst = state.selectedCity.observesDst,
+            baseUtcOffsetHours = effectiveBaseUtcOffset,
+            horizonProfile = spotA.skylineProfile,
+            observesDst = effectiveObservesDst,
             overhangElevationDeg = spotA.overhangDeg,
-            zoneId = state.selectedCity.zoneId
+            zoneId = effectiveZoneId
         ).months
 
         val spotBMonths: List<MonthlySunProfile>? = spotB?.let {
@@ -376,10 +546,11 @@ object InspectionExporter {
                 longitudeDeg = state.customLongitude,
                 windowAzimuthDeg = it.azimuthDeg,
                 horizonObstructionDeg = it.horizonDeg,
-                baseUtcOffsetHours = state.selectedCity.baseUtcOffset,
-                observesDst = state.selectedCity.observesDst,
+                baseUtcOffsetHours = effectiveBaseUtcOffset,
+                horizonProfile = it.skylineProfile,
+                observesDst = effectiveObservesDst,
                 overhangElevationDeg = it.overhangDeg,
-                zoneId = state.selectedCity.zoneId
+                zoneId = effectiveZoneId
             ).months
         }
 
@@ -459,11 +630,12 @@ object InspectionExporter {
         val maxTextW = w - pad * 2
         drawTextFitted(canvas, badge, x + pad, y + 22f, highlight, maxTextW)
         drawTextFitted(canvas, context.localizedSpotVerdict(spot, isSouthernHemisphere), x + pad, y + 42f, heading, maxTextW)
+        val displaySpotAz = ((spot.azimuthDeg.roundToInt() % 360) + 360) % 360
         drawTextFitted(
             canvas,
             context.getString(
                 R.string.export_spot_orientation,
-                spot.azimuthDeg.roundToInt(),
+                displaySpotAz,
                 context.localizedCardinalFull(spot.azimuthDeg)
             ),
             x + pad,
@@ -568,6 +740,7 @@ object InspectionExporter {
         totalSpots: Int,
         pageNumber: Int,
         totalPages: Int,
+        includeChecklist: Boolean,
         rows: List<SavedRoomRow>
     ) {
         val bgPaint = Paint().apply { color = "#FAF7F0".toColorInt() }
@@ -639,24 +812,35 @@ object InspectionExporter {
                     canvas.drawRoundRect(rect, 10f, 10f, borderPaint)
 
                     val dirShort = context.localizedCardinalShort(spot.azimuthDeg)
+                    val displayAz = ((spot.azimuthDeg.roundToInt() % 360) + 360) % 360
                     val overhangSuffix = if (spot.overhangDeg < 89.5) " · ≤ ${spot.overhangDeg.roundToInt()}°" else ""
                     drawTextFitted(
                         canvas,
-                        "${spot.label}  ($dirShort ${spot.azimuthDeg.roundToInt()}° · ${spot.horizonDeg.roundToInt()}°$overhangSuffix)",
+                        "${spot.label}  ($dirShort ${displayAz}° · ${spot.horizonDeg.roundToInt()}°$overhangSuffix)",
                         margin + 12f,
                         y + 16f,
                         rowTitlePaint,
                         contentW - 24f
                     )
-                    drawTextFitted(
-                        canvas,
+                    val metricsText = if (includeChecklist) {
                         context.getString(
                             R.string.export_rooms_row_metrics,
                             spot.annualDirectHours,
                             SolarEngine.formatHours(spot.winterSunHours),
                             SolarEngine.formatHours(spot.summerSunHours),
                             row.doneCount
-                        ),
+                        )
+                    } else {
+                        context.getString(
+                            R.string.export_rooms_row_metrics_no_checklist,
+                            spot.annualDirectHours,
+                            SolarEngine.formatHours(spot.winterSunHours),
+                            SolarEngine.formatHours(spot.summerSunHours)
+                        )
+                    }
+                    drawTextFitted(
+                        canvas,
+                        metricsText,
                         margin + 12f,
                         y + 32f,
                         bodyPaint,
@@ -730,34 +914,41 @@ object InspectionExporter {
             if (monthsB != null) {
                 val mB = monthsB.getOrNull(idx)
                 val barW = slotW * 0.32f
-                val hA = (mA.directHours.takeIf { it.isFinite() } ?: 0f) / maxVal
-                val hAPx = hA.coerceIn(0.02f, 1f) * area.height()
-                canvas.drawRoundRect(
-                    RectF(centerX - barW - 1.5f, area.bottom - hAPx, centerX - 1.5f, area.bottom),
-                    4f,
-                    4f,
-                    barAPaint
-                )
-                if (mB != null) {
-                    val hB = (mB.directHours.takeIf { it.isFinite() } ?: 0f) / maxVal
-                    val hBPx = hB.coerceIn(0.02f, 1f) * area.height()
+                val rawA = mA.directHours.takeIf { it.isFinite() } ?: 0f
+                if (rawA > 0f) {
+                    val hAPx = (rawA / maxVal).coerceIn(0.02f, 1f) * area.height()
                     canvas.drawRoundRect(
-                        RectF(centerX + 1.5f, area.bottom - hBPx, centerX + barW + 1.5f, area.bottom),
+                        RectF(centerX - barW - 1.5f, area.bottom - hAPx, centerX - 1.5f, area.bottom),
                         4f,
                         4f,
-                        barBPaint
+                        barAPaint
                     )
+                }
+                if (mB != null) {
+                    val rawB = mB.directHours.takeIf { it.isFinite() } ?: 0f
+                    if (rawB > 0f) {
+                        val hBPx = (rawB / maxVal).coerceIn(0.02f, 1f) * area.height()
+                        canvas.drawRoundRect(
+                            RectF(centerX + 1.5f, area.bottom - hBPx, centerX + barW + 1.5f, area.bottom),
+                            4f,
+                            4f,
+                            barBPaint
+                        )
+                    }
                 }
             } else {
                 val barW = slotW * 0.52f
-                val hA = (mA.directHours / maxVal).coerceIn(0.02f, 1f) * area.height()
-                val hGlare = (mA.glareHours / maxVal).coerceIn(0f, 1f) * area.height()
-                canvas.drawRoundRect(
-                    RectF(centerX - barW / 2f, area.bottom - hA, centerX + barW / 2f, area.bottom),
-                    5f,
-                    5f,
-                    barAPaint
-                )
+                val rawA = mA.directHours.takeIf { it.isFinite() } ?: 0f
+                if (rawA > 0f) {
+                    val hA = (rawA / maxVal).coerceIn(0.02f, 1f) * area.height()
+                    canvas.drawRoundRect(
+                        RectF(centerX - barW / 2f, area.bottom - hA, centerX + barW / 2f, area.bottom),
+                        5f,
+                        5f,
+                        barAPaint
+                    )
+                }
+                val hGlare = ((mA.glareHours.takeIf { it.isFinite() } ?: 0f) / maxVal).coerceIn(0f, 1f) * area.height()
                 if (hGlare > 2f) {
                     canvas.drawRoundRect(
                         RectF(centerX - barW / 2f, area.bottom - hGlare, centerX + barW / 2f, area.bottom),

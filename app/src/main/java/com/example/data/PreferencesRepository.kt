@@ -209,10 +209,138 @@ class PreferencesRepository(private val context: Context) {
         }
     }
 
+    suspend fun restoreBackup(backup: UserPreferences) {
+        val safeCityId = backup.cityId.trim().ifEmpty { DefaultCities.first().id }
+        val safeLat = if (backup.customLatitude.isFinite()) backup.customLatitude.coerceIn(-89.9, 89.9) else DefaultCities.first().latitude
+        val safeLon = if (backup.customLongitude.isFinite()) backup.customLongitude.coerceIn(-180.0, 180.0) else DefaultCities.first().longitude
+        val safeAz = if (backup.windowAzimuthDeg.isFinite()) ((backup.windowAzimuthDeg % 360.0) + 360.0) % 360.0 else 180.0
+        val safeHor = if (backup.horizonObstructionDeg.isFinite()) backup.horizonObstructionDeg.coerceIn(0.0, 65.0) else 14.0
+        val safeOverhang = if (backup.overhangElevationDeg.isFinite()) backup.overhangElevationDeg.coerceIn(40.0, 90.0) else 90.0
+        val safeLang = if (backup.appLanguage in setOf("system", "de", "en")) backup.appLanguage else "system"
+        val safeWp = backup.solarConfig.wattPeak.coerceIn(200, 4000)
+        val safeTilt = backup.solarConfig.tiltDeg.coerceIn(0, 90)
+        val safePrice = if (backup.solarConfig.priceEuroPerKwh.isFinite()) backup.solarConfig.priceEuroPerKwh.coerceIn(0.05, 1.5) else 0.35
+
+        context.dataStore.edit { prefs ->
+            prefs[Keys.CITY_ID] = safeCityId
+            prefs[Keys.CUSTOM_LAT] = safeLat
+            prefs[Keys.CUSTOM_LON] = safeLon
+            prefs[Keys.WINDOW_AZIMUTH] = safeAz
+            prefs[Keys.HORIZON_DEG] = safeHor
+            prefs[Keys.OVERHANG_DEG] = safeOverhang
+            prefs[Keys.PRAXIS_MODE] = backup.praxisMode.name
+            prefs[Keys.ONBOARDING_DONE] = true
+            prefs[Keys.APP_LANGUAGE] = safeLang
+            prefs[Keys.SKYLINE_JSON] = encodeSkyline(backup.skylineProfile)
+            prefs[Keys.SOLAR_WP] = safeWp
+            prefs[Keys.SOLAR_TILT] = safeTilt
+            prefs[Keys.SOLAR_PRICE] = safePrice
+            prefs[Keys.SAVED_SPOTS_JSON] = encodeSavedSpots(backup.savedSpots.take(MAX_SAVED_SPOTS))
+            prefs[Keys.CUSTOM_PLANTS_JSON] = encodeCustomPlants(backup.customPlants.take(MAX_CUSTOM_PLANTS))
+            prefs[Keys.REPORT_TITLE] = backup.reportCustomization.title.trim().take(80)
+            prefs[Keys.REPORT_ADDRESS] = backup.reportCustomization.address.trim().take(120)
+            prefs[Keys.REPORT_NOTES] = backup.reportCustomization.notes.trim().take(300)
+            prefs[Keys.REPORT_INCLUDE_CHECKLIST] = backup.reportCustomization.includeChecklist
+        }
+    }
+
     companion object {
-        const val MAX_SAVED_SPOTS = 20
-        const val MAX_CUSTOM_PLANTS = 30
-        private const val MAX_SKYLINE_POINTS = 24
+        const val MAX_SAVED_SPOTS = 200
+        const val MAX_CUSTOM_PLANTS = 100
+        const val MAX_SKYLINE_POINTS = 48
+        const val BACKUP_SCHEMA_VERSION = 1
+        const val MAX_BACKUP_BYTES = 2 * 1024 * 1024
+
+        fun exportBackupJson(prefs: UserPreferences): String {
+            val root = JSONObject()
+                .put("app", "SonnenPlatz")
+                .put("schemaVersion", BACKUP_SCHEMA_VERSION)
+                .put("exportedAt", java.time.Instant.now().toString())
+                .put("cityId", prefs.cityId.trim().ifEmpty { DefaultCities.first().id })
+                .put("customLatitude", if (prefs.customLatitude.isFinite()) prefs.customLatitude else DefaultCities.first().latitude)
+                .put("customLongitude", if (prefs.customLongitude.isFinite()) prefs.customLongitude else DefaultCities.first().longitude)
+                .put("windowAzimuthDeg", if (prefs.windowAzimuthDeg.isFinite()) ((prefs.windowAzimuthDeg % 360.0) + 360.0) % 360.0 else 180.0)
+                .put("horizonObstructionDeg", if (prefs.horizonObstructionDeg.isFinite()) prefs.horizonObstructionDeg.coerceIn(0.0, 65.0) else 14.0)
+                .put("overhangElevationDeg", if (prefs.overhangElevationDeg.isFinite()) prefs.overhangElevationDeg.coerceIn(40.0, 90.0) else 90.0)
+                .put("praxisMode", prefs.praxisMode.name)
+                .put("appLanguage", if (prefs.appLanguage in setOf("system", "de", "en")) prefs.appLanguage else "system")
+                .put("skylineProfile", JSONArray(encodeSkyline(prefs.skylineProfile)))
+                .put(
+                    "solarConfig",
+                    JSONObject()
+                        .put("wattPeak", prefs.solarConfig.wattPeak.coerceIn(200, 4000))
+                        .put("tiltDeg", prefs.solarConfig.tiltDeg.coerceIn(0, 90))
+                        .put("priceEuroPerKwh", if (prefs.solarConfig.priceEuroPerKwh.isFinite()) prefs.solarConfig.priceEuroPerKwh.coerceIn(0.05, 1.5) else 0.35)
+                )
+                .put("savedSpots", JSONArray(encodeSavedSpots(prefs.savedSpots)))
+                .put("customPlants", JSONArray(encodeCustomPlants(prefs.customPlants)))
+                .put(
+                    "reportCustomization",
+                    JSONObject()
+                        .put("title", prefs.reportCustomization.title.trim().take(80))
+                        .put("address", prefs.reportCustomization.address.trim().take(120))
+                        .put("notes", prefs.reportCustomization.notes.trim().take(300))
+                        .put("includeChecklist", prefs.reportCustomization.includeChecklist)
+                )
+            return root.toString(2)
+        }
+
+        fun parseBackupJson(json: String?): UserPreferences? {
+            if (json.isNullOrBlank() || json.toByteArray(Charsets.UTF_8).size > MAX_BACKUP_BYTES) {
+                return null
+            }
+            return runCatching {
+                val root = JSONObject(json)
+                if (root.optString("app") != "SonnenPlatz") return null
+                val schema = root.optInt("schemaVersion", -1)
+                if (schema !in 1..BACKUP_SCHEMA_VERSION) return null
+
+                val rawCityId = root.optString("cityId").trim().ifEmpty { DefaultCities.first().id }
+                val cityId = if (DefaultCities.any { it.id == rawCityId }) rawCityId else DefaultCities.first().id
+                val rawLat = root.optDouble("customLatitude", DefaultCities.first().latitude)
+                val rawLon = root.optDouble("customLongitude", DefaultCities.first().longitude)
+                val rawAz = root.optDouble("windowAzimuthDeg", 180.0)
+                val rawHor = root.optDouble("horizonObstructionDeg", 14.0)
+                val rawOverhang = root.optDouble("overhangElevationDeg", 90.0)
+                val rawLang = root.optString("appLanguage", "system")
+                val safeLang = if (rawLang in setOf("system", "de", "en")) rawLang else "system"
+                val modeName = root.optString("praxisMode")
+                val mode = PraxisMode.entries.firstOrNull { it.name == modeName } ?: PraxisMode.DESK_GLARE
+
+                val solarObj = root.optJSONObject("solarConfig")
+                val rawPrice = solarObj?.optDouble("priceEuroPerKwh", 0.35) ?: 0.35
+                val solarConfig = SolarSystemConfig(
+                    wattPeak = (solarObj?.optInt("wattPeak", 800) ?: 800).coerceIn(200, 4000),
+                    tiltDeg = (solarObj?.optInt("tiltDeg", 30) ?: 30).coerceIn(0, 90),
+                    priceEuroPerKwh = if (rawPrice.isFinite()) rawPrice.coerceIn(0.05, 1.5) else 0.35
+                )
+
+                val reportObj = root.optJSONObject("reportCustomization")
+                val reportCustomization = ReportCustomization(
+                    title = reportObj?.optString("title").orEmpty().trim().take(80),
+                    address = reportObj?.optString("address").orEmpty().trim().take(120),
+                    notes = reportObj?.optString("notes").orEmpty().trim().take(300),
+                    includeChecklist = reportObj?.optBoolean("includeChecklist", true) ?: true
+                )
+
+                UserPreferences(
+                    cityId = cityId,
+                    customLatitude = if (rawLat.isFinite()) rawLat.coerceIn(-89.9, 89.9) else DefaultCities.first().latitude,
+                    customLongitude = if (rawLon.isFinite()) rawLon.coerceIn(-180.0, 180.0) else DefaultCities.first().longitude,
+                    windowAzimuthDeg = if (rawAz.isFinite()) ((rawAz % 360.0) + 360.0) % 360.0 else 180.0,
+                    horizonObstructionDeg = if (rawHor.isFinite()) rawHor.coerceIn(0.0, 65.0) else 14.0,
+                    overhangElevationDeg = if (rawOverhang.isFinite()) rawOverhang.coerceIn(40.0, 90.0) else 90.0,
+                    praxisMode = mode,
+                    hasCompletedOnboarding = true,
+                    appLanguage = safeLang,
+                    skylineProfile = decodeSkyline(root.optJSONArray("skylineProfile")?.toString()),
+                    solarConfig = solarConfig,
+                    savedSpots = decodeSavedSpots(root.optJSONArray("savedSpots")?.toString()),
+                    customPlants = decodeCustomPlants(root.optJSONArray("customPlants")?.toString()),
+                    reportCustomization = reportCustomization
+                )
+            }.getOrNull()
+        }
 
         internal fun encodeSkyline(points: List<SkylinePoint>): String {
             val arr = JSONArray()
@@ -278,6 +406,9 @@ class PreferencesRepository(private val context: Context) {
                 if (spot.measuredLux != null && spot.measuredLux.isFinite()) {
                     obj.put("lux", spot.measuredLux.coerceAtLeast(0f).toDouble())
                 }
+                if (spot.skylineProfile.isNotEmpty()) {
+                    obj.put("sky", JSONArray(encodeSkyline(spot.skylineProfile)))
+                }
                 arr.put(obj)
             }
             return arr.toString()
@@ -299,6 +430,7 @@ class PreferencesRepository(private val context: Context) {
                         val lux = if (obj.has("lux") && !obj.isNull("lux")) {
                             obj.optDouble("lux", Double.NaN).takeIf { it.isFinite() }?.coerceAtLeast(0.0)?.toFloat()
                         } else null
+                        val skyJson = obj.optJSONArray("sky")?.toString()
                         add(
                             SavedSpotRecord(
                                 id = id,
@@ -317,7 +449,8 @@ class PreferencesRepository(private val context: Context) {
                                 verdictTitle = obj.optString("verdict").take(80),
                                 checkDryAndMoldFree = obj.optBoolean("cDry", false),
                                 checkPowerSocket = obj.optBoolean("cPower", false),
-                                checkQuietSurroundings = obj.optBoolean("cQuiet", false)
+                                checkQuietSurroundings = obj.optBoolean("cQuiet", false),
+                                skylineProfile = decodeSkyline(skyJson)
                             )
                         )
                     }

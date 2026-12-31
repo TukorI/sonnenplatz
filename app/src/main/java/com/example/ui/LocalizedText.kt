@@ -6,14 +6,20 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import com.example.R
 import com.example.domain.AnnualSunSummary
+import com.example.domain.ApartmentVerdictKey
 import com.example.domain.DaySunAnalysis
+import com.example.domain.DeskTipKey
 import com.example.domain.LuxCategory
 import com.example.domain.PlantEvaluation
 import com.example.domain.PlantFitLevel
+import com.example.domain.PlantPlacementKey
 import com.example.domain.PraxisMode
 import com.example.domain.SeasonPreset
 import com.example.domain.SolarEngine
+import com.example.domain.SolarRatingKey
+import com.example.domain.SolarTipKey
 import com.example.domain.SpotSnapshot
+import com.example.domain.WinterLightKey
 import kotlin.math.roundToInt
 
 fun cardinalShortRes(internalKey: String): Int = when (internalKey) {
@@ -115,6 +121,27 @@ fun localizedPlantFit(fit: PlantFitLevel): String = stringResource(
     }
 )
 
+fun Context.localizedPlantName(germanName: String): String = when (germanName) {
+    "Bogenhanf" -> getString(R.string.plant_snake_name)
+    "Efeutute" -> getString(R.string.plant_pothos_name)
+    "Monstera Deliciosa" -> getString(R.string.plant_monstera_name)
+    "Einblatt" -> getString(R.string.plant_peace_lily_name)
+    "Calathea" -> getString(R.string.plant_calathea_name)
+    "Gummibaum" -> getString(R.string.plant_rubber_name)
+    "Geigenfeige" -> getString(R.string.plant_fiddle_name)
+    "Basilikum" -> getString(R.string.plant_basil_name)
+    "Sukkulenten & Echeveria" -> getString(R.string.plant_succulents_name)
+    "Olivenbäumchen" -> getString(R.string.plant_olive_name)
+    else -> germanName
+}
+
+fun Context.localizedPlantBotanical(botanical: String): String = when (botanical) {
+    "Fensterblatt" -> getString(R.string.plant_monstera_sub)
+    "Korbmarante" -> getString(R.string.plant_calathea_sub)
+    "Dickblattgewächse" -> getString(R.string.plant_succulents_sub)
+    else -> botanical
+}
+
 @Composable
 fun localizedPlantName(germanName: String): String = when (germanName) {
     "Bogenhanf" -> stringResource(R.string.plant_snake_name)
@@ -154,20 +181,15 @@ fun localizedPlantHint(germanName: String, fallback: String): String = when (ger
 }
 
 @Composable
-fun localizedPlantPlacement(item: PlantEvaluation, annualSummary: AnnualSunSummary, todayAnalysis: DaySunAnalysis, horizonDeg: Double): String {
-    val avgSun = (annualSummary.summerAvgHoursPerDay * 0.6f + annualSummary.winterAvgHoursPerDay * 0.4f)
-    val effectiveSun = (avgSun + todayAnalysis.directSunHours) / 2f
-    val plant = item.plant
-    return stringResource(
-        when {
-            !plant.prefersDirectSun && effectiveSun > plant.maxSunHours -> R.string.plant_place_back
-            !plant.prefersDirectSun && horizonDeg > 35.0 -> R.string.plant_place_shaded
-            !plant.prefersDirectSun -> R.string.plant_place_mid
-            effectiveSun >= plant.minSunHours -> R.string.plant_place_sill
-            else -> R.string.plant_place_lamp
-        }
-    )
-}
+fun localizedPlantPlacement(item: PlantEvaluation): String = stringResource(
+    when (item.placementKey) {
+        PlantPlacementKey.BACK_FROM_GLASS -> R.string.plant_place_back
+        PlantPlacementKey.DIRECT_BY_SHADED_WINDOW -> R.string.plant_place_shaded
+        PlantPlacementKey.MID_ROOM -> R.string.plant_place_mid
+        PlantPlacementKey.WINDOWSILL -> R.string.plant_place_sill
+        PlantPlacementKey.GROW_LIGHT -> R.string.plant_place_lamp
+    }
+)
 
 @Composable
 fun localizedDeskRiskLabel(riskTier: Int): String = stringResource(
@@ -190,20 +212,14 @@ fun localizedDeskAdvice(riskTier: Int): String = stringResource(
 )
 
 @Composable
-fun localizedDeskTip(windowAzimuthDeg: Double, isSouthernHemisphere: Boolean = false): String {
-    val dir = SolarEngine.cardinalDirectionLabel(windowAzimuthDeg)
-    val equatorDirs = if (isSouthernHemisphere) listOf("N", "NO", "NW") else listOf("S", "SO", "SW")
-    val eastDirs = if (isSouthernHemisphere) listOf("O", "SO") else listOf("O", "NO")
-    val westDirs = if (isSouthernHemisphere) listOf("W", "SW") else listOf("W", "NW")
-    return stringResource(
-        when (dir) {
-            in equatorDirs -> R.string.desk_tip_south
-            in eastDirs -> R.string.desk_tip_east
-            in westDirs -> R.string.desk_tip_west
-            else -> R.string.desk_tip_north
-        }
-    )
-}
+fun localizedDeskTip(tipKey: DeskTipKey): String = stringResource(
+    when (tipKey) {
+        DeskTipKey.EQUATOR -> R.string.desk_tip_south
+        DeskTipKey.EAST -> R.string.desk_tip_east
+        DeskTipKey.WEST -> R.string.desk_tip_west
+        DeskTipKey.POLE -> R.string.desk_tip_north
+    }
+)
 
 @Composable
 fun localizedWorstGlareMonths(annualSummary: AnnualSunSummary): String {
@@ -219,30 +235,39 @@ fun localizedWorstGlareMonths(annualSummary: AnnualSunSummary): String {
 }
 
 @Composable
-fun localizedSolarRating(yieldPercent: Int): String = stringResource(
-    when {
-        yieldPercent >= 75 -> R.string.solar_rating_high
-        yieldPercent >= 50 -> R.string.solar_rating_solid
-        yieldPercent >= 28 -> R.string.solar_rating_partial
-        else -> R.string.solar_rating_low
+fun localizedSolarRating(ratingKey: SolarRatingKey): String = stringResource(
+    when (ratingKey) {
+        SolarRatingKey.HIGH -> R.string.solar_rating_high
+        SolarRatingKey.SOLID -> R.string.solar_rating_solid
+        SolarRatingKey.PARTIAL -> R.string.solar_rating_partial
+        SolarRatingKey.LOW -> R.string.solar_rating_low
     }
 )
 
 @Composable
 fun localizedSolarTip(
+    tipKey: SolarTipKey,
     windowAzimuthDeg: Double,
     horizonDeg: Double,
-    yieldPercent: Int,
     isSouthernHemisphere: Boolean = false
 ): String {
     val dir = localizedCardinalFull(windowAzimuthDeg)
     val equatorDir = stringResource(if (isSouthernHemisphere) R.string.cardinal_n_full else R.string.cardinal_s_full)
-    return when {
-        horizonDeg > 35.0 -> stringResource(R.string.solar_tip_blocked, horizonDeg.roundToInt())
-        yieldPercent >= 70 -> stringResource(R.string.solar_tip_south, dir)
-        yieldPercent >= 40 -> stringResource(R.string.solar_tip_ew)
-        else -> stringResource(R.string.solar_tip_low, dir, equatorDir)
+    return when (tipKey) {
+        SolarTipKey.BLOCKED_HORIZON -> stringResource(R.string.solar_tip_blocked, horizonDeg.roundToInt())
+        SolarTipKey.OPTIMAL_EXPOSURE -> stringResource(R.string.solar_tip_south, dir)
+        SolarTipKey.EAST_WEST -> stringResource(R.string.solar_tip_ew)
+        SolarTipKey.LOW_RETURN -> stringResource(R.string.solar_tip_low, dir, equatorDir)
     }
+}
+
+fun apartmentVerdictTitleRes(key: ApartmentVerdictKey): Int = when (key) {
+    ApartmentVerdictKey.COURTYARD -> R.string.apt_title_courtyard
+    ApartmentVerdictKey.SOUTH_YEAR -> R.string.apt_title_south_year
+    ApartmentVerdictKey.MORNING -> R.string.apt_title_morning
+    ApartmentVerdictKey.EVENING -> R.string.apt_title_evening
+    ApartmentVerdictKey.NORTH -> R.string.apt_title_north
+    ApartmentVerdictKey.BALANCED -> R.string.apt_title_balanced
 }
 
 fun apartmentVerdictTitleRes(
@@ -257,15 +282,20 @@ fun apartmentVerdictTitleRes(
     val eastDirs = if (isSouthernHemisphere) listOf("O", "SO") else listOf("O", "NO")
     val westDirs = if (isSouthernHemisphere) listOf("W", "SW") else listOf("W", "NW")
     val poleDir = if (isSouthernHemisphere) "S" else "N"
-    return when {
-        horizonDeg >= 40.0 -> R.string.apt_title_courtyard
-        dir in equatorDirs && winterAvg >= 2.0f -> R.string.apt_title_south_year
-        dir in eastDirs && summerAvg >= 2.5f -> R.string.apt_title_morning
-        dir in westDirs && summerAvg >= 2.5f -> R.string.apt_title_evening
-        dir == poleDir -> R.string.apt_title_north
-        else -> R.string.apt_title_balanced
+    val key = when {
+        horizonDeg >= 40.0 -> ApartmentVerdictKey.COURTYARD
+        dir in equatorDirs && winterAvg >= 2.0f -> ApartmentVerdictKey.SOUTH_YEAR
+        dir in eastDirs && summerAvg >= 2.5f -> ApartmentVerdictKey.MORNING
+        dir in westDirs && summerAvg >= 2.5f -> ApartmentVerdictKey.EVENING
+        dir == poleDir -> ApartmentVerdictKey.NORTH
+        else -> ApartmentVerdictKey.BALANCED
     }
+    return apartmentVerdictTitleRes(key)
 }
+
+@Composable
+fun localizedApartmentTitle(key: ApartmentVerdictKey): String =
+    stringResource(apartmentVerdictTitleRes(key))
 
 @Composable
 fun localizedApartmentTitle(
@@ -291,40 +321,34 @@ fun Context.localizedSpotVerdict(spot: SpotSnapshot, isSouthernHemisphere: Boole
 
 @Composable
 fun localizedApartmentSummary(
-    azimuthDeg: Double,
-    horizonDeg: Double,
-    isSouthernHemisphere: Boolean = false
-): String {
-    val dir = SolarEngine.cardinalDirectionLabel(azimuthDeg)
-    val equatorDirs = if (isSouthernHemisphere) listOf("N", "NO", "NW") else listOf("S", "SO", "SW")
-    val eastDirs = if (isSouthernHemisphere) listOf("O", "SO") else listOf("O", "NO")
-    val westDirs = if (isSouthernHemisphere) listOf("W", "SW") else listOf("W", "NW")
-    return when {
-        horizonDeg >= 40.0 -> stringResource(R.string.apt_sum_courtyard, horizonDeg.roundToInt())
-        dir in equatorDirs -> stringResource(R.string.apt_sum_south)
-        dir in eastDirs -> stringResource(R.string.apt_sum_east)
-        dir in westDirs -> stringResource(R.string.apt_sum_west)
-        else -> stringResource(R.string.apt_sum_north)
-    }
+    verdictKey: ApartmentVerdictKey,
+    horizonDeg: Double
+): String = when (verdictKey) {
+    ApartmentVerdictKey.COURTYARD -> stringResource(R.string.apt_sum_courtyard, horizonDeg.roundToInt())
+    ApartmentVerdictKey.SOUTH_YEAR -> stringResource(R.string.apt_sum_south)
+    ApartmentVerdictKey.MORNING -> stringResource(R.string.apt_sum_east)
+    ApartmentVerdictKey.EVENING -> stringResource(R.string.apt_sum_west)
+    ApartmentVerdictKey.NORTH, ApartmentVerdictKey.BALANCED -> stringResource(R.string.apt_sum_north)
 }
 
 @Composable
-fun localizedApartmentWinterNote(winterAvg: Float): String = when {
-    winterAvg >= 2.5f -> stringResource(R.string.apt_winter_strong, SolarEngine.formatHours(winterAvg))
-    winterAvg >= 0.8f -> stringResource(R.string.apt_winter_moderate, SolarEngine.formatHours(winterAvg))
-    else -> stringResource(R.string.apt_winter_low)
+fun localizedApartmentWinterNote(winterKey: WinterLightKey, winterAvg: Float): String = when (winterKey) {
+    WinterLightKey.STRONG -> stringResource(R.string.apt_winter_strong, SolarEngine.formatHours(winterAvg))
+    WinterLightKey.MODERATE -> stringResource(R.string.apt_winter_moderate, SolarEngine.formatHours(winterAvg))
+    WinterLightKey.LOW -> stringResource(R.string.apt_winter_low)
 }
 
 @Composable
 fun localizedSpotLabel(spot: SpotSnapshot): String {
     val isDefaultAutoLabel = spot.label.isBlank() ||
         spot.label.startsWith("Spot ${spot.slotName} · ")
+    val displayAz = ((spot.azimuthDeg.roundToInt() % 360) + 360) % 360
     return if (isDefaultAutoLabel) {
         stringResource(
             R.string.compare_spot_label,
             spot.slotName,
             localizedCardinalShort(spot.azimuthDeg),
-            spot.azimuthDeg.roundToInt()
+            displayAz
         )
     } else {
         spot.label

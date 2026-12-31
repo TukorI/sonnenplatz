@@ -1,7 +1,10 @@
 package com.example
 
+import com.example.domain.ApartmentVerdictKey
+import com.example.domain.DeskTipKey
 import com.example.domain.PraxisAdvisor
 import com.example.domain.SolarEngine
+import com.example.domain.SolarTipKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -53,7 +56,7 @@ class SolarEngineTest {
         )
 
         val verdict = PraxisAdvisor.evaluateApartment(180.0, 42.0, courtyardSouth)
-        assertTrue(verdict.title.contains("Schatten", ignoreCase = true))
+        assertEquals(ApartmentVerdictKey.COURTYARD, verdict.verdictKey)
     }
 
     @Test
@@ -141,7 +144,7 @@ class SolarEngineTest {
             north.months[11].peakElevationDeg > north.months[5].peakElevationDeg + 30.0
         )
         val verdict = PraxisAdvisor.evaluateApartment(0.0, 10.0, north, isSouthernHemisphere = true)
-        assertEquals("Ganzjahres-Sonnenplatz", verdict.title)
+        assertEquals(ApartmentVerdictKey.SOUTH_YEAR, verdict.verdictKey)
     }
 
     @Test
@@ -294,7 +297,7 @@ class SolarEngineTest {
             relativeSolarYieldPercent = 0
         )
         val glare = PraxisAdvisor.evaluateDeskGlare(180.0, today, emptyAnnual)
-        assertTrue(glare.advice.isNotBlank())
+        assertEquals(DeskTipKey.EQUATOR, glare.tipKey)
         assertTrue(glare.riskTier in 0..3)
 
         val fullyBlocked = SolarEngine.analyzeFullYear(52.52, 13.40, 0.0, 65.0)
@@ -309,7 +312,7 @@ class SolarEngineTest {
             emptyAnnual,
             isSouthernHemisphere = true
         )
-        assertTrue(southHemiSolar.tip.contains("Nordwinkel"))
+        assertEquals(SolarTipKey.LOW_RETURN, southHemiSolar.tipKey)
 
         val dupA = com.example.domain.PlantProfile(
             name = "A",
@@ -331,5 +334,163 @@ class SolarEngineTest {
         )
         val evals = PraxisAdvisor.evaluatePlants(fullyBlocked, today, 10.0, listOf(dupA, dupB))
         assertEquals(evals.size, evals.map { it.plant.id }.toSet().size)
+    }
+
+    @Test
+    fun overhangCreatesSplitSunIntervalsAndFormatIntervalsJoinsThem() {
+        val coveredSummer = SolarEngine.analyzeWindowDay(
+            latitudeDeg = 52.52,
+            longitudeDeg = 13.40,
+            dayOfYear = 172,
+            utcOffsetHours = 2.0,
+            windowAzimuthDeg = 180.0,
+            horizonObstructionDeg = 10.0,
+            overhangElevationDeg = 50.0
+        )
+        assertTrue(
+            "Expected split morning/afternoon sun intervals with 50° overhang, got ${coveredSummer.sunIntervals}",
+            coveredSummer.sunIntervals.size >= 2
+        )
+        val formatted = SolarEngine.formatIntervals(coveredSummer.sunIntervals)
+        assertTrue("Expected comma-separated intervals, got '$formatted'", formatted.contains(", "))
+        assertTrue(coveredSummer.firstWindowSunMinute == coveredSummer.sunIntervals.first().startMinute)
+        assertTrue(coveredSummer.lastWindowSunMinute == coveredSummer.sunIntervals.last().endMinute)
+    }
+
+    @Test
+    fun openHorizonRelativeYieldNeverExceeds100Percent() {
+        val openSouth = SolarEngine.analyzeFullYear(52.52, 13.40, 180.0, 0.0)
+        assertTrue(
+            "Expected relativeSolarYieldPercent in 0..100, got ${openSouth.relativeSolarYieldPercent}",
+            openSouth.relativeSolarYieldPercent in 0..100
+        )
+    }
+
+    @Test
+    fun singleSkylinePointBlendsOverThirtyDegreesInsteadOfAllDirections() {
+        val profile = listOf(com.example.domain.SkylinePoint(180.0, 40.0))
+        assertEquals(40.0, SolarEngine.effectiveHorizonAt(180.0, 10.0, profile), 0.01)
+        val atEdge = SolarEngine.effectiveHorizonAt(195.0, 10.0, profile)
+        assertTrue("Expected blended horizon between 10° and 40° at +15°, got $atEdge", atEdge > 10.0 && atEdge < 40.0)
+        assertEquals(10.0, SolarEngine.effectiveHorizonAt(0.0, 10.0, profile), 0.01)
+    }
+
+    @Test
+    fun balconySolarReflectsTiltAndLatitudeAndSnapshotKeepsSkyline() {
+        val annual = SolarEngine.analyzeFullYear(52.52, 13.40, 180.0, 10.0)
+        val optimalTilt = PraxisAdvisor.evaluateBalconySolar(
+            windowAzimuthDeg = 180.0,
+            horizonDeg = 10.0,
+            annualSummary = annual,
+            systemConfig = com.example.domain.SolarSystemConfig(wattPeak = 800, tiltDeg = 32, priceEuroPerKwh = 0.35),
+            latitudeDeg = 52.52
+        )
+        val verticalTilt = PraxisAdvisor.evaluateBalconySolar(
+            windowAzimuthDeg = 180.0,
+            horizonDeg = 10.0,
+            annualSummary = annual,
+            systemConfig = com.example.domain.SolarSystemConfig(wattPeak = 800, tiltDeg = 90, priceEuroPerKwh = 0.35),
+            latitudeDeg = 52.52
+        )
+        assertTrue(
+            "Vertical 90° yield% (${verticalTilt.yieldPercent}) should be below optimal 32° (${optimalTilt.yieldPercent})",
+            verticalTilt.yieldPercent < optimalTilt.yieldPercent
+        )
+
+        val mediterranean = PraxisAdvisor.evaluateBalconySolar(
+            windowAzimuthDeg = 180.0,
+            horizonDeg = 10.0,
+            annualSummary = annual,
+            systemConfig = com.example.domain.SolarSystemConfig(wattPeak = 800, tiltDeg = 32, priceEuroPerKwh = 0.35),
+            latitudeDeg = 35.0
+        )
+        assertTrue(
+            "Lower latitude kWh (${mediterranean.estimatedKwhYear}) should exceed higher latitude (${optimalTilt.estimatedKwhYear})",
+            mediterranean.estimatedKwhYear > optimalTilt.estimatedKwhYear
+        )
+
+        val sky = listOf(com.example.domain.SkylinePoint(170.0, 22.0), com.example.domain.SkylinePoint(190.0, 28.0))
+        val record = com.example.domain.SavedSpotRecord(
+            id = "s1",
+            label = "Loggia",
+            azimuthDeg = 180.0,
+            horizonDeg = 12.0,
+            skylineProfile = sky
+        )
+        assertEquals(sky, record.toSnapshot("A").skylineProfile)
+    }
+
+    @Test
+    fun timezoneAwareNowHelpersReturnValidRanges() {
+        val doy = SolarEngine.currentDayOfYear("Asia/Tokyo")
+        val min = SolarEngine.currentMinuteOfDay("America/New_York")
+        assertTrue("dayOfYear out of range: $doy", doy in 1..366)
+        assertTrue("minuteOfDay out of range: $min", min in 0..1439)
+    }
+
+    @Test
+    fun clearSkyIrradianceAndIncidenceCosMatchSolarGeometry() {
+        val night = SolarEngine.calculateClearSkyIrradiance(-5.0, 172)
+        assertEquals(0.0, night.dniWm2, 0.001)
+        assertEquals(0.0, night.dhiWm2, 0.001)
+        assertEquals(0.0, night.ghiWm2, 0.001)
+
+        val lowSun = SolarEngine.calculateClearSkyIrradiance(10.0, 172)
+        val highSun = SolarEngine.calculateClearSkyIrradiance(60.0, 172)
+        assertTrue("High sun DNI (${highSun.dniWm2}) should exceed low sun (${lowSun.dniWm2})", highSun.dniWm2 > lowSun.dniWm2)
+        assertTrue("High sun GHI (${highSun.ghiWm2}) should exceed low sun (${lowSun.ghiWm2})", highSun.ghiWm2 > lowSun.ghiWm2)
+        assertTrue(highSun.ghiWm2 in 600.0..1200.0)
+
+        // Sun directly perpendicular to south-facing 30° tilted panel (sun elev = 60°, az = 180°)
+        val normalCos = SolarEngine.calculateIncidenceCos(180.0, 60.0, 180.0, 30.0)
+        assertEquals(1.0, normalCos, 0.01)
+
+        // Sun behind a vertical south-facing wall (sun at north, az = 0°)
+        val behindCos = SolarEngine.calculateIncidenceCos(0.0, 30.0, 180.0, 90.0)
+        assertTrue("Expected negative incidence cosine behind wall, got $behindCos", behindCos < 0.0)
+    }
+
+    @Test
+    fun annualPanelYieldProducesRealisticBerlinSouthCurveAndBeatsNorthOrVertical() {
+        val southOpt = SolarEngine.calculateAnnualPanelYield(
+            latitudeDeg = 52.52,
+            longitudeDeg = 13.40,
+            panelAzimuthDeg = 180.0,
+            panelTiltDeg = 35,
+            horizonObstructionDeg = 5.0,
+            baseUtcOffsetHours = 1.0,
+            observesDst = true,
+            zoneId = "Europe/Berlin"
+        )
+        val southVert = SolarEngine.calculateAnnualPanelYield(
+            latitudeDeg = 52.52,
+            longitudeDeg = 13.40,
+            panelAzimuthDeg = 180.0,
+            panelTiltDeg = 90,
+            horizonObstructionDeg = 5.0,
+            baseUtcOffsetHours = 1.0,
+            observesDst = true,
+            zoneId = "Europe/Berlin"
+        )
+        val northOpt = SolarEngine.calculateAnnualPanelYield(
+            latitudeDeg = 52.52,
+            longitudeDeg = 13.40,
+            panelAzimuthDeg = 0.0,
+            panelTiltDeg = 35,
+            horizonObstructionDeg = 5.0,
+            baseUtcOffsetHours = 1.0,
+            observesDst = true,
+            zoneId = "Europe/Berlin"
+        )
+
+        assertEquals(12, southOpt.monthlyKwhPerKwp.size)
+        assertTrue(
+            "Expected Berlin south 35° yield in 700..1250 kWh/kWp, got ${southOpt.annualKwhPerKwp}",
+            southOpt.annualKwhPerKwp in 700.0..1250.0
+        )
+        assertTrue("Optimal south should exceed vertical 90°", southOpt.annualKwhPerKwp > southVert.annualKwhPerKwp)
+        assertTrue("South should substantially exceed north", southOpt.annualKwhPerKwp > northOpt.annualKwhPerKwp * 1.4)
+        assertTrue("Summer month should exceed winter month", southOpt.monthlyKwhPerKwp[5] > southOpt.monthlyKwhPerKwp[11] * 2f)
+        assertTrue("Direct share should be 40..95%", southOpt.directSharePercent in 40..95)
     }
 }

@@ -290,8 +290,9 @@ private fun TelemetrySummaryCard(
     onOpenCameraAr: () -> Unit
 ) {
     val dirShort = localizedCardinalShort(state.windowAzimuthDeg)
-    val sunWindow = if (state.dayAnalysis.firstWindowSunMinute != null && state.dayAnalysis.lastWindowSunMinute != null) {
-        "${SolarEngine.formatMinute(state.dayAnalysis.firstWindowSunMinute)}–${SolarEngine.formatRangeEndMinute(state.dayAnalysis.lastWindowSunMinute)}"
+    val displayAzimuth = ((state.windowAzimuthDeg.roundToInt() % 360) + 360) % 360
+    val sunWindow = if (state.dayAnalysis.sunIntervals.isNotEmpty()) {
+        SolarEngine.formatIntervals(state.dayAnalysis.sunIntervals)
     } else {
         stringResource(R.string.scanner_no_direct_light)
     }
@@ -316,7 +317,7 @@ private fun TelemetrySummaryCard(
                     )
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text(
-                            text = "${state.windowAzimuthDeg.roundToInt()}°",
+                            text = "${displayAzimuth}°",
                             style = MonoMetricLarge,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -587,6 +588,8 @@ private fun CalibrationControlsCard(
             Spacer(modifier = Modifier.height(10.dp))
 
             // Quick Cardinal chips
+            val activeCardinalKey = SolarEngine.cardinalDirectionLabel(azimuthDeg)
+            val displayAzimuth = ((azimuthDeg.roundToInt() % 360) + 360) % 360
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -594,7 +597,7 @@ private fun CalibrationControlsCard(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 CardinalPresets.forEach { (deg, internalKey) ->
-                    val isNear = kotlin.math.abs(SolarEngine.angleDifferenceDeg(azimuthDeg, deg)) < 22.5
+                    val isNear = activeCardinalKey == internalKey
                     FilterChip(
                         selected = isNear,
                         onClick = { onAzimuthChange(deg) },
@@ -620,7 +623,7 @@ private fun CalibrationControlsCard(
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
-                    text = "${azimuthDeg.roundToInt()}° (${localizedCardinalFull(azimuthDeg)})",
+                    text = "${displayAzimuth}° (${localizedCardinalFull(azimuthDeg)})",
                     style = MonoMetricSmall,
                     color = MaterialTheme.colorScheme.primary
                 )

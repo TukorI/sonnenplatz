@@ -281,6 +281,7 @@ fun SonnenPlatzApp(
                         onDeleteSavedSpot = viewModel::deleteSavedSpot,
                         onLoadSavedSpot = viewModel::loadSavedSpotIntoComparison,
                         onUpdateReportCustomization = viewModel::updateReportCustomization,
+                        onClearAttachedArSnapshot = { viewModel.setAttachedArSnapshot(null) },
                         onOpenGuide = { viewModel.setShowGuideSheet(true) },
                         modifier = Modifier.padding(innerPadding)
                     )
@@ -316,6 +317,17 @@ fun SonnenPlatzApp(
                     onRequestRecreate()
                 }
             },
+            onExportBackup = { viewModel.buildBackupJson() },
+            onImportBackup = { json ->
+                val prevLang = state.appLanguage
+                val imported = viewModel.importBackupJson(json)
+                if (imported != null && imported.appLanguage != prevLang &&
+                    android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU
+                ) {
+                    onRequestRecreate()
+                }
+                imported
+            },
             onReopenOnboarding = viewModel::reopenOnboarding,
             onResetAllData = {
                 val hadCustomLang = state.appLanguage != "system"
@@ -337,6 +349,7 @@ fun SonnenPlatzApp(
             state = state,
             onApplyAim = viewModel::applyCameraAim,
             onAddSkylinePoint = viewModel::addSkylinePoint,
+            onAttachArSnapshot = viewModel::setAttachedArSnapshot,
             onClose = { viewModel.setShowCameraOverlay(false) }
         )
     }

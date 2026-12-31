@@ -3,7 +3,7 @@
 Diese Anleitung führt dich Schritt für Schritt zum **signierten GitHub Release**, zur **IzzyOnDroid-Aufnahme** und zur **offiziellen F-Droid-Einreichung (`fdroiddata`)** mit 100 % Google-, Billing-, Tracker- und `INTERNET`-freiem FOSS-Build.
 
 > **100 % FOSS & Offline-Architektur:**
-> SonnenPlatz ist vollständig Open Source (MIT), benötigt **keine `INTERNET`-Berechtigung**, enthält keine Werbe- oder Tracking-Bibliotheken und keine Google-Play-Abhängigkeiten. Alle Funktionen (inkl. unbegrenztem Orts-Speicher, PDF-/PNG-Export, individuellem Balkon-PV-Rechner und eigenen Pflanzen) stehen direkt nach der Installation ohne Konto oder Freischaltung zur Verfügung.
+> SonnenPlatz ist vollständig Open Source (MIT), benötigt **keine `INTERNET`-Berechtigung**, enthält keine Werbe- oder Tracking-Bibliotheken und keine Google-Play-Abhängigkeiten. Alle Funktionen (inkl. lokalem Orts-Speicher für bis zu 200 Räume, PDF-/PNG-Export, individuellem Balkon-PV-Rechner und eigenen Pflanzen) stehen direkt nach der Installation ohne Konto oder Freischaltung zur Verfügung.
 
 ## 1. Eigenen Release-Keystore erstellen (einmalig!)
 
@@ -53,7 +53,7 @@ Unter **GitHub → Settings → Secrets and variables → Actions → New reposi
 - [x] **Reproducible-Build-Grundlagen:** `dependenciesInfo { includeInApk = false }`, `vcsInfo { include = false }`, `isCrunchPngs = false` sowie `isPreserveFileTimestamps = false` / `isReproducibleFileOrder = true` gesetzt
 - [x] **Ohne Auto-JDK-Download & Keystore-Leak:** `foojay-resolver-convention` aus `settings.gradle.kts` entfernt; `debug.keystore.base64` steht in `.gitignore`
 - [x] **Keine Werbung, kein Tracking, keine GPS-/Standortberechtigung**
-- [x] **Vollständig freigeschaltet ab Werk:** Alle Funktionen (unbegrenzter Orts-Speicher, PDF-/PNG-Export, individueller PV-Rechner, eigene Pflanzen) direkt nutzbar; freiwilliger Spendenlink zu Buy Me a Coffee nur optional im Systembrowser
+- [x] **Vollständig freigeschaltet ab Werk:** Alle Funktionen (Orts-Speicher bis zu 200 Räume, PDF-/PNG-Export, individueller PV-Rechner, eigene Pflanzen) direkt nutzbar; freiwilliger Spendenlink zu Buy Me a Coffee nur optional im Systembrowser
 - [x] **Fastlane-Metadaten vollständig (DE & EN):** `title.txt`, `short_description.txt`, `full_description.txt`, `changelogs/2.txt`
 - [x] **Store-Grafiken vorhanden (DE & EN):** `icon.png` (512 × 512 px), `featureGraphic.png` (1024 × 500 px) und 7 Screenshots (`1.png`–`7.png` in `phoneScreenshots/`, inkl. Kamera-Overlay-Vorschau)
 - [x] **GitHub Actions Release-Workflow:** Erzeugt automatisch `SonnenPlatz-v1.1.0.apk` als signiertes Release-Asset (und erstellt das Release bei Bedarf selbst)

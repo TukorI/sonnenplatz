@@ -194,6 +194,7 @@
     <string name="plant_olive_hint">Nur für vollsonnige Südbalkone oder große unverbaute Südfenster.</string>
 
     <string name="solar_yield_subtitle">pro Jahr (%1$d%% von Süd-Optimum)</string>
+    <string name="solar_yield_subtitle_north">pro Jahr (%1$d%% von Nord-Optimum)</string>
     <string name="solar_rating_high">Sehr rentabel</string>
     <string name="solar_rating_solid">Solide Ausbeute</string>
     <string name="solar_rating_partial">Nur Teil-Ertrag</string>
@@ -291,7 +292,7 @@
     <string name="camera_legend_today">— %1$s</string>
     <string name="camera_legend_dashed">-- %1$s</string>
     <string name="camera_perm_title">Kamerazugriff für Live-Sicht</string>
-    <string name="camera_perm_body">Für die Live-Projektion von Sonnenbogen und Blend-Zeiten auf dein echtes Fensterbild wird kurz die Kamera benötigt. Es werden keine Aufnahmen gespeichert.</string>
+    <string name="camera_perm_body">Für die Live-Projektion von Sonnenbogen und Blend-Zeiten auf dein echtes Fensterbild wird kurz die Kamera benötigt. Es erfolgt keine automatische Speicherung — ein lokaler Schnappschuss wird nur erstellt, wenn du aktiv auf „Foto“ tippst.</string>
     <string name="camera_perm_cancel">Abbrechen</string>
     <string name="camera_perm_grant">Kamera freigeben</string>
     <string name="camera_perm_skip">Ohne Kamera simulieren</string>
@@ -378,7 +379,7 @@
     <string name="vault_title">Gespeicherte Orte &amp; Notizen</string>
     <string name="vault_subtitle">%1$d lokal gespeichert · Tippen zum Laden in A oder B</string>
     <string name="vault_add_button">Merken</string>
-    <string name="vault_empty">Noch keine Orte gespeichert. Sichere hier bis zu 20 Räume lokal inkl. Wohnung, Notizen und Checkliste.</string>
+    <string name="vault_empty">Noch keine Orte gespeichert. Sichere hier deine Räume lokal inkl. Wohnung, Notizen und Checkliste.</string>
     <string name="vault_dialog_title">Aktuellen Ort speichern</string>
     <string name="vault_dialog_name">Bezeichnung (z. B. Wohnzimmer 3. OG)</string>
     <string name="vault_dialog_note">Notiz (optional)</string>
@@ -429,6 +430,39 @@
     <string name="export_rooms_page_title">SonnenPlatz · Wohnungs- &amp; Raumübersicht</string>
     <string name="export_rooms_page_subtitle">%1$d gespeicherte Räume / Fenster gruppiert nach Wohnung</string>
     <string name="export_rooms_row_metrics">Jahressonne: %1$d h · Winter-Ø: %2$s · Sommer-Ø: %3$s · Checkliste: %4$d/3</string>
+    <string name="export_rooms_row_metrics_no_checklist">Jahressonne: %1$d h · Winter-Ø: %2$s · Sommer-Ø: %3$s</string>
     <string name="export_rooms_page_footer">Seite %1$d / %2$d</string>
     <string name="compare_spot_subtitle_overhang">%1$s · Horizont %2$d° · Überhang ≤ %3$d°</string>
+
+    <!-- v1.2 PV 2.0, Clear-Sky Irradiance, JSON Backup & AR Snapshots -->
+    <string name="solar_direct_share_badge">Direkt %1$d%% · Diffus %2$d%%</string>
+    <string name="solar_optimal_tilt_note">Optimum ~%1$d°</string>
+    <string name="solar_monthly_kwh_title">Monatsertrag (kWh)</string>
+    <string name="solar_model_clear_sky_note">Physikalisches Einstrahlungsmodell (Direkt + Diffus)</string>
+    <string name="apt_irradiance_summary">Peak heute ~%1$d W/m² · Tagesdosis %2$.2f kWh/m²</string>
+
+    <string name="settings_backup_title">Lokales Backup (JSON)</string>
+    <string name="settings_backup_body">Sichere oder lade deine Orte, Pflanzen, Horizontprofile und Einstellungen offline als JSON-Datei.</string>
+    <string name="settings_backup_export">Exportieren</string>
+    <string name="settings_backup_import">Importieren</string>
+    <string name="settings_backup_export_ok">Backup erfolgreich gespeichert.</string>
+    <string name="settings_backup_export_err">Backup konnte nicht gespeichert werden.</string>
+    <string name="settings_backup_import_ok">Importiert: %1$d Orte &amp; %2$d eigene Pflanzen.</string>
+    <string name="settings_backup_import_err">Ungültige oder beschädigte Backup-Datei.</string>
+    <string name="settings_backup_too_large">Datei zu groß (max. 2 MB).</string>
+
+    <string name="camera_snapshot_button">Foto</string>
+    <string name="cd_camera_snapshot">AR-Schnappschuss mit Sonnenbögen aufnehmen</string>
+    <string name="camera_snapshot_dialog_title">AR-Schnappschuss</string>
+    <string name="camera_snapshot_share">Teilen</string>
+    <string name="camera_snapshot_attach">An Bericht anhängen</string>
+    <string name="camera_snapshot_attached_badge">Im Bericht angehängt</string>
+    <string name="camera_snapshot_share_subject">SonnenPlatz AR-Schnappschuss (%1$s)</string>
+    <string name="camera_snapshot_share_chooser">AR-Schnappschuss teilen</string>
+    <string name="camera_snapshot_error">Schnappschuss fehlgeschlagen.</string>
+    <string name="cd_camera_snapshot_preview">Vorschau des AR-Schnappschusses mit eingebrannten Sonnenbögen</string>
+    <string name="export_attached_photo_label">AR-Kamera-Foto angehängt</string>
+    <string name="cd_remove_attached_photo">Angehängtes Foto entfernen</string>
+    <string name="export_photo_page_title">SonnenPlatz · Kamera-Aufnahme</string>
+    <string name="export_photo_page_subtitle">AR-Schnappschuss mit Sonnenbögen (%1$s)</string>
 </resources>

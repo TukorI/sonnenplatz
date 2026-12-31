@@ -2,6 +2,8 @@ package com.example.ui.components
 
 import android.content.Context
 import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,12 +19,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Policy
+import androidx.compose.material.icons.rounded.SaveAlt
+import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -37,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +54,15 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.example.BuildConfig
 import com.example.R
+import com.example.data.PreferencesRepository
+import com.example.data.UserPreferences
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 private const val DONATE_URL = "https://buymeacoffee.com/tukori"
 
@@ -55,13 +71,93 @@ private const val DONATE_URL = "https://buymeacoffee.com/tukori"
 fun SettingsSheet(
     appLanguage: String,
     onSelectLanguage: (String) -> Unit,
+    onExportBackup: suspend () -> String,
+    onImportBackup: suspend (String) -> UserPreferences?,
     onReopenOnboarding: () -> Unit,
     onResetAllData: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var showResetConfirm by remember { mutableStateOf(false) }
+    var backupBusy by remember { mutableStateOf(false) }
+    var backupMessage by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        backupBusy = true
+        backupMessage = null
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    val json = onExportBackup()
+                    val out = context.contentResolver.openOutputStream(uri) ?: error("Cannot open output stream")
+                    out.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+                }.isSuccess
+            }
+            backupBusy = false
+            backupMessage = if (ok) {
+                context.getString(R.string.settings_backup_export_ok) to false
+            } else {
+                context.getString(R.string.settings_backup_export_err) to true
+            }
+        }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        backupBusy = true
+        backupMessage = null
+        scope.launch {
+            val readResult = withContext(Dispatchers.IO) {
+                runCatching {
+                    val input = context.contentResolver.openInputStream(uri) ?: return@runCatching null
+                    input.use { stream ->
+                        val maxBytes = PreferencesRepository.MAX_BACKUP_BYTES
+                        val buffer = ByteArray(8192)
+                        val baos = ByteArrayOutputStream()
+                        var total = 0
+                        while (true) {
+                            val read = stream.read(buffer)
+                            if (read == -1) break
+                            total += read
+                            if (total > maxBytes) return@runCatching "__TOO_LARGE__"
+                            baos.write(buffer, 0, read)
+                        }
+                        baos.toString(Charsets.UTF_8.name())
+                    }
+                }.getOrNull()
+            }
+            when (readResult) {
+                null -> {
+                    backupBusy = false
+                    backupMessage = context.getString(R.string.settings_backup_import_err) to true
+                }
+                "__TOO_LARGE__" -> {
+                    backupBusy = false
+                    backupMessage = context.getString(R.string.settings_backup_too_large) to true
+                }
+                else -> {
+                    val imported = onImportBackup(readResult)
+                    backupBusy = false
+                    backupMessage = if (imported != null) {
+                        context.getString(
+                            R.string.settings_backup_import_ok,
+                            imported.savedSpots.size,
+                            imported.customPlants.size
+                        ) to false
+                    } else {
+                        context.getString(R.string.settings_backup_import_err) to true
+                    }
+                }
+            }
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -129,6 +225,77 @@ fun SettingsSheet(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+            }
+
+            // Local JSON Backup & Restore (SAF, permission-free)
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainerLow
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.SaveAlt,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.settings_backup_title),
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.settings_backup_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilledTonalButton(
+                            onClick = {
+                                val stamp = SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(Date())
+                                exportLauncher.launch("SonnenPlatz_Backup_$stamp.json")
+                            },
+                            enabled = !backupBusy,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("settings_backup_export_button")
+                        ) {
+                            Icon(imageVector = Icons.Rounded.Download, contentDescription = null)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(stringResource(R.string.settings_backup_export))
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                            },
+                            enabled = !backupBusy,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("settings_backup_import_button")
+                        ) {
+                            Icon(imageVector = Icons.Rounded.Upload, contentDescription = null)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(stringResource(R.string.settings_backup_import))
+                        }
+                    }
+                    backupMessage?.let { (msg, isError) ->
+                        Text(
+                            text = msg,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.testTag("settings_backup_status")
+                        )
+                    }
                 }
             }
 

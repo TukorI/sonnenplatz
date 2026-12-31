@@ -19,6 +19,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.CompareArrows
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.BookmarkAdd
+import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Image
@@ -72,6 +74,7 @@ fun CompareScreen(
     onDeleteSavedSpot: (String) -> Unit,
     onLoadSavedSpot: (SavedSpotRecord, Boolean) -> Unit,
     onUpdateReportCustomization: (ReportCustomization) -> Unit,
+    onClearAttachedArSnapshot: () -> Unit = {},
     onOpenGuide: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -199,7 +202,8 @@ fun CompareScreen(
 
             ExportReportCard(
                 state = state,
-                onUpdateReportCustomization = onUpdateReportCustomization
+                onUpdateReportCustomization = onUpdateReportCustomization,
+                onClearAttachedArSnapshot = onClearAttachedArSnapshot
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -415,7 +419,8 @@ private fun ComparisonVerdictCard(spotA: SpotSnapshot, spotB: SpotSnapshot) {
 @Composable
 private fun ExportReportCard(
     state: SonnenPlatzUiState,
-    onUpdateReportCustomization: (ReportCustomization) -> Unit
+    onUpdateReportCustomization: (ReportCustomization) -> Unit,
+    onClearAttachedArSnapshot: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -479,6 +484,47 @@ private fun ExportReportCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            if (!state.attachedArSnapshotPath.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("export_attached_photo_chip")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.CameraAlt,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.export_attached_photo_label),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(
+                            onClick = onClearAttachedArSnapshot,
+                            modifier = Modifier.testTag("export_remove_attached_photo_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = stringResource(R.string.cd_remove_attached_photo),
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
+                    }
+                }
+            }
 
             exportErrorState?.let { (errRes, rawDetail) ->
                 val detail = rawDetail ?: stringResource(R.string.export_unknown_error)

@@ -15,7 +15,7 @@ Funktionen:
 • Berichtsexport & Widget: Mehrseitige Besichtigungs-Berichte inkl. 12-Monats-Grafik, Wohnungs-Gruppierung und eigenem Berichtskopf als PDF oder PNG teilen; plus Home-Screen-Widget und Sprachwahl (DE/EN).
 
 100 % Free & Open Source (FOSS & Offline):
-• Alle Funktionen (unbegrenzter Orts-Speicher, PDF-/PNG-Export mit individuellem Kopf, anpassbarer Balkon-PV-Rechner & eigene Pflanzen) ab Werk vollständig freigeschaltet.
+• Alle Funktionen (Orts-Speicher für bis zu 200 Räume, PDF-/PNG-Export mit individuellem Kopf, anpassbarer Balkon-PV-Rechner & eigene Pflanzen) ab Werk vollständig freigeschaltet.
 • Komplett ohne Google-Dienste, ohne Kontozwang, ohne Abos, ohne OkHttp/Coil und ohne INTERNET-Berechtigung.
 
 Datenschutz:

@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -47,8 +49,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.PreferencesRepository
@@ -67,6 +74,7 @@ import com.example.ui.localizedCardinalFull
 import com.example.ui.localizedDeskAdvice
 import com.example.ui.localizedDeskRiskLabel
 import com.example.ui.localizedDeskTip
+import com.example.ui.localizedMonthShort
 import com.example.ui.localizedPlantBotanical
 import com.example.ui.localizedPlantFit
 import com.example.ui.localizedPlantHint
@@ -135,10 +143,11 @@ fun PraxisScreen(
             }
 
             // Context Header Pill
+            val displayAzimuth = ((state.windowAzimuthDeg.roundToInt() % 360) + 360) % 360
             Text(
                 text = stringResource(
                     R.string.praxis_context_header,
-                    state.windowAzimuthDeg.roundToInt(),
+                    displayAzimuth,
                     localizedCardinalFull(state.windowAzimuthDeg),
                     state.horizonDeg.roundToInt(),
                     state.selectedCity.name
@@ -287,7 +296,7 @@ private fun DeskGlareSection(state: SonnenPlatzUiState) {
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = localizedDeskTip(state.windowAzimuthDeg, state.customLatitude < 0.0),
+                        text = localizedDeskTip(desk.tipKey),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
@@ -303,23 +312,32 @@ private fun PlantsSection(
     onAddCustomPlant: (PlantProfile) -> Unit,
     onDeleteCustomPlant: (String) -> Unit
 ) {
+    val context = LocalContext.current
     var searchQuery by remember { mutableStateOf("") }
     var filterPetSafe by remember { mutableStateOf(false) }
     var filterLowCare by remember { mutableStateOf(false) }
     var showAddPlantDialog by remember { mutableStateOf(false) }
 
     val q = searchQuery.trim()
-    val evaluations: List<PlantEvaluation> = state.plantEvaluations.filter { item ->
-        val matchesPet = !filterPetSafe || item.plant.isPetSafe
-        val matchesCare = !filterLowCare || item.plant.lowMaintenance
-        val displayName = localizedPlantName(item.plant.name)
-        val displayBotanical = localizedPlantBotanical(item.plant.botanical)
-        val matchesQuery = q.isEmpty() ||
-            item.plant.name.contains(q, ignoreCase = true) ||
-            displayName.contains(q, ignoreCase = true) ||
-            item.plant.botanical.contains(q, ignoreCase = true) ||
-            displayBotanical.contains(q, ignoreCase = true)
-        matchesPet && matchesCare && matchesQuery
+    val evaluations: List<PlantEvaluation> = remember(
+        state.plantEvaluations,
+        q,
+        filterPetSafe,
+        filterLowCare,
+        state.appLanguage
+    ) {
+        state.plantEvaluations.filter { item ->
+            val matchesPet = !filterPetSafe || item.plant.isPetSafe
+            val matchesCare = !filterLowCare || item.plant.lowMaintenance
+            val displayName = if (item.plant.isCustom) item.plant.name else context.localizedPlantName(item.plant.name)
+            val displayBotanical = if (item.plant.isCustom) item.plant.botanical else context.localizedPlantBotanical(item.plant.botanical)
+            val matchesQuery = q.isEmpty() ||
+                item.plant.name.contains(q, ignoreCase = true) ||
+                displayName.contains(q, ignoreCase = true) ||
+                item.plant.botanical.contains(q, ignoreCase = true) ||
+                displayBotanical.contains(q, ignoreCase = true)
+            matchesPet && matchesCare && matchesQuery
+        }
     }
 
     Surface(
@@ -507,7 +525,7 @@ private fun PlantsSection(
                         }
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = localizedPlantPlacement(item, state.annualSummary, state.dayAnalysis, state.horizonDeg),
+                            text = localizedPlantPlacement(item),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -585,16 +603,49 @@ private fun AddCustomPlantDialog(
                     onValueChange = { maxHours = it.coerceAtLeast(minHours + 1f) },
                     valueRange = 1f..12f
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = prefersDirect, onCheckedChange = { prefersDirect = it })
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(
+                            value = prefersDirect,
+                            role = Role.Checkbox,
+                            onValueChange = { prefersDirect = it }
+                        )
+                        .padding(vertical = 4.dp)
+                ) {
+                    Checkbox(checked = prefersDirect, onCheckedChange = null)
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(stringResource(R.string.plants_dialog_direct))
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = petSafe, onCheckedChange = { petSafe = it })
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(
+                            value = petSafe,
+                            role = Role.Checkbox,
+                            onValueChange = { petSafe = it }
+                        )
+                        .padding(vertical = 4.dp)
+                ) {
+                    Checkbox(checked = petSafe, onCheckedChange = null)
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(stringResource(R.string.plants_filter_pet_safe))
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = easyCare, onCheckedChange = { easyCare = it })
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(
+                            value = easyCare,
+                            role = Role.Checkbox,
+                            onValueChange = { easyCare = it }
+                        )
+                        .padding(vertical = 4.dp)
+                ) {
+                    Checkbox(checked = easyCare, onCheckedChange = null)
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(stringResource(R.string.plants_filter_easy))
                 }
             }
@@ -658,7 +709,7 @@ private fun BalconySolarSection(
                         style = MaterialTheme.typography.titleMedium
                     )
                     Text(
-                        text = localizedSolarRating(solar.yieldPercent),
+                        text = localizedSolarRating(solar.ratingKey),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.secondary
                     )
@@ -670,7 +721,11 @@ private fun BalconySolarSection(
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = stringResource(R.string.solar_yield_subtitle, solar.yieldPercent),
+                        text = stringResource(
+                            if (state.customLatitude < 0.0) R.string.solar_yield_subtitle_north
+                            else R.string.solar_yield_subtitle,
+                            solar.yieldPercent
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -716,17 +771,67 @@ private fun BalconySolarSection(
                 color = MaterialTheme.colorScheme.primary,
                 trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
             )
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.solar_direct_share_badge,
+                            solar.directSharePercent,
+                            (100 - solar.directSharePercent).coerceIn(0, 100)
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                ) {
+                    Text(
+                        text = stringResource(R.string.solar_optimal_tilt_note, solar.optimalTiltDeg),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            if (solar.monthlyKwh.size == 12) {
+                Spacer(modifier = Modifier.height(12.dp))
+                MonthlyPvSparkline(
+                    monthlyKwh = solar.monthlyKwh,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = localizedSolarTip(
-                    state.windowAzimuthDeg,
-                    state.horizonDeg,
-                    solar.yieldPercent,
+                    tipKey = solar.tipKey,
+                    windowAzimuthDeg = state.windowAzimuthDeg,
+                    horizonDeg = state.horizonDeg,
                     isSouthernHemisphere = state.customLatitude < 0.0
                 ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
+            if (solar.usesIrradianceModel) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.solar_model_clear_sky_note),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
 
             Spacer(modifier = Modifier.height(14.dp))
             Text(
@@ -806,13 +911,7 @@ private fun ApartmentCheckSection(state: SonnenPlatzUiState) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = localizedApartmentTitle(
-                            state.windowAzimuthDeg,
-                            state.horizonDeg,
-                            state.annualSummary.winterAvgHoursPerDay,
-                            state.annualSummary.summerAvgHoursPerDay,
-                            state.customLatitude < 0.0
-                        ),
+                        text = localizedApartmentTitle(verdict.verdictKey),
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -832,7 +931,7 @@ private fun ApartmentCheckSection(state: SonnenPlatzUiState) {
 
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-                text = localizedApartmentSummary(state.windowAzimuthDeg, state.horizonDeg, state.customLatitude < 0.0),
+                text = localizedApartmentSummary(verdict.verdictKey, state.horizonDeg),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -854,12 +953,82 @@ private fun ApartmentCheckSection(state: SonnenPlatzUiState) {
                 )
             }
 
+            if (state.todayAnalysis.peakWindowWm2 > 0 || state.todayAnalysis.dailyWindowKwhM2 > 0f) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(
+                        R.string.apt_irradiance_summary,
+                        state.todayAnalysis.peakWindowWm2,
+                        state.todayAnalysis.dailyWindowKwhM2
+                    ),
+                    style = MonoMetricSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-                text = localizedApartmentWinterNote(state.annualSummary.winterAvgHoursPerDay),
+                text = localizedApartmentWinterNote(verdict.winterKey, state.annualSummary.winterAvgHoursPerDay),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+    }
+}
+
+@Composable
+private fun MonthlyPvSparkline(
+    monthlyKwh: List<Float>,
+    modifier: Modifier = Modifier
+) {
+    val maxVal = (monthlyKwh.maxOrNull() ?: 1f).coerceAtLeast(1f)
+    val barColor = MaterialTheme.colorScheme.primary
+    val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    Column(modifier = modifier) {
+        Text(
+            text = stringResource(R.string.solar_monthly_kwh_title),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(44.dp)
+        ) {
+            val slotW = size.width / 12f
+            val barW = slotW * 0.62f
+            monthlyKwh.forEachIndexed { idx, value ->
+                val x = idx * slotW + (slotW - barW) / 2f
+                drawRoundRect(
+                    color = trackColor,
+                    topLeft = Offset(x, 0f),
+                    size = Size(barW, size.height),
+                    cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+                )
+                val frac = (value / maxVal).coerceIn(0f, 1f)
+                val h = size.height * frac
+                if (h > 1f) {
+                    drawRoundRect(
+                        color = barColor,
+                        topLeft = Offset(x, size.height - h),
+                        size = Size(barW, h),
+                        cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+                    )
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(2.dp))
+        Row(modifier = Modifier.fillMaxWidth()) {
+            monthlyKwh.indices.forEach { idx ->
+                Text(
+                    text = localizedMonthShort(idx).take(1),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+            }
         }
     }
 }

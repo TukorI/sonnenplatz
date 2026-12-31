@@ -174,20 +174,30 @@ class SensorTelemetryManager(private val context: Context) : SensorEventListener
             else -> Pair(r[1].toDouble(), r[4].toDouble())
         }
 
-        // If device is held roughly upright (aiming out a window), use back-camera vector;
-        // if lying flat on a windowsill/table, use top-edge compass vector.
-        val isUpright = abs(backU) < 0.88
-        val dirE = if (isUpright) backE else topE
-        val dirN = if (isUpright) backN else topN
+        // If device is held upright up to ~72° pitch (covering the full 0°..65° horizon range),
+        // use the back-camera ray directly. Beyond ~72°:
+        // - lying screen-up on a table (backU < 0): top edge points forward (+topE, +topN)
+        // - tilted steeply upward toward zenith (backU > 0): top edge points backward, so negate (-topE, -topN)
+        val isUpright = abs(backU) < 0.95
+        val dirE = when {
+            isUpright -> backE
+            backU > 0.0 -> -topE
+            else -> topE
+        }
+        val dirN = when {
+            isUpright -> backN
+            backU > 0.0 -> -topN
+            else -> topN
+        }
 
         val horizontalMag = sqrt(dirE * dirE + dirN * dirN)
         if (horizontalMag < 0.05) return
 
         val rawAzimuthRad = atan2(dirE, dirN)
-        val rawHorizonDeg = if (isUpright) {
-            Math.toDegrees(asin(backU.coerceIn(-1.0, 1.0))).coerceIn(0.0, 65.0)
-        } else {
-            _state.value.liveHorizonDeg
+        val rawHorizonDeg = when {
+            isUpright -> Math.toDegrees(asin(backU.coerceIn(-1.0, 1.0))).coerceIn(0.0, 65.0)
+            backU > 0.0 -> 65.0
+            else -> _state.value.liveHorizonDeg
         }
 
         // Roll angle of the display right edge vertical component (rotation-aware for landscape tablets/phones)

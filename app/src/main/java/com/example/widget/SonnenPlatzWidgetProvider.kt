@@ -64,7 +64,7 @@ class SonnenPlatzWidgetProvider : AppWidgetProvider() {
             appWidgetManager: AppWidgetManager,
             appWidgetId: Int
         ) {
-            val localizedContext = LocaleHelper.wrapBaseContext(context)
+            val localizedContext = LocaleHelper.wrapContextForWidget(context)
             val prefs = runCatching {
                 PreferencesRepository(context.applicationContext).preferences.first()
             }.getOrNull()
@@ -73,21 +73,31 @@ class SonnenPlatzWidgetProvider : AppWidgetProvider() {
             val lat = prefs?.customLatitude ?: city.latitude
             val lon = prefs?.customLongitude ?: city.longitude
             val az = prefs?.windowAzimuthDeg ?: 180.0
+            val displayAz = ((az.roundToInt() % 360) + 360) % 360
             val hor = prefs?.horizonObstructionDeg ?: 14.0
             val overhang = prefs?.overhangElevationDeg ?: 90.0
             val skyline = prefs?.skylineProfile.orEmpty()
 
-            val todayDoy = SolarEngine.currentDayOfYear()
+            val isLonCustom = kotlin.math.abs(lon - city.longitude) > 7.5
+            val effectiveZoneId = if (isLonCustom) null else city.zoneId
+            val effectiveBaseUtcOffset = if (isLonCustom) {
+                (lon / 15.0).roundToInt().toDouble().coerceIn(-12.0, 14.0)
+            } else {
+                city.baseUtcOffset
+            }
+            val effectiveObservesDst = if (isLonCustom) kotlin.math.abs(lat) >= 20.0 else city.observesDst
+
+            val todayDoy = SolarEngine.currentDayOfYear(effectiveZoneId)
             val day = SolarEngine.analyzeWindowDay(
                 latitudeDeg = lat,
                 longitudeDeg = lon,
                 dayOfYear = todayDoy,
                 utcOffsetHours = SolarEngine.utcOffsetForDay(
-                    baseUtcOffsetHours = city.baseUtcOffset,
-                    observesDst = city.observesDst,
+                    baseUtcOffsetHours = effectiveBaseUtcOffset,
+                    observesDst = effectiveObservesDst,
                     latitudeDeg = lat,
                     dayOfYear = todayDoy,
-                    zoneId = city.zoneId
+                    zoneId = effectiveZoneId
                 ),
                 windowAzimuthDeg = az,
                 horizonObstructionDeg = hor,
@@ -95,9 +105,8 @@ class SonnenPlatzWidgetProvider : AppWidgetProvider() {
                 overhangElevationDeg = overhang
             )
 
-            val glareMinutes = day.slots.filter { it.causesGlare }.map { it.minuteOfDay }
-            val glareText = if (glareMinutes.isNotEmpty()) {
-                "${SolarEngine.formatMinute(glareMinutes.first())}–${SolarEngine.formatRangeEndMinute((glareMinutes.last() + 15).coerceAtMost(1440))}"
+            val glareText = if (day.glareIntervals.isNotEmpty()) {
+                SolarEngine.formatIntervals(day.glareIntervals)
             } else {
                 localizedContext.getString(R.string.camera_glare_free)
             }
@@ -111,7 +120,7 @@ class SonnenPlatzWidgetProvider : AppWidgetProvider() {
                     R.id.widget_direction,
                     localizedContext.getString(
                         R.string.widget_direction_format,
-                        az.roundToInt(),
+                        displayAz,
                         localizedContext.localizedCardinalFull(az),
                         hor.roundToInt()
                     )

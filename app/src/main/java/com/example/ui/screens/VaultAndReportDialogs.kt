@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -37,8 +38,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.PreferencesRepository
 import com.example.domain.ReportCustomization
 import com.example.domain.SavedSpotRecord
 import com.example.ui.theme.MonoMetricSmall
@@ -107,8 +110,10 @@ internal fun SavedSpotsVaultCard(
                     )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
+                val atSpotLimit = spots.size >= PreferencesRepository.MAX_SAVED_SPOTS
                 FilledTonalButton(
                     onClick = { showAddDialog = true },
+                    enabled = !atSpotLimit,
                     modifier = Modifier.testTag("vault_add_spot_button")
                 ) {
                     Icon(
@@ -188,12 +193,13 @@ internal fun SavedSpotsVaultCard(
                                         Spacer(modifier = Modifier.height(4.dp))
                                     }
                                     Text(spot.label, style = MaterialTheme.typography.titleSmall)
+                                    val displayAz = ((spot.azimuthDeg.roundToInt() % 360) + 360) % 360
                                     val overhangSuffix = if (spot.overhangDeg < 89.5) " · ≤ ${spot.overhangDeg.roundToInt()}°" else ""
                                     Text(
-                                        text = "${spot.azimuthDeg.roundToInt()}°$overhangSuffix · ${spot.annualDirectHours} h/a",
-                                    style = MonoMetricSmall,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
+                                        text = "${displayAz}°$overhangSuffix · ${spot.annualDirectHours} h/a",
+                                        style = MonoMetricSmall,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
                             }
                             IconButton(
                                 onClick = { onDelete(spot.id) },
@@ -282,16 +288,49 @@ internal fun SavedSpotsVaultCard(
                         text = stringResource(R.string.vault_checklist_title),
                         style = MaterialTheme.typography.labelLarge
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = checkDry, onCheckedChange = { checkDry = it })
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .toggleable(
+                                value = checkDry,
+                                role = Role.Checkbox,
+                                onValueChange = { checkDry = it }
+                            )
+                            .padding(vertical = 4.dp)
+                    ) {
+                        Checkbox(checked = checkDry, onCheckedChange = null)
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(stringResource(R.string.vault_check_dry))
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = checkPower, onCheckedChange = { checkPower = it })
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .toggleable(
+                                value = checkPower,
+                                role = Role.Checkbox,
+                                onValueChange = { checkPower = it }
+                            )
+                            .padding(vertical = 4.dp)
+                    ) {
+                        Checkbox(checked = checkPower, onCheckedChange = null)
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(stringResource(R.string.vault_check_power))
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = checkQuiet, onCheckedChange = { checkQuiet = it })
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .toggleable(
+                                value = checkQuiet,
+                                role = Role.Checkbox,
+                                onValueChange = { checkQuiet = it }
+                            )
+                            .padding(vertical = 4.dp)
+                    ) {
+                        Checkbox(checked = checkQuiet, onCheckedChange = null)
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(stringResource(R.string.vault_check_quiet))
                     }
                 }
@@ -355,11 +394,22 @@ internal fun ReportCustomizationDialog(
                     label = { Text(stringResource(R.string.export_custom_notes_hint)) },
                     modifier = Modifier.fillMaxWidth()
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(
+                            value = includeChecklist,
+                            role = Role.Checkbox,
+                            onValueChange = { includeChecklist = it }
+                        )
+                        .padding(vertical = 4.dp)
+                ) {
                     Checkbox(
                         checked = includeChecklist,
-                        onCheckedChange = { includeChecklist = it }
+                        onCheckedChange = null
                     )
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(stringResource(R.string.export_custom_include_checklist))
                 }
             }

@@ -194,6 +194,7 @@
     <string name="plant_olive_hint">Best for full-sun south balconies or large unobstructed south windows.</string>
 
     <string name="solar_yield_subtitle">per year (%1$d%% of south optimum)</string>
+    <string name="solar_yield_subtitle_north">per year (%1$d%% of north optimum)</string>
     <string name="solar_rating_high">Very worthwhile</string>
     <string name="solar_rating_solid">Solid yield</string>
     <string name="solar_rating_partial">Partial yield</string>
@@ -291,7 +292,7 @@
     <string name="camera_legend_today">— %1$s</string>
     <string name="camera_legend_dashed">-- %1$s</string>
     <string name="camera_perm_title">Camera access for live view</string>
-    <string name="camera_perm_body">Camera access is needed briefly to project sun arcs and glare times onto your real window view. No photos or videos are saved.</string>
+    <string name="camera_perm_body">Camera access is needed briefly to project sun arcs and glare times onto your real window view. Nothing is recorded automatically — a local snapshot is only saved if you actively tap &quot;Photo&quot;.</string>
     <string name="camera_perm_cancel">Cancel</string>
     <string name="camera_perm_grant">Allow camera</string>
     <string name="camera_perm_skip">Simulate without camera</string>
@@ -378,7 +379,7 @@
     <string name="vault_title">Saved spots &amp; notes</string>
     <string name="vault_subtitle">%1$d stored locally · Tap to load into A or B</string>
     <string name="vault_add_button">Save</string>
-    <string name="vault_empty">No saved spots yet. Save up to 20 rooms locally with apartment grouping, notes, and a checklist.</string>
+    <string name="vault_empty">No saved spots yet. Save your rooms locally with apartment grouping, notes, and a checklist.</string>
     <string name="vault_dialog_title">Save current spot</string>
     <string name="vault_dialog_name">Label (e.g. Living room 3F)</string>
     <string name="vault_dialog_note">Note (optional)</string>
@@ -429,6 +430,39 @@
     <string name="export_rooms_page_title">SonnenPlatz · Apartment &amp; Room Summary</string>
     <string name="export_rooms_page_subtitle">%1$d saved rooms / windows grouped by apartment</string>
     <string name="export_rooms_row_metrics">Annual sun: %1$d h · Winter avg: %2$s · Summer avg: %3$s · Checklist: %4$d/3</string>
+    <string name="export_rooms_row_metrics_no_checklist">Annual sun: %1$d h · Winter avg: %2$s · Summer avg: %3$s</string>
     <string name="export_rooms_page_footer">Page %1$d / %2$d</string>
     <string name="compare_spot_subtitle_overhang">%1$s · Horizon %2$d° · Overhang ≤ %3$d°</string>
+
+    <!-- v1.2 PV 2.0, Clear-Sky Irradiance, JSON Backup & AR Snapshots -->
+    <string name="solar_direct_share_badge">Direct %1$d%% · Diffuse %2$d%%</string>
+    <string name="solar_optimal_tilt_note">Optimal ~%1$d°</string>
+    <string name="solar_monthly_kwh_title">Monthly yield (kWh)</string>
+    <string name="solar_model_clear_sky_note">Physics-based irradiance model (direct + diffuse)</string>
+    <string name="apt_irradiance_summary">Peak today ~%1$d W/m² · Daily %2$.2f kWh/m²</string>
+
+    <string name="settings_backup_title">Local backup (JSON)</string>
+    <string name="settings_backup_body">Export or restore your spots, custom plants, horizon profiles, and settings offline as a JSON file.</string>
+    <string name="settings_backup_export">Export</string>
+    <string name="settings_backup_import">Import</string>
+    <string name="settings_backup_export_ok">Backup saved successfully.</string>
+    <string name="settings_backup_export_err">Could not save backup file.</string>
+    <string name="settings_backup_import_ok">Imported: %1$d spots &amp; %2$d custom plants.</string>
+    <string name="settings_backup_import_err">Invalid or corrupted backup file.</string>
+    <string name="settings_backup_too_large">File too large (max 2 MB).</string>
+
+    <string name="camera_snapshot_button">Photo</string>
+    <string name="cd_camera_snapshot">Capture AR snapshot with sun arcs</string>
+    <string name="camera_snapshot_dialog_title">AR Snapshot</string>
+    <string name="camera_snapshot_share">Share</string>
+    <string name="camera_snapshot_attach">Attach to report</string>
+    <string name="camera_snapshot_attached_badge">Attached to report</string>
+    <string name="camera_snapshot_share_subject">SonnenPlatz AR Snapshot (%1$s)</string>
+    <string name="camera_snapshot_share_chooser">Share AR snapshot</string>
+    <string name="camera_snapshot_error">Snapshot capture failed.</string>
+    <string name="cd_camera_snapshot_preview">Preview of AR snapshot with overlaid sun arcs</string>
+    <string name="export_attached_photo_label">AR camera photo attached</string>
+    <string name="cd_remove_attached_photo">Remove attached photo</string>
+    <string name="export_photo_page_title">SonnenPlatz · Camera Snapshot</string>
+    <string name="export_photo_page_subtitle">AR snapshot with sun arcs (%1$s)</string>
 </resources>

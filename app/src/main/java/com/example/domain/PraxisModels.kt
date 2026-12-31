@@ -143,10 +143,54 @@ data class PlantProfile(
     val id: String = name.lowercase().replace(" ", "_")
 )
 
+enum class PlantPlacementKey {
+    BACK_FROM_GLASS,
+    DIRECT_BY_SHADED_WINDOW,
+    MID_ROOM,
+    WINDOWSILL,
+    GROW_LIGHT
+}
+
+enum class DeskTipKey {
+    EQUATOR,
+    EAST,
+    WEST,
+    POLE
+}
+
+enum class SolarRatingKey {
+    HIGH,
+    SOLID,
+    PARTIAL,
+    LOW
+}
+
+enum class SolarTipKey {
+    BLOCKED_HORIZON,
+    OPTIMAL_EXPOSURE,
+    EAST_WEST,
+    LOW_RETURN
+}
+
+enum class ApartmentVerdictKey {
+    COURTYARD,
+    SOUTH_YEAR,
+    MORNING,
+    EVENING,
+    NORTH,
+    BALANCED
+}
+
+enum class WinterLightKey {
+    STRONG,
+    MODERATE,
+    LOW
+}
+
 data class PlantEvaluation(
     val plant: PlantProfile,
     val fit: PlantFitLevel,
-    val placementAdvice: String
+    val placementKey: PlantPlacementKey = PlantPlacementKey.MID_ROOM
 )
 
 val CuratedPlants = listOf(
@@ -253,11 +297,8 @@ val CuratedPlants = listOf(
 )
 
 data class DeskGlareAssessment(
-    val riskLabel: String,
-    val riskTier: Int, // 0 = none, 1 = low, 2 = medium, 3 = high
-    val advice: String,
-    val monitorOrientationTip: String,
-    val worstMonthsText: String
+    val riskTier: Int = 0, // 0 = none, 1 = low, 2 = medium, 3 = high
+    val tipKey: DeskTipKey = DeskTipKey.POLE
 )
 
 data class SolarSystemConfig(
@@ -269,18 +310,21 @@ data class SolarSystemConfig(
 data class SolarHarvestAssessment(
     val estimatedKwhYear: Int,
     val yieldPercent: Int,
-    val ratingLabel: String,
-    val tip: String,
+    val ratingKey: SolarRatingKey = SolarRatingKey.LOW,
+    val tipKey: SolarTipKey = SolarTipKey.LOW_RETURN,
     val estimatedSavingsEuroPerYear: Int = 0,
     val wattPeak: Int = 800,
-    val tiltDeg: Int = 30
+    val tiltDeg: Int = 30,
+    val optimalTiltDeg: Int = 35,
+    val directSharePercent: Int = 0,
+    val monthlyKwh: List<Float> = emptyList(),
+    val usesIrradianceModel: Boolean = false
 )
 
 data class ApartmentVerdict(
-    val title: String,
-    val summary: String,
-    val winterNote: String,
-    val scoreOutOf100: Int
+    val verdictKey: ApartmentVerdictKey = ApartmentVerdictKey.BALANCED,
+    val winterKey: WinterLightKey = WinterLightKey.LOW,
+    val scoreOutOf100: Int = 70
 )
 
 data class SpotSnapshot(
@@ -295,7 +339,8 @@ data class SpotSnapshot(
     val annualDirectHours: Int,
     val glareHoursToday: Float,
     val verdictTitle: String,
-    val overhangDeg: Double = 90.0
+    val overhangDeg: Double = 90.0,
+    val skylineProfile: List<SkylinePoint> = emptyList()
 )
 
 data class SavedSpotRecord(
@@ -315,7 +360,8 @@ data class SavedSpotRecord(
     val verdictTitle: String = "",
     val checkDryAndMoldFree: Boolean = false,
     val checkPowerSocket: Boolean = false,
-    val checkQuietSurroundings: Boolean = false
+    val checkQuietSurroundings: Boolean = false,
+    val skylineProfile: List<SkylinePoint> = emptyList()
 ) {
     fun toSnapshot(slotName: String): SpotSnapshot = SpotSnapshot(
         slotName = slotName,
@@ -329,7 +375,8 @@ data class SavedSpotRecord(
         annualDirectHours = annualDirectHours,
         glareHoursToday = glareHoursToday,
         verdictTitle = verdictTitle,
-        overhangDeg = overhangDeg
+        overhangDeg = overhangDeg,
+        skylineProfile = skylineProfile
     )
 }
 
@@ -368,20 +415,15 @@ object PraxisAdvisor {
                 }
             }
 
-            val placement = when {
-                !plant.prefersDirectSun && effectiveSun > plant.maxSunHours ->
-                    "1,5–3,0 m zurück in den Raum stellen (nicht ans Glas)"
-                !plant.prefersDirectSun && safeHorizon > 35.0 ->
-                    "Direkt ans Fenster (0–0,5 m) wegen hoher Verschattung"
-                !plant.prefersDirectSun ->
-                    "0,5–1,5 m Abstand vom Fenster ideal"
-                effectiveSun >= plant.minSunHours ->
-                    "Direkt auf die Fensterbank oder max. 0,5 m Abstand"
-                else ->
-                    "Unmittelbar ans Glas — im Winter ggf. Pflanzenlampe ergänzen"
+            val placementKey = when {
+                !plant.prefersDirectSun && effectiveSun > plant.maxSunHours -> PlantPlacementKey.BACK_FROM_GLASS
+                !plant.prefersDirectSun && safeHorizon > 35.0 -> PlantPlacementKey.DIRECT_BY_SHADED_WINDOW
+                !plant.prefersDirectSun -> PlantPlacementKey.MID_ROOM
+                effectiveSun >= plant.minSunHours -> PlantPlacementKey.WINDOWSILL
+                else -> PlantPlacementKey.GROW_LIGHT
             }
 
-            PlantEvaluation(plant = plant, fit = fit, placementAdvice = placement)
+            PlantEvaluation(plant = plant, fit = fit, placementKey = placementKey)
         }.sortedBy { it.fit.ordinal }
     }
 
@@ -393,58 +435,28 @@ object PraxisAdvisor {
     ): DeskGlareAssessment {
         val glareHours = todayAnalysis.glareHours
         val avgGlare = annualSummary.months.map { it.glareHours }.ifEmpty { listOf(0f) }.average().toFloat()
-        val worst = annualSummary.peakGlareMonths
 
-        val (tier, label, advice) = when {
-            glareHours >= 2.0f || avgGlare >= 1.8f -> Triple(
-                3,
-                "Hohes Blendrisiko",
-                "Flach einfallende Sonne trifft den Bereich direkt — Bildschirm ohne Blendschutz kaum ablesbar."
-            )
-            glareHours >= 0.75f || avgGlare >= 0.75f -> Triple(
-                2,
-                "Zeitweise Blendung",
-                "Vor allem bei tiefem Sonnenstand entstehen starke Reflexe auf glänzenden Displays."
-            )
-            todayAnalysis.directSunHours > 0.5f -> Triple(
-                1,
-                "Geringes Risiko",
-                "Steilere Sonnenstände — meist reicht ein leichter Vorhang oder seitliche Tischstellung."
-            )
-            else -> Triple(
-                0,
-                "Blendfreies Arbeitslicht",
-                "Gleichmäßiges Streulicht ohne direkte Sonnenreflexe — hervorragend für lange Bildschirmarbeit."
-            )
+        val tier = when {
+            glareHours >= 2.0f || avgGlare >= 1.8f -> 3
+            glareHours >= 0.75f || avgGlare >= 0.75f -> 2
+            todayAnalysis.directSunHours > 0.5f -> 1
+            else -> 0
         }
 
         val dir = SolarEngine.cardinalDirectionLabel(windowAzimuthDeg)
         val equatorDirs = if (isSouthernHemisphere) listOf("N", "NO", "NW") else listOf("S", "SO", "SW")
         val eastDirs = if (isSouthernHemisphere) listOf("O", "SO") else listOf("O", "NO")
         val westDirs = if (isSouthernHemisphere) listOf("W", "SW") else listOf("W", "NW")
-        val deskTip = when (dir) {
-            in equatorDirs ->
-                "Schreibtisch im 90°-Winkel seitlich zum Fenster stellen; weder mit dem Rücken noch frontal zur Scheibe."
-            in eastDirs ->
-                "Morgens zwischen 07:30 und 10:30 seitlich abschirmen; nachmittags komplett blendfrei."
-            in westDirs ->
-                "Nachmittags ab 14:30 Jalousie einplanen; vormittags ideales diffuses Licht."
-            else ->
-                "Die sonnenabgewandte Seite erlaubt freie Schreibtisch-Ausrichtung ohne störende Direktreflexe."
-        }
-
-        val worstText = if (worst.isEmpty()) {
-            "Keine kritischen Blend-Monate"
-        } else {
-            "Kritischste Monate: ${worst.joinToString(", ")}"
+        val tipKey = when (dir) {
+            in equatorDirs -> DeskTipKey.EQUATOR
+            in eastDirs -> DeskTipKey.EAST
+            in westDirs -> DeskTipKey.WEST
+            else -> DeskTipKey.POLE
         }
 
         return DeskGlareAssessment(
-            riskLabel = label,
             riskTier = tier,
-            advice = advice,
-            monitorOrientationTip = deskTip,
-            worstMonthsText = worstText
+            tipKey = tipKey
         )
     }
 
@@ -453,57 +465,80 @@ object PraxisAdvisor {
         horizonDeg: Double,
         annualSummary: AnnualSunSummary,
         systemConfig: SolarSystemConfig = SolarSystemConfig(),
-        isSouthernHemisphere: Boolean = false
+        isSouthernHemisphere: Boolean = false,
+        latitudeDeg: Double = 51.0,
+        panelYield: AnnualPanelYield? = null
     ): SolarHarvestAssessment {
-        // Reference ~925 kWh/kWp/year at optimal ~32° south tilt in Central Europe; adjust for tilt & shading
         val safeWp = systemConfig.wattPeak.coerceIn(200, 4000)
         val safeTilt = systemConfig.tiltDeg.coerceIn(0, 90)
         val safePrice = if (systemConfig.priceEuroPerKwh.isFinite()) systemConfig.priceEuroPerKwh.coerceIn(0.05, 1.5) else 0.35
         val safeHorizon = if (horizonDeg.isFinite()) horizonDeg.coerceIn(0.0, 65.0) else 14.0
+        val absLat = if (latitudeDeg.isFinite()) kotlin.math.abs(latitudeDeg).coerceIn(0.0, 70.0) else 51.0
+        val wpScale = safeWp / 1000.0
 
-        // Smooth tilt factor peaking around 32° (~1.0), ~0.88 flat (0°), ~0.72 vertical (90°)
-        val tiltFactor = when {
-            safeTilt <= 32 -> 0.88 + (safeTilt / 32.0) * 0.12
-            else -> 1.0 - ((safeTilt - 32.0) / 58.0) * 0.28
-        }.coerceIn(0.68, 1.0)
+        val effectiveYieldPct: Int
+        val estimatedKwh: Int
+        val optimalTiltDeg: Int
+        val directSharePct: Int
+        val monthlyKwh: List<Float>
+        val usesIrradiance: Boolean
 
-        val yieldPct = annualSummary.relativeSolarYieldPercent.coerceAtLeast(0)
-        val baseAnnualKwhForWp = 740.0 * (safeWp / 800.0)
-        val estimatedKwh = if (yieldPct <= 0) {
-            0
+        if (panelYield != null) {
+            effectiveYieldPct = panelYield.yieldPercentOfOptimal.coerceIn(0, 100)
+            estimatedKwh = (panelYield.annualKwhPerKwp * wpScale).roundToInt().coerceAtLeast(0)
+            optimalTiltDeg = panelYield.optimalTiltDeg
+            directSharePct = panelYield.directSharePercent.coerceIn(0, 100)
+            monthlyKwh = panelYield.monthlyKwhPerKwp.map { (it * wpScale).toFloat() }
+            usesIrradiance = true
         } else {
-            (baseAnnualKwhForWp * tiltFactor * (yieldPct / 100.0)).roundToInt().coerceAtLeast(1)
+            // Legacy fallback when no precomputed POA irradiance summary is supplied
+            val latFactor = (1.0 + (51.0 - absLat) * 0.015).coerceIn(0.75, 1.35)
+            val tiltFactor = when {
+                safeTilt <= 32 -> 0.88 + (safeTilt / 32.0) * 0.12
+                else -> 1.0 - ((safeTilt - 32.0) / 58.0) * 0.28
+            }.coerceIn(0.68, 1.0)
+            val baseRelYield = annualSummary.relativeSolarYieldPercent.coerceIn(0, 100)
+            effectiveYieldPct = (baseRelYield * tiltFactor).roundToInt().coerceIn(0, 100)
+            val baseAnnualKwhForWp = 740.0 * latFactor * (safeWp / 800.0)
+            estimatedKwh = if (baseRelYield <= 0) {
+                0
+            } else {
+                (baseAnnualKwhForWp * tiltFactor * (baseRelYield / 100.0)).roundToInt().coerceAtLeast(1)
+            }
+            optimalTiltDeg = (absLat - 10.0).roundToInt().coerceIn(12, 48)
+            directSharePct = if (baseRelYield > 0) (baseRelYield * 0.72).roundToInt().coerceIn(10, 85) else 0
+            monthlyKwh = emptyList()
+            usesIrradiance = false
         }
+
         // Conservative self-consumption assumption for balcony PV without battery (~70%)
         val savingsEuro = (estimatedKwh * 0.70 * safePrice).roundToInt()
 
-        val rating = when {
-            yieldPct >= 75 -> "Sehr rentabel"
-            yieldPct >= 50 -> "Solide Ausbeute"
-            yieldPct >= 28 -> "Nur Teil-Ertrag"
-            else -> "Kaum wirtschaftlich"
+        val ratingKey = when {
+            effectiveYieldPct >= 75 -> SolarRatingKey.HIGH
+            effectiveYieldPct >= 50 -> SolarRatingKey.SOLID
+            effectiveYieldPct >= 28 -> SolarRatingKey.PARTIAL
+            else -> SolarRatingKey.LOW
         }
-        val dir = SolarEngine.cardinalDirectionFull(windowAzimuthDeg)
-        val equatorAngleLabel = if (isSouthernHemisphere) "Nordwinkel" else "Südwinkel"
-        val tip = when {
-            safeHorizon > 35.0 ->
-                "Starke Horizont-Verschattung (${safeHorizon.roundToInt()}°) drückt den Winterertrag erheblich. Module möglichst weit außen/oben anwinkeln."
-            yieldPct >= 70 ->
-                "$dir-Ausrichtung mit freiem Horizont: 15°–30° Neigung am Geländer maximiert den Ganzjahresertrag."
-            yieldPct >= 40 ->
-                "Ost/West-Neigung liefert besonders morgens oder abends genau dann Strom, wenn Haushaltsgeräte laufen."
-            else ->
-                "Bei dieser $dir-Lage lohnt ein Balkonkraftwerk meist nur, wenn ein unverschatteter $equatorAngleLabel erreichbar ist."
+        val tipKey = when {
+            safeHorizon > 35.0 -> SolarTipKey.BLOCKED_HORIZON
+            effectiveYieldPct >= 70 -> SolarTipKey.OPTIMAL_EXPOSURE
+            effectiveYieldPct >= 40 -> SolarTipKey.EAST_WEST
+            else -> SolarTipKey.LOW_RETURN
         }
 
         return SolarHarvestAssessment(
             estimatedKwhYear = estimatedKwh,
-            yieldPercent = yieldPct,
-            ratingLabel = rating,
-            tip = tip,
+            yieldPercent = effectiveYieldPct,
+            ratingKey = ratingKey,
+            tipKey = tipKey,
             estimatedSavingsEuroPerYear = savingsEuro,
             wattPeak = safeWp,
-            tiltDeg = safeTilt
+            tiltDeg = safeTilt,
+            optimalTiltDeg = optimalTiltDeg,
+            directSharePercent = directSharePct,
+            monthlyKwh = monthlyKwh,
+            usesIrradianceModel = usesIrradiance
         )
     }
 
@@ -527,38 +562,24 @@ object PraxisAdvisor {
             safeWinter * 11.0 -
             safeHorizon * 0.45).roundToInt().coerceIn(18, 98)
 
-        val title = when {
-            safeHorizon >= 40.0 -> "Innenhof- / Schattenlage"
-            dir in equatorDirs && winter >= 2.0f -> "Ganzjahres-Sonnenplatz"
-            dir in eastDirs && summer >= 2.5f -> "Morgensonne-Perle"
-            dir in westDirs && summer >= 2.5f -> "Nachmittags- & Abendgold"
-            dir == poleDir -> "Ruhiges Atelier-Nordlicht"
-            else -> "Ausgewogene Tageslicht-Lage"
+        val verdictKey = when {
+            safeHorizon >= 40.0 -> ApartmentVerdictKey.COURTYARD
+            dir in equatorDirs && winter >= 2.0f -> ApartmentVerdictKey.SOUTH_YEAR
+            dir in eastDirs && summer >= 2.5f -> ApartmentVerdictKey.MORNING
+            dir in westDirs && summer >= 2.5f -> ApartmentVerdictKey.EVENING
+            dir == poleDir -> ApartmentVerdictKey.NORTH
+            else -> ApartmentVerdictKey.BALANCED
         }
 
-        val summary = when {
-            safeHorizon >= 40.0 ->
-                "Gegenüberliegende Bebauung (${safeHorizon.roundToInt()}°) schirmt tiefstehende Sonne ab. Helle Wandfarben & Spiegel nutzen."
-            dir in equatorDirs ->
-                "Kräftige Sonnenausbeute über das Jahr — im Hochsommer Wärmeschutz/Außenrollo einplanen."
-            dir in eastDirs ->
-                "Wachmacher-Sonne am Morgen, angenehm kühle Räume am Spätnachmittag und Abend."
-            dir in westDirs ->
-                "Ideal für Berufstätige: Sonne flutet den Raum am späten Nachmittag und zum Feierabend."
-            else ->
-                "Konstantes, weiches Tageslicht ohne sommerliche Überhitzung — perfekt als Arbeits- oder Schlafzimmer."
-        }
-
-        val winterNote = when {
-            winter >= 2.5f -> "Winterlicht stark (${SolarEngine.formatHours(winter)}/Tag im Ø) — wärmt & hebt die Stimmung."
-            winter >= 0.8f -> "Im Winter ${SolarEngine.formatHours(winter)}/Tag direkte Sonne bei tiefem Sonnenstand."
-            else -> "Im Winter kaum direkte Sonne — Tageslichtlampe für dunkle Monate empfehlenswert."
+        val winterKey = when {
+            winter >= 2.5f -> WinterLightKey.STRONG
+            winter >= 0.8f -> WinterLightKey.MODERATE
+            else -> WinterLightKey.LOW
         }
 
         return ApartmentVerdict(
-            title = title,
-            summary = summary,
-            winterNote = winterNote,
+            verdictKey = verdictKey,
+            winterKey = winterKey,
             scoreOutOf100 = rawScore
         )
     }

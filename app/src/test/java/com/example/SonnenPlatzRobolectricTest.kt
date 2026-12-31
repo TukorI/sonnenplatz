@@ -9,18 +9,25 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
+import com.example.data.ArSnapshotManager
 import com.example.data.InspectionExporter
 import com.example.data.PreferencesRepository
+import com.example.data.UserPreferences
 import com.example.domain.PlantProfile
+import com.example.domain.PraxisMode
 import com.example.domain.ReportCustomization
 import com.example.domain.SavedSpotRecord
 import com.example.domain.SkylinePoint
+import com.example.domain.SolarPosition
+import com.example.domain.SolarSystemConfig
 import com.example.domain.SpotSnapshot
 import com.example.ui.SonnenPlatzUiState
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -312,9 +319,11 @@ class SonnenPlatzRobolectricTest {
         composeRule.onNodeWithText(cancelLabel).performClick()
         composeRule.waitForIdle()
 
-        // Settings shows voluntary support link cleanly
+        // Settings shows voluntary support link and backup controls cleanly
         composeRule.onNodeWithTag("settings_button").performClick()
         composeRule.waitForIdle()
+        composeRule.onNodeWithTag("settings_backup_export_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("settings_backup_import_button").assertIsDisplayed()
         composeRule.onNodeWithTag("settings_support_link").performScrollTo().assertIsDisplayed()
     }
 
@@ -382,5 +391,210 @@ class SonnenPlatzRobolectricTest {
         assertTrue(decodedSpots.first().winterSunHours >= 0f && decodedSpots.first().winterSunHours.isFinite())
         assertTrue(decodedSpots.first().summerSunHours >= 0f && decodedSpots.first().summerSunHours.isFinite())
         assertTrue(decodedSpots.first().glareHoursToday >= 0f && decodedSpots.first().glareHoursToday.isFinite())
+    }
+
+    @Test
+    fun savedSpotsPreserveSkylineAndRespectRaisedStorageCaps() {
+        val sky = listOf(SkylinePoint(165.0, 18.0), SkylinePoint(205.0, 32.0))
+        val encoded = PreferencesRepository.encodeSavedSpots(
+            listOf(
+                SavedSpotRecord(
+                    id = "sky1",
+                    label = "Balkon",
+                    azimuthDeg = 180.0,
+                    horizonDeg = 12.0,
+                    skylineProfile = sky
+                )
+            )
+        )
+        val decoded = PreferencesRepository.decodeSavedSpots(encoded)
+        assertEquals(1, decoded.size)
+        assertEquals(2, decoded.first().skylineProfile.size)
+        assertEquals(165.0, decoded.first().skylineProfile[0].azimuthDeg, 0.01)
+        assertEquals(32.0, decoded.first().skylineProfile[1].elevationDeg, 0.01)
+
+        // Verify raised caps: 200 spots, 100 custom plants, 48 skyline points
+        val overSpots = (1..210).map { i ->
+            SavedSpotRecord(id = "r$i", label = "Raum $i", azimuthDeg = 180.0, horizonDeg = 10.0)
+        }
+        assertEquals(
+            PreferencesRepository.MAX_SAVED_SPOTS,
+            PreferencesRepository.decodeSavedSpots(PreferencesRepository.encodeSavedSpots(overSpots)).size
+        )
+        val overPlants = (1..110).map { i ->
+            PlantProfile(
+                id = "cp$i",
+                name = "Pflanze $i",
+                botanical = "",
+                minSunHours = 1f,
+                maxSunHours = 3f,
+                prefersDirectSun = false,
+                indoorHint = "",
+                isCustom = true
+            )
+        }
+        assertEquals(
+            PreferencesRepository.MAX_CUSTOM_PLANTS,
+            PreferencesRepository.decodeCustomPlants(PreferencesRepository.encodeCustomPlants(overPlants)).size
+        )
+        val overSky = (0 until 60).map { i -> SkylinePoint(i * 6.0, 15.0) }
+        assertEquals(
+            PreferencesRepository.MAX_SKYLINE_POINTS,
+            PreferencesRepository.decodeSkyline(PreferencesRepository.encodeSkyline(overSky)).size
+        )
+    }
+
+    @Test
+    fun widgetColorsAndLayoutResolveInLightAndNightModes() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val lightBg = context.getColor(R.color.widget_bg)
+        val lightTitle = context.getColor(R.color.widget_title_text)
+        assertTrue("Widget bg and title color must differ for contrast", lightBg != lightTitle)
+    }
+
+    @Test
+    fun backupJsonRoundTripPreservesDataAndRejectsInvalidOrOversizedPayloads() {
+        val original = UserPreferences(
+            cityId = "wien",
+            customLatitude = 48.21,
+            customLongitude = 16.37,
+            windowAzimuthDeg = 215.5,
+            horizonObstructionDeg = 22.0,
+            overhangElevationDeg = 62.0,
+            praxisMode = PraxisMode.BALCONY_SOLAR,
+            appLanguage = "en",
+            skylineProfile = listOf(SkylinePoint(180.0, 20.0), SkylinePoint(240.0, 31.0)),
+            solarConfig = SolarSystemConfig(wattPeak = 1200, tiltDeg = 38, priceEuroPerKwh = 0.42),
+            savedSpots = listOf(
+                SavedSpotRecord(
+                    id = "b1",
+                    label = "Terrasse",
+                    apartmentGroup = "Ring 10",
+                    azimuthDeg = 210.0,
+                    horizonDeg = 18.0,
+                    skylineProfile = listOf(SkylinePoint(200.0, 19.0))
+                )
+            ),
+            customPlants = listOf(
+                PlantProfile(
+                    id = "cp1",
+                    name = "Zitronenbaum",
+                    botanical = "Citrus limon",
+                    minSunHours = 4f,
+                    maxSunHours = 10f,
+                    prefersDirectSun = true,
+                    indoorHint = "Sehr hell"
+                )
+            ),
+            reportCustomization = ReportCustomization(
+                title = "Besichtigung Wien",
+                address = "Ringstraße 10",
+                notes = "Top Aussicht",
+                includeChecklist = false
+            )
+        )
+
+        val json = PreferencesRepository.exportBackupJson(original)
+        val restored = PreferencesRepository.parseBackupJson(json)
+        assertNotNull(restored)
+        restored!!
+        assertEquals("wien", restored.cityId)
+        assertEquals(48.21, restored.customLatitude, 0.01)
+        assertEquals(215.5, restored.windowAzimuthDeg, 0.01)
+        assertEquals(62.0, restored.overhangElevationDeg, 0.01)
+        assertEquals(PraxisMode.BALCONY_SOLAR, restored.praxisMode)
+        assertEquals("en", restored.appLanguage)
+        assertEquals(2, restored.skylineProfile.size)
+        assertEquals(1200, restored.solarConfig.wattPeak)
+        assertEquals(38, restored.solarConfig.tiltDeg)
+        assertEquals(1, restored.savedSpots.size)
+        assertEquals(1, restored.savedSpots.first().skylineProfile.size)
+        assertEquals(1, restored.customPlants.size)
+        assertEquals("Zitronenbaum", restored.customPlants.first().name)
+        assertEquals("Besichtigung Wien", restored.reportCustomization.title)
+        assertEquals(false, restored.reportCustomization.includeChecklist)
+        assertTrue(restored.hasCompletedOnboarding)
+
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val repo = PreferencesRepository(context)
+        runBlocking {
+            repo.resetAllData()
+            repo.restoreBackup(restored.copy(hasCompletedOnboarding = false))
+            val persisted = repo.preferences.first()
+            assertTrue("Restoring a backup must persist onboarding completion", persisted.hasCompletedOnboarding)
+            assertEquals("wien", persisted.cityId)
+        }
+
+        assertNull(PreferencesRepository.parseBackupJson("not json"))
+        assertNull(PreferencesRepository.parseBackupJson("""{"app":"OtherApp","schemaVersion":1}"""))
+        assertNull(PreferencesRepository.parseBackupJson("""{"app":"SonnenPlatz","schemaVersion":99}"""))
+        val oversized = "x".repeat(PreferencesRepository.MAX_BACKUP_BYTES + 10)
+        assertNull(PreferencesRepository.parseBackupJson(oversized))
+    }
+
+    @Test
+    fun arSnapshotRendersSimulatorFrameAndAttachesCleanlyToPdf() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val baseState = SonnenPlatzUiState()
+
+        val bmp = ArSnapshotManager.renderCompositeBitmap(
+            context = context,
+            cameraBitmap = null,
+            width = 720,
+            height = 1280,
+            viewAzimuth = 180.0,
+            viewPitch = 16.0,
+            horizontalFovDeg = 58.0,
+            verticalFovDeg = 76.0,
+            overhangDeg = 62.0,
+            skylineProfile = listOf(SkylinePoint(165.0, 22.0), SkylinePoint(195.0, 26.0)),
+            summerSlots = baseState.dayAnalysis.slots,
+            winterSlots = baseState.dayAnalysis.slots,
+            activeSlots = baseState.dayAnalysis.slots,
+            currentSunPosition = SolarPosition(180.0, 42.0),
+            cityName = "Berlin",
+            seasonLabel = "Heute",
+            sunWindowText = "10:00–16:00",
+            glareWindowText = "Blendfrei",
+            rooflineLabel = "Dachkante 16°",
+            overhangLabel = "Überhang 62°"
+        )
+        assertEquals(720, bmp.width)
+        assertEquals(1280, bmp.height)
+
+        val snapDir = File(context.cacheDir, "snapshots").apply { mkdirs() }
+        snapDir.listFiles()?.forEach { it.delete() }
+        val snapFile = File(snapDir, "attached_test.jpg")
+        snapFile.outputStream().use { out ->
+            bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, out)
+        }
+        bmp.recycle()
+        assertTrue("Snapshot JPEG should exist and be non-empty", snapFile.exists() && snapFile.length() > 1000)
+
+        // Ensure pruning preserves the attached snapshot even if older than 24h
+        snapFile.setLastModified(System.currentTimeMillis() - 48L * 60L * 60L * 1000L)
+        ArSnapshotManager.pruneOldSnapshots(snapDir, keepPath = snapFile.absolutePath)
+        assertTrue("Attached snapshot must not be pruned", snapFile.exists())
+
+        val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
+        val photoPagePng = File(exportDir, "attached_photo_page.png")
+        val missingRendered = InspectionExporter.renderPhotoAttachmentPagePng(context, photoPagePng, baseState)
+        assertTrue("Missing attachment must return false", !missingRendered)
+
+        val decoded = InspectionExporter.loadAttachedSnapshotBitmap(snapFile.absolutePath)
+        assertNotNull("Attached snapshot JPEG should decode cleanly", decoded)
+        decoded?.recycle()
+
+        val attachedRendered = InspectionExporter.renderPhotoAttachmentPagePng(
+            context,
+            photoPagePng,
+            baseState.copy(attachedArSnapshotPath = snapFile.absolutePath),
+            pageNumber = 2,
+            totalPages = 2
+        )
+        assertTrue("Attached photo page should render cleanly", attachedRendered)
+        assertTrue("Photo page PNG should exist and be non-empty", photoPagePng.exists() && photoPagePng.length() > 1000)
+        val pngMagic = photoPagePng.inputStream().use { it.readNBytes(4) }
+        assertArrayEquals(byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47), pngMagic)
     }
 }

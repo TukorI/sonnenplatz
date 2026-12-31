@@ -15,7 +15,7 @@ Features:
 • Report Export & Widget: Share multi-page inspection reports with 12-month charts, apartment grouping, and custom headers as PDF or PNG, plus a home-screen widget and German/English UI.
 
 100% Free & Open Source (FOSS & Offline):
-• All features (unlimited saved spots, PDF/PNG export with custom header, customizable balcony PV calculator & custom plants) unlocked out of the box.
+• All features (local spot vault for up to 200 rooms, PDF/PNG export with custom header, customizable balcony PV calculator & custom plants) unlocked out of the box.
 • Built completely without Google services, account requirements, subscriptions, OkHttp/Coil, or any INTERNET permission.
 
 Privacy:
